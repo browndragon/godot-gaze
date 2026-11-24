@@ -86,6 +86,33 @@ static void register_gaze_project_settings() {
         ps->add_property_info(prop_def_clamp);
         ps->set_initial_value("gaze/pointing/default_clamping", true);
 
+        if (!ps->has_setting("gaze/pointing/smoother_min_cutoff")) {
+            ps->set_setting("gaze/pointing/smoother_min_cutoff", 0.1);
+        }
+        Dictionary prop_sm_min_cutoff;
+        prop_sm_min_cutoff["name"] = "gaze/pointing/smoother_min_cutoff";
+        prop_sm_min_cutoff["type"] = Variant::FLOAT;
+        ps->add_property_info(prop_sm_min_cutoff);
+        ps->set_initial_value("gaze/pointing/smoother_min_cutoff", 0.1);
+
+        if (!ps->has_setting("gaze/pointing/smoother_beta")) {
+            ps->set_setting("gaze/pointing/smoother_beta", 0.005);
+        }
+        Dictionary prop_sm_beta;
+        prop_sm_beta["name"] = "gaze/pointing/smoother_beta";
+        prop_sm_beta["type"] = Variant::FLOAT;
+        ps->add_property_info(prop_sm_beta);
+        ps->set_initial_value("gaze/pointing/smoother_beta", 0.005);
+
+        if (!ps->has_setting("gaze/pointing/smoother_d_cutoff")) {
+            ps->set_setting("gaze/pointing/smoother_d_cutoff", 1.0);
+        }
+        Dictionary prop_sm_d_cutoff;
+        prop_sm_d_cutoff["name"] = "gaze/pointing/smoother_d_cutoff";
+        prop_sm_d_cutoff["type"] = Variant::FLOAT;
+        ps->add_property_info(prop_sm_d_cutoff);
+        ps->set_initial_value("gaze/pointing/smoother_d_cutoff", 1.0);
+
         if (!ps->has_setting("gaze/pointing/mouse_stillness_duration_sec")) {
             ps->set_setting("gaze/pointing/mouse_stillness_duration_sec", 1.5);
         }

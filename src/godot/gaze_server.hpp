@@ -57,6 +57,7 @@ private:
     uint64_t current_frame_id = 0;
     uint64_t last_event_time_usec = 0;
     Vector2 last_gaze_pos = Vector2(0, 0);
+    Vector2 last_emulated_mouse_pos = Vector2(0, 0);
     Vector2 last_screen_pos = Vector2(0, 0);
 
     Ref<InputEventGazeBase> most_recent_event;

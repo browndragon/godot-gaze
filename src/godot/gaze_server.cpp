@@ -232,10 +232,6 @@ GazeServer::GazeServer() {
     pipeline = std::make_unique<Gaze::GazeTrackingPipeline>();
 #endif
 
-    Ref<OneEuroSmoother> sm;
-    sm.instantiate();
-    impl->eye.screen_smoother = sm;
-
     impl->display.device_profile = GazeDeviceProfile::create_system_guess();
     if (FileAccess::file_exists("user://calibrations/device_profile.cfg")) {
         impl->display.device_profile->load_from_file("user://calibrations/device_profile.cfg");
@@ -246,6 +242,10 @@ GazeServer::GazeServer() {
         RID default_vision_cam = vs->camera_create();
         impl->camera.vision_camera_rid = default_vision_cam;
     }
+
+    double sm_min_cutoff = 0.1;
+    double sm_beta = 0.005;
+    double sm_d_cutoff = 1.0;
 
     ProjectSettings *ps = ProjectSettings::get_singleton();
     if (ps) {
@@ -267,6 +267,15 @@ GazeServer::GazeServer() {
         if (ps->has_setting("gaze/pointing/default_clamping")) {
             default_clamping = ps->get_setting("gaze/pointing/default_clamping");
         }
+        if (ps->has_setting("gaze/pointing/smoother_min_cutoff")) {
+            sm_min_cutoff = ps->get_setting("gaze/pointing/smoother_min_cutoff");
+        }
+        if (ps->has_setting("gaze/pointing/smoother_beta")) {
+            sm_beta = ps->get_setting("gaze/pointing/smoother_beta");
+        }
+        if (ps->has_setting("gaze/pointing/smoother_d_cutoff")) {
+            sm_d_cutoff = ps->get_setting("gaze/pointing/smoother_d_cutoff");
+        }
         if (ps->has_setting("gaze/pointing/mouse_stillness_duration_sec")) {
             mouse_emulation.set_stillness_duration(ps->get_setting("gaze/pointing/mouse_stillness_duration_sec"));
         } else if (ps->has_setting("gaze/pointing/mouse_emulation_dwell_sec")) {
@@ -281,6 +290,15 @@ GazeServer::GazeServer() {
 
     }
 
+    Ref<OneEuroSmoother> sm;
+    sm.instantiate();
+    sm->set_min_cutoff(sm_min_cutoff);
+    sm->set_beta(sm_beta);
+    sm->set_d_cutoff(sm_d_cutoff);
+    impl->eye.screen_smoother = sm;
+    impl->eye.smoother_state = sm->_smoother_init();
+
+    // Dedicated independent 1€ filter exclusively for mouse emulation (immune to GazeServer.set_smoother(null))
     mouse_filter_x = std::make_unique<OneEuroFilter>(60.0, 0.1, 0.005, 1.0);
     mouse_filter_y = std::make_unique<OneEuroFilter>(60.0, 0.1, 0.005, 1.0);
 
@@ -425,7 +443,7 @@ void GazeServer::stop_processing() {
     if (stop_act == Gaze::BlinkStateMachine::ACTION_BUTTON_UP) {
         GazeDisplayServer *gds = _get_gds(impl.get());
         if (gds) {
-            gds->parse_mouse_button(MouseButton::MOUSE_BUTTON_LEFT, false, last_gaze_pos);
+            gds->parse_mouse_button(MouseButton::MOUSE_BUTTON_LEFT, false, last_emulated_mouse_pos);
         }
     }
     Gaze::log_info(2, "GazeServer_StopProcessing_Finished");
@@ -490,19 +508,25 @@ void GazeServer::reset() {
 #endif
     if (mouse_filter_x) mouse_filter_x->reset();
     if (mouse_filter_y) mouse_filter_y->reset();
+    mouse_filter_recenter_needed = true;
     mouse_emulation.reset();
     Gaze::BlinkStateMachine::Action reset_act = Gaze::BlinkStateMachine::ACTION_NONE;
     blink_state_machine.reset(reset_act);
     if (reset_act == Gaze::BlinkStateMachine::ACTION_BUTTON_UP) {
         GazeDisplayServer *gds = _get_gds(impl.get());
         if (gds) {
-            gds->parse_mouse_button(MouseButton::MOUSE_BUTTON_LEFT, false, last_gaze_pos);
+            gds->parse_mouse_button(MouseButton::MOUSE_BUTTON_LEFT, false, last_emulated_mouse_pos);
         }
     }
+    last_emulated_mouse_pos = Vector2(0, 0);
     impl->face = FaceInfo();
     impl->eye.gaze_origin_cam = Vector3();
     impl->eye.gaze_direction_cam = Vector3();
-    impl->eye.smoother_state.clear();
+    if (impl->eye.screen_smoother.is_valid()) {
+        impl->eye.smoother_state = impl->eye.screen_smoother->_smoother_init();
+    } else {
+        impl->eye.smoother_state.clear();
+    }
     impl->eye.latest_projected_gaze = Vector2(NAN, NAN);
     impl->eye.latest_filtered_gaze = Vector2(NAN, NAN);
     impl->eye.latest_projected_gaze_mm = Vector2(NAN, NAN);
@@ -774,10 +798,22 @@ void GazeServer::set_gaze(Vector3 p_origin_cam, Vector3 p_direction_cam) {
         impl->eye.latest_projected_gaze_mm = pos_mm_center;
         
         if (impl->eye.screen_smoother.is_valid()) {
+            if (impl->eye.smoother_state.is_empty()) {
+                impl->eye.smoother_state = impl->eye.screen_smoother->_smoother_init();
+            }
             auto now = std::chrono::steady_clock::now();
             double tstamp = std::chrono::duration<double>(now.time_since_epoch()).count();
-            impl->eye.latest_filtered_gaze = impl->eye.screen_smoother->_smoother_next(impl->eye.smoother_state, tstamp, px);
-            impl->eye.latest_filtered_gaze_mm = impl->eye.latest_filtered_gaze;
+            Vector2 filtered_px = impl->eye.screen_smoother->_smoother_next(impl->eye.smoother_state, tstamp, px);
+            impl->eye.latest_filtered_gaze = filtered_px;
+
+            GazeDisplayServer *gds = _get_gds(impl.get());
+            Vector2 win_pos = gds ? Vector2(gds->get_window_rect_pixels().position) : Vector2(0.0, 0.0);
+            Vector2 pitch = profile.is_valid() ? profile->get_pixel_pitch_mm() : Vector2(0.25f, 0.25f);
+            Vector2 filtered_screen_px = filtered_px + win_pos;
+            impl->eye.latest_filtered_gaze_mm = Vector2(
+                filtered_screen_px.x * pitch.x - phys_sz.x * 0.5f,
+                filtered_screen_px.y * pitch.y - phys_sz.y * 0.5f
+            );
         } else {
             impl->eye.latest_filtered_gaze = px;
             impl->eye.latest_filtered_gaze_mm = pos_mm_center;
@@ -832,7 +868,11 @@ void GazeServer::set_eye_openness(float p_left, float p_right) {
 void GazeServer::set_smoother(const Ref<Smoother>& p_smoother) {
     std::lock_guard<std::recursive_mutex> lock(state_mutex);
     impl->eye.screen_smoother = p_smoother;
-    impl->eye.smoother_state.clear();
+    if (impl->eye.screen_smoother.is_valid()) {
+        impl->eye.smoother_state = impl->eye.screen_smoother->_smoother_init();
+    } else {
+        impl->eye.smoother_state.clear();
+    }
 }
 
 Ref<Smoother> GazeServer::get_smoother() const {
@@ -1023,7 +1063,7 @@ Ref<InputEventGaze> GazeServer::create_default_event() {
         event->set_right_eye_openness(get_right_eye_openness());
     }
 
-    Vector2 local_pos = get_gaze_screen_px(false);
+    Vector2 local_pos = get_gaze_screen_px(true);
     GazeDisplayServer *gds = _get_gds(impl.get());
     Vector2 win_pos = gds ? Vector2(gds->get_window_rect_pixels().position) : Vector2(0, 0);
     Vector2 screen_pos = local_pos.is_finite() ? (local_pos + win_pos) : Vector2(NAN, NAN);
@@ -1358,15 +1398,17 @@ void GazeServer::trigger_process() {
                         Vector2 raw_win = get_gaze_screen_px(false);
                         Vector2 raw_canvas = gds ? gds->window_px_to_canvas(raw_win) : raw_win;
 
-                        // If resuming from physical mouse activity, re-center 1€ filter and reset last_gaze_pos
+                        // If resuming from physical mouse activity, re-center 1€ filter and reset last_emulated_mouse_pos
+                        bool recentered_now = false;
                         if (mouse_filter_recenter_needed) {
                             if (mouse_filter_x) mouse_filter_x->reset();
                             if (mouse_filter_y) mouse_filter_y->reset();
                             mouse_filter_recenter_needed = false;
-                            last_gaze_pos = raw_canvas;
+                            last_emulated_mouse_pos = raw_canvas;
+                            recentered_now = true;
                         }
 
-                        // Dedicated 1€ filter exclusively for mouse coordinates:
+                        // Dedicated independent 1€ filter exclusively for mouse emulation:
                         Vector2 smoothed_pos = raw_canvas;
                         if (mouse_filter_x && mouse_filter_y) {
                             smoothed_pos = Vector2(
@@ -1375,17 +1417,19 @@ void GazeServer::trigger_process() {
                             );
                         }
 
-                        // Configurable Viewport Clamping:
+                        // TODO: Reexamine whether mouse emulation clamping should mirror Godot's Input.mouse_mode (e.g., permitting off-window display coordinates when unconfined).
                         Vector2 final_mouse_pos = smoothed_pos;
-                        if (default_clamping) {
-                            Vector2 vp_size = get_canonical_viewport_size();
-                            if (vp_size.x > 0.0f && vp_size.y > 0.0f) {
-                                final_mouse_pos.x = std::clamp(final_mouse_pos.x, 0.0f, vp_size.x - 1e-4f);
-                                final_mouse_pos.y = std::clamp(final_mouse_pos.y, 0.0f, vp_size.y - 1e-4f);
-                            }
+                        Vector2 vp_size = get_canonical_viewport_size();
+                        if (vp_size.x > 0.0f && vp_size.y > 0.0f) {
+                            final_mouse_pos.x = std::clamp(final_mouse_pos.x, 0.0f, vp_size.x - 1e-4f);
+                            final_mouse_pos.y = std::clamp(final_mouse_pos.y, 0.0f, vp_size.y - 1e-4f);
                         }
 
-                        Vector2 rel = final_mouse_pos - last_gaze_pos;
+                        if (recentered_now) {
+                            last_emulated_mouse_pos = final_mouse_pos;
+                        }
+                        Vector2 rel = final_mouse_pos - last_emulated_mouse_pos;
+                        last_emulated_mouse_pos = final_mouse_pos;
                         float dt_event = (last_event_time_usec > 0 && now_usec > last_event_time_usec) ? (float)(now_usec - last_event_time_usec) / 1000000.0f : 0.016667f;
                         if (dt_event < 0.0001f) dt_event = 0.0001f;
                         Vector2 vel = rel / dt_event;
@@ -1415,7 +1459,7 @@ void GazeServer::trigger_process() {
                         );
                         if (blink_act == Gaze::BlinkStateMachine::ACTION_BUTTON_UP) {
                             if (gds) {
-                                gds->parse_mouse_button(MouseButton::MOUSE_BUTTON_LEFT, false, last_gaze_pos);
+                                gds->parse_mouse_button(MouseButton::MOUSE_BUTTON_LEFT, false, last_emulated_mouse_pos);
                             }
                         }
                         mouse_filter_recenter_needed = true;
@@ -1431,7 +1475,7 @@ void GazeServer::trigger_process() {
                 );
                 if (blink_act == Gaze::BlinkStateMachine::ACTION_BUTTON_UP) {
                     if (gds) {
-                        gds->parse_mouse_button(MouseButton::MOUSE_BUTTON_LEFT, false, last_gaze_pos);
+                        gds->parse_mouse_button(MouseButton::MOUSE_BUTTON_LEFT, false, last_emulated_mouse_pos);
                     }
                 }
                 Ref<InputEventGazeBase> missing;

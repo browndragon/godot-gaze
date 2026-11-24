@@ -143,5 +143,85 @@ func test_mock_vision_server_headless_injection():
 	assert_not_null(vs, "VisionServer singleton must exist")
 	assert_eq(vs.get_class(), "MockVisionServer", "VisionServer singleton must be MockVisionServer in headless mode")
 
+func test_smoother_project_settings_default_filtering_mm_unit_and_unclamped_events():
+	var gs = Engine.get_singleton("GazeServer")
+	assert_not_null(gs, "GazeServer singleton must exist")
+
+	assert_true(ProjectSettings.has_setting("gaze/pointing/smoother_min_cutoff"), "gaze/pointing/smoother_min_cutoff must be registered")
+	assert_true(ProjectSettings.has_setting("gaze/pointing/smoother_beta"), "gaze/pointing/smoother_beta must be registered")
+	assert_true(ProjectSettings.has_setting("gaze/pointing/smoother_d_cutoff"), "gaze/pointing/smoother_d_cutoff must be registered")
+	if ProjectSettings.has_setting("gaze/pointing/smoother_min_cutoff"):
+		assert_almost_eq(float(ProjectSettings.get_setting("gaze/pointing/smoother_min_cutoff")), 0.1, 0.001, "Default smoother_min_cutoff must be 0.1")
+	if ProjectSettings.has_setting("gaze/pointing/smoother_beta"):
+		assert_almost_eq(float(ProjectSettings.get_setting("gaze/pointing/smoother_beta")), 0.005, 0.0001, "Default smoother_beta must be 0.005")
+	if ProjectSettings.has_setting("gaze/pointing/smoother_d_cutoff"):
+		assert_almost_eq(float(ProjectSettings.get_setting("gaze/pointing/smoother_d_cutoff")), 1.0, 0.001, "Default smoother_d_cutoff must be 1.0")
+
+	var orig_profile = gs.get_device_profile()
+	var orig_smoother = gs.get_smoother()
+	var orig_clamp = gs.is_clamping_by_default()
+
+	var profile = GazeDeviceProfile.new()
+	profile.set_logical_size_px(Vector2i(1920, 1080))
+	profile.set_physical_size_mm(Vector2(384.0, 216.0)) # 0.20 mm/px
+	profile.set_camera_offset_mm(Vector3.ZERO)
+	gs.set_device_profile(profile)
+	gs.set_face_pose(Vector3(0.0, 0.0, -500.0), Vector3.ZERO, true)
+	gs.set_default_clamping(false)
+	gs.reset()
+
+	# 1. Default smoother must attenuate alternating +-200px jitter in get_gaze_screen_px(true)
+	#    AND create_default_event().get_eye_gaze(), and get_gaze_screen_mm(true) must stay in mm.
+	var gds = Engine.get_singleton("GazeDisplayServer")
+	var prev_ev_pos := Vector2.ZERO
+	var prev_raw_canvas := Vector2.ZERO
+	var last_ev_step := 0.0
+	var last_raw_canvas_step := 0.0
+	var last_raw_px := Vector2.ZERO
+	var last_smoothed_px := Vector2.ZERO
+	var last_smoothed_mm := Vector2.ZERO
+	var orig_cam = Vector3(0.0, 0.0, -500.0)
+	var dir_a = Vector3(40.0, 0.0, 500.0).normalized()   # ~760px (-40mm from center)
+	var dir_b = Vector3(-40.0, 0.0, 500.0).normalized()  # ~1160px (+40mm from center)
+
+	for i in range(10):
+		OS.delay_msec(16)
+		gs.set_gaze(orig_cam, dir_a if (i % 2 == 0) else dir_b)
+		last_raw_px = gs.get_gaze_screen_px(false)
+		last_smoothed_px = gs.get_gaze_screen_px(true)
+		last_smoothed_mm = gs.get_gaze_screen_mm(true)
+		var raw_canvas: Vector2 = gds.window_px_to_canvas(last_raw_px) if gds else last_raw_px
+		var ev = gs.create_default_event()
+		var ev_pos: Vector2 = ev.get_eye_gaze()
+		if i > 0:
+			last_ev_step = abs(ev_pos.x - prev_ev_pos.x)
+			last_raw_canvas_step = abs(raw_canvas.x - prev_raw_canvas.x)
+		prev_ev_pos = ev_pos
+		prev_raw_canvas = raw_canvas
+
+	assert_lt(abs(last_smoothed_px.x - 960.0), abs(last_raw_px.x - 960.0) * 0.75, "Default screen_smoother must attenuate jitter around center vs raw px")
+	assert_lt(last_ev_step, last_raw_canvas_step * 0.75, "create_default_event().get_eye_gaze() must reflect smoothed 2D gaze (attenuated vs raw canvas step)")
+	assert_lt(abs(last_smoothed_mm.x), 80.0, "get_gaze_screen_mm(true) must stay in mm scale (not pixel scale)")
+
+	# 2. set_smoother(null) passes raw unsmoothed gaze through create_default_event()
+	gs.set_smoother(null)
+	gs.set_gaze(orig_cam, dir_a)
+	var unsmoothed_raw = gs.get_gaze_screen_px(false)
+	var unsmoothed_smoothed = gs.get_gaze_screen_px(true)
+	assert_almost_eq(unsmoothed_smoothed.x, unsmoothed_raw.x, 0.01, "set_smoother(null) must pass raw gaze through get_gaze_screen_px(true)")
+
+	# 3. Off-screen ray must preserve negative coordinates when default_clamping == false
+	gs.set_gaze(orig_cam, Vector3(300.0, 200.0, 500.0).normalized())
+	var offscreen_ev = gs.create_default_event()
+	assert_lt(offscreen_ev.get_eye_gaze().x, -50.0, "CLAMPING_DEFAULT with default_clamping=false must preserve negative off-screen X")
+	assert_lt(offscreen_ev.get_eye_gaze().y, -50.0, "CLAMPING_DEFAULT with default_clamping=false must preserve negative off-screen Y")
+
+	# Restore
+	gs.set_smoother(orig_smoother)
+	gs.set_default_clamping(orig_clamp)
+	gs.set_device_profile(orig_profile)
+	gs.reset()
+
+
 
 

@@ -428,6 +428,9 @@ func run_tests():
 		"gaze/pointing/emulate_gaze_from_mouse",
 		"gaze/pointing/emulate_mouse_from_gaze",
 		"gaze/pointing/default_clamping",
+		"gaze/pointing/smoother_min_cutoff",
+		"gaze/pointing/smoother_beta",
+		"gaze/pointing/smoother_d_cutoff",
 		"gaze/pointing/mouse_stillness_duration_sec",
 		"gaze/pointing/mouse_stillness_threshold_px",
 		"gaze/models/search_paths",
@@ -668,6 +671,83 @@ func run_tests():
 	root.remove_child(debug_cam)
 	debug_cam.free()
 	print("PASS: DebugCamFeed overlay lifecycle, diagnostics UI, and drawing verified with active tracked face.")
+
+	# =================== TEST: DECOUPLED UNCLAMPED GAZE VS ALWAYS-CLAMPED MOUSE EMULATION ===================
+	print("=================== TEST: DECOUPLED UNCLAMPED GAZE VS CLAMPED MOUSE EMULATION ===================")
+	var orig_clamp_e2e = gs.is_clamping_by_default()
+	var orig_emul_e2e = gs.get_emulate_mouse_from_gaze()
+	var orig_gaze_from_mouse_e2e = gs.get_emulate_gaze_from_mouse()
+	var orig_smoother_e2e = gs.get_smoother()
+	var orig_cam_off_e2e = gs.get_camera_offset()
+	var orig_tilt_e2e = gs.get_camera_tilt()
+	var orig_gds_e2e = Engine.get_singleton("GazeDisplayServer")
+
+	var mock_gds_clamp = MockGazeDisplayServer.new()
+	mock_gds_clamp.set_window_rect_pixels(Rect2i(0, 0, 1920, 1080))
+	mock_gds_clamp.set_screen_size_pixels(Vector2(1920, 1080))
+	mock_gds_clamp.set_screen_size_mm(Vector2(384.0, 216.0))
+	Engine.unregister_singleton("GazeDisplayServer")
+	Engine.register_singleton("GazeDisplayServer", mock_gds_clamp)
+
+	gs.set_emulate_gaze_from_mouse(false)
+	gs.set_emulate_mouse_from_gaze(true)
+	gs.set_default_clamping(false)
+	gs.set_smoother(null) # Prove mouse emulation uses its own independent 1€ filter!
+	# Shift camera offset strongly so center gaze projects off-screen negative (< 0, < 0)
+	gs.set_camera_offsets(Vector3(600.0, 400.0, 0.0), 0.0)
+	gs.reset()
+
+	var center_path = "tests/resources/self_center.jpg"
+	if not FileAccess.file_exists(center_path):
+		center_path = "../tests/resources/self_center.jpg"
+	var center_img = Image.load_from_file(center_path)
+	var center_tex = ImageTexture.create_from_image(center_img)
+	mock_gds_clamp.clear_emitted_mouse_events()
+	for _k in range(8):
+		vs.inject_texture(cam_rid, center_tex)
+		gs.trigger_process()
+		await get_tree().create_timer(0.03).timeout
+
+	var ev_unclamped = gs.get_most_recent_event()
+	if not (ev_unclamped is InputEventGaze):
+		printerr("FAIL: Expected InputEventGaze with emulate_gaze_from_mouse=false")
+		quit(1)
+		return
+	var free_gaze_pos: Vector2 = ev_unclamped.get_eye_gaze()
+	if free_gaze_pos.x >= 0.0 and free_gaze_pos.y >= 0.0:
+		printerr("FAIL: Expected off-screen negative InputEventGaze.get_eye_gaze() with shifted offset & default_clamping=false, got ", free_gaze_pos)
+		quit(1)
+		return
+
+	var emitted_mouse = mock_gds_clamp.get_emitted_mouse_events()
+	if emitted_mouse.is_empty():
+		printerr("FAIL: Expected synthetic mouse events emitted by emulate_mouse_from_gaze")
+		quit(1)
+		return
+	var last_mm: InputEventMouseMotion = null
+	for me in emitted_mouse:
+		if me is InputEventMouseMotion:
+			last_mm = me
+	if last_mm == null:
+		printerr("FAIL: Expected synthetic InputEventMouseMotion from emulate_mouse_from_gaze")
+		quit(1)
+		return
+	var vp_rect_sz = root.get_visible_rect().size
+	if last_mm.position.x < 0.0 or last_mm.position.y < 0.0 or last_mm.position.x > vp_rect_sz.x or last_mm.position.y > vp_rect_sz.y:
+		printerr("FAIL: Emulated mouse must remain viewport-clamped inside [0, vp_size) even when default_clamping=false! Got ", last_mm.position, " vs vp ", vp_rect_sz)
+		quit(1)
+		return
+	print("PASS: Unclamped 2D InputEventGaze (", free_gaze_pos, ") coexists with always-clamped mouse emulation (", last_mm.position, ").")
+
+	Engine.unregister_singleton("GazeDisplayServer")
+	Engine.register_singleton("GazeDisplayServer", orig_gds_e2e)
+	mock_gds_clamp.free()
+	gs.set_camera_offsets(orig_cam_off_e2e, orig_tilt_e2e)
+	gs.set_smoother(orig_smoother_e2e)
+	gs.set_default_clamping(orig_clamp_e2e)
+	gs.set_emulate_mouse_from_gaze(orig_emul_e2e)
+	gs.set_emulate_gaze_from_mouse(orig_gaze_from_mouse_e2e)
+	gs.reset()
 
 	gs.stop_tracking(true)
 	vs.camera_stop(cam_rid)

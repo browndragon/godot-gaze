@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gaze_model.hpp"
+#include "platform_ort.hpp"
 #include <onnxruntime_cxx_api.h>
 #include <memory>
 #include <vector>
@@ -8,13 +9,6 @@
 
 namespace Gaze
 {
-
-    // Helper function to access the shared Ort Env singleton
-    inline Ort::Env &get_ort_env()
-    {
-        static Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "GodotGaze");
-        return env;
-    }
 
     class ORTGazeModel : public GazeModel
     {

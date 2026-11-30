@@ -83,13 +83,23 @@ Variant OneEuroSmoother::_smoother_next(Array state, double tstamp, Variant valu
     y_state->impl->set_beta(beta);
     y_state->impl->set_d_cutoff(d_cutoff);
 
+    if (!std::isfinite(tstamp)) {
+        return value;
+    }
+
     if (value.get_type() == Variant::VECTOR2) {
         Vector2 vec = value;
+        if (!std::isfinite(vec.x) || !std::isfinite(vec.y)) {
+            return value;
+        }
         double fx = x_state->impl->filter(vec.x, tstamp);
         double fy = y_state->impl->filter(vec.y, tstamp);
         return Vector2(fx, fy);
     } else if (value.get_type() == Variant::FLOAT) {
         double val = value;
+        if (!std::isfinite(val)) {
+            return value;
+        }
         double f = x_state->impl->filter(val, tstamp);
         return f;
     }

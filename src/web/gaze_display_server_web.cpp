@@ -70,6 +70,9 @@ GazeWindowRect gaze_web_get_window_rect(int window_index) {
 
 GazeMousePoint gaze_web_get_mouse_position() {
     GazeMousePoint pt;
+    pt.valid = EM_ASM_INT({
+        return (window.__gaze_last_mouse_x !== undefined && window.__gaze_last_mouse_y !== undefined) ? 1 : 0;
+    }) != 0;
     pt.x = EM_ASM_DOUBLE({
         return (window.__gaze_last_mouse_x !== undefined) ? window.__gaze_last_mouse_x : 0.0;
     });

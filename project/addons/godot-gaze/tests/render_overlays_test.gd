@@ -17,7 +17,7 @@ func run_render():
 	var profile = GazeDeviceProfile.new()
 	profile.set_physical_size_mm(Vector2(301.5, 188.5))
 	profile.set_logical_size_px(Vector2i(1512, 982))
-	profile.set_camera_offset_mm(Vector3(0.0, 0.0, 0.0)) # top center
+	profile.set_camera_offset_mm(Vector3(0.0, -94.25, 0.0)) # top center bezel
 	profile.set_camera_roll_deg(0.0)
 	gs.set_device_profile(profile)
 
@@ -27,7 +27,6 @@ func run_render():
 	vs.camera_set_focal_length(cam_rid, 1440.0)
 	vs.camera_start(cam_rid)
 
-	gs.set_camera_offsets(Vector3(0.0, 94.25, 0.0), 0.0)
 	gs.set_camera_vision_rid(cam_rid)
 
 	gs.start_processing()

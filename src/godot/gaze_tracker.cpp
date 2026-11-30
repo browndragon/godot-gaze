@@ -35,7 +35,7 @@ void GazeTracker::_notification(int p_what) {
                 GazeServer *gs = GazeServer::get_singleton();
                 if (gs) {
                     gs->start_tracking();
-                    is_tracking = true;
+                    is_tracking = gs->is_tracking_active();
                 }
             }
         } break;
@@ -67,7 +67,7 @@ void GazeTracker::set_enabled(bool p_enabled) {
         if (enabled && !is_tracking) {
             if (gs) {
                 gs->start_tracking();
-                is_tracking = true;
+                is_tracking = gs->is_tracking_active();
             }
         } else if (!enabled && is_tracking) {
             if (gs) {

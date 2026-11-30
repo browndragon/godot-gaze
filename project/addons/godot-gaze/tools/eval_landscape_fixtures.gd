@@ -44,19 +44,21 @@ func run_evaluation() -> void:
 	var screen_w_pt = 982.0
 	var screen_h_pt = 1512.0
 
-	# Profile for Mode A: Screen Center (0, 0)
+	# Profile for Mode A: Screen Center (0, 0) with -90 deg sensor mounting roll
 	var profile_center = GazeDeviceProfile.new()
 	profile_center.set_physical_size_mm(Vector2(screen_w_mm, screen_h_mm))
 	profile_center.set_logical_size_px(Vector2i(int(screen_w_pt), int(screen_h_pt)))
 	profile_center.set_camera_offset_mm(Vector3(0.0, 0.0, 0.0))
-	profile_center.set_camera_roll_deg(0.0)
+	profile_center.set_camera_roll_deg(-90.0)
+	profile_center.set_camera_hfov_deg(65.0)
 
-	# Profile for Mode B: Physical Right Bezel (+W/2, 0)
+	# Profile for Mode B: Physical Right Bezel (+W/2, 0) with -90 deg sensor mounting roll
 	var profile_bezel = GazeDeviceProfile.new()
 	profile_bezel.set_physical_size_mm(Vector2(screen_w_mm, screen_h_mm))
 	profile_bezel.set_logical_size_px(Vector2i(int(screen_w_pt), int(screen_h_pt)))
 	profile_bezel.set_camera_offset_mm(Vector3(screen_w_mm * 0.5, 0.0, 0.0))
-	profile_bezel.set_camera_roll_deg(0.0)
+	profile_bezel.set_camera_roll_deg(-90.0)
+	profile_bezel.set_camera_hfov_deg(65.0)
 
 	print("Evaluating %d landscape fixtures across Mode A (Center Hack) vs Mode B (Physical Side-Bezel Offset):\n" % fixtures.size())
 	print("| %-30s | %-16s | %-20s | %-20s | %-18s |" % [
@@ -71,14 +73,13 @@ func run_evaluation() -> void:
 			continue
 
 		var img = Image.load_from_file(path)
-		# Sensor orientation compensation: rotate sideways camera image 90° CCW
-		img.rotate_90(COUNTERCLOCKWISE)
 		var w = img.get_width()
 		var h = img.get_height()
-		var focal = float(w) / (2.0 * tan(deg_to_rad(65.0) * 0.5))
 
 		vs.camera_set_resolution(cam_rid, w, h)
-		vs.camera_set_focal_length(cam_rid, focal)
+		# Let GazeServer compute focal length from native raw width (1920) & GazeDeviceProfile HFOV,
+		# and let Stage 0 apply camera_roll_deg = -90.0 natively.
+		vs.camera_set_focal_length(cam_rid, -1.0)
 
 		# 1. Evaluate with Mode A (Center)
 		gs.set_device_profile(profile_center)

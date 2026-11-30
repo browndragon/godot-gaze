@@ -19,10 +19,9 @@ template <typename T, size_t SZ = 2>
 class Pool {
 private:
     struct Item {
-        T instance; // Must remain the first member for O(1) offset alignment
+        T instance;
         bool in_use = false;
     };
-    static_assert(offsetof(Item, instance) == 0, "instance must be at offset 0 of Item for pointer casting");
 
     std::array<Item, SZ> items;
     mutable std::mutex mutex;
@@ -58,13 +57,21 @@ public:
      * @brief Returns a checked-out instance back to the pool in O(1) time.
      * @param instance Pointer previously returned by take().
      */
-    void release(const T* instance) {
+    bool release(const T* instance) {
         if (!instance) {
-            return;
+            return false;
         }
-        Item* item = const_cast<Item*>(reinterpret_cast<const Item*>(instance));
         std::lock_guard<std::mutex> lock(mutex);
-        item->in_use = false;
+        for (auto& item : items) {
+            if (&item.instance == instance) {
+                if (!item.in_use) {
+                    return false;
+                }
+                item.in_use = false;
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

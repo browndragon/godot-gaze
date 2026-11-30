@@ -5,6 +5,12 @@
 #include <memory>
 
 namespace Gaze {
+    // Shared ONNX Runtime environment singleton across all native inference models.
+    inline Ort::Env& get_ort_env() {
+        static Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "GodotGaze");
+        return env;
+    }
+
     // Factory function to create an ONNX Runtime Session from a model path,
     // handling platform-specific path conversions (e.g. wstring on Windows) cleanly.
     std::unique_ptr<Ort::Session> platform_create_ort_session(

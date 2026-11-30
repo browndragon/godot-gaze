@@ -12,22 +12,22 @@ namespace Gaze
     class FaceModelGeometry
     {
     public:
-        // Canonical Anthropometric 3D Head Model Points (mm) in Head Local Space:
-        // Origin (0,0,0) = Nose Tip
-        // +X = Subject's Anatomical Right (viewer left)
-        // +Y = Up towards top of head
-        // -Z = Forward out of face (facing camera)
+        /**
+         * @brief Canonical Interpupillary Distance (mm) for 3D eye-origin geometry and Z triangulation.
+         */
+        static constexpr double get_canonical_ipd_mm() { return 63.0; }
 
-        static constexpr double EYE_X = 31.5;   // Inter-pupillary half-distance (63mm IPD)
-        static constexpr double EYE_Y = 33.4;   // Eye height above nose tip
-        static constexpr double EYE_Z = 18.0;   // Eye depth behind nose tip
+        /**
+         * @brief Canonical 3D anterior corneal/pupil origin for the anatomical right eye (image left)
+         * in OpenCV Face Model space (4 mm anterior to the canthal plane at z = 39.0, matching 63 mm IPD).
+         */
+        static constexpr OpenCVFaceVector3 get_right_eye_origin_cv() { return OpenCVFaceVector3(-31.5, -32.0, 35.0); }
 
-        static constexpr double MOUTH_X = 24.2; // Mouth corner half-width (48.4mm mouth width)
-        static constexpr double MOUTH_Y = -28.1;// Mouth corner height below nose tip
-        static constexpr double MOUTH_Z = 10.0; // Mouth corner depth behind nose tip
-
-        static constexpr double DEFAULT_NOSE_Y = 0.0;
-        static constexpr double DEFAULT_NOSE_Z = 0.0;
+        /**
+         * @brief Canonical 3D anterior corneal/pupil origin for the anatomical left eye (image right)
+         * in OpenCV Face Model space (4 mm anterior to the canthal plane at z = 39.0, matching 63 mm IPD).
+         */
+        static constexpr OpenCVFaceVector3 get_left_eye_origin_cv() { return OpenCVFaceVector3(31.5, -32.0, 35.0); }
 
         /**
          * @brief Canonical 35-point anthropometric 3D face model defined in OpenCV model space

@@ -130,7 +130,7 @@ TEST_CASE("Coordinate Calculus: Strongly-Typed Ray-to-Display Pixel Projection")
     ProjectionEngine proj;
     proj.set_screen_size_pixels(GodotDisplayVector2(1440.0, 900.0));
     proj.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(304.1, 212.4));
-    proj.set_camera_placement(CameraPlacement(GodotCameraVector3(0, 106.2, 0), 0.0));
+    proj.set_camera_placement(CameraPlacement(GodotCameraVector3(0.0, -106.2, 0.0)));
 
     // Ray origin at eye center (-350mm in front of camera)
     GodotCameraVector3 origin_cam(0.0, -20.0, -350.0);
@@ -141,7 +141,7 @@ TEST_CASE("Coordinate Calculus: Strongly-Typed Ray-to-Display Pixel Projection")
     bool proj_ok = proj.project_gaze(origin_cam, dir_cam, pixel_out);
     REQUIRE(proj_ok);
 
-    CHECK(pixel_out.x == doctest::Approx(720.0).epsilon(5.0));
+    CHECK(std::abs(pixel_out.x - 720.0) < 1.0);
     CHECK(pixel_out.y > 0.0);
     CHECK(pixel_out.y < 900.0);
 }

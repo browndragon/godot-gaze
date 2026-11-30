@@ -3,9 +3,8 @@
  * @brief Ray-Plane Projection Engine and Calibration Solver (Layer 4)
  *
  * Implements the mathematical models for projecting raw 3D gaze rays onto
- * physical screen planes, incorporating offset, resolution, and tilt parameters.
- * Computes analytical calibration offsets (both 3D angular biases and 2D pixel offsets)
- * and estimates focal depth from eye distance.
+ * physical screen planes, incorporating offset, resolution, and display orientation parameters.
+ * Computes analytical coordinate conversions and estimates focal depth from eye distance.
  */
 #pragma once
 
@@ -95,13 +94,6 @@ namespace Gaze
         bool project_gaze(const GodotCameraVector3 &gaze_origin_cam,
                           const GodotCameraVector3 &raw_gaze_dir_cam,
                           GodotDisplayVector2 &out_pixel) const;
-
-        /**
-         * @brief Map 3D gravity vector to nearest orthogonal DisplayOrientation.
-         * @param gravity Gravity vector in camera space.
-         * @return Derived DisplayOrientation.
-         */
-        static DisplayOrientation gravity_to_orientation(const GodotCameraVector3 &gravity);
     };
 
     /**

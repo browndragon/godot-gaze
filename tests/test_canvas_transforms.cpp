@@ -330,7 +330,7 @@ TEST_CASE("Canvas Transforms: GazeDisplayServer Logical Coordinate Contract and 
     Gaze::ProjectionEngine engine;
     engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(screen_size_lpix.x, screen_size_lpix.y));
     engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(screen_size_mm.x, screen_size_mm.y));
-    engine.set_camera_placement(Gaze::CameraPlacement(Gaze::GodotCameraVector3(0.0, 0.0, 0.0), 0.0));
+    engine.set_camera_placement(Gaze::CameraPlacement(Gaze::GodotCameraVector3(0.0, 0.0, 0.0)));
     engine.set_window_offset_pixels(Gaze::GodotDisplayVector2(window_offset_lpix.x, window_offset_lpix.y));
 
     Gaze::GodotDisplayVector2 projected_win_px;
@@ -368,7 +368,7 @@ TEST_CASE("ProjectionEngine: Unclamped Screen Pixel Projection Contract")
     Gaze::ProjectionEngine engine;
     engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(1512.0, 982.0));
     engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(301.5, 188.5));
-    engine.set_camera_placement(Gaze::CameraPlacement(Gaze::GodotCameraVector3(0.0, 0.0, 0.0), 0.0));
+    engine.set_camera_placement(Gaze::CameraPlacement(Gaze::GodotCameraVector3(0.0, 0.0, 0.0)));
     engine.set_window_offset_pixels(Gaze::GodotDisplayVector2(0.0, 0.0));
 
     Gaze::GodotCameraVector3 eye_origin(0.0, 0.0, -500.0);
@@ -472,6 +472,74 @@ TEST_CASE("Canvas Transforms: Center-Node Relative Projection Invariance")
         }
     }
 }
+
+TEST_CASE("Mouse Emulation: Physical mm 1-Euro Filter DPI Invariance")
+{
+    // Filter parameters calibrated in millimeters: min_cutoff=0.1, beta_mm=0.025, d_cutoff=1.0
+    // (equivalent to beta_px = 0.005 at 0.20 mm/px, but identical across 0.10 and 0.25 mm/px screens).
+    auto simulate_mm_domain = [](double pitch_mm_per_px) -> double {
+        OneEuroFilter filt_mm(60.0, 0.1, 0.025, 1.0);
+        double phys_w = 500.0;
+        double out_mm = 0.0;
+        for (int i = 0; i < 12; ++i) {
+            double t = i / 60.0;
+            double raw_mm = (i < 10) ? 0.0 : 200.0;
+            // Convert mm -> px -> back to mm as GazeServer does:
+            double raw_px = (raw_mm + phys_w * 0.5) / pitch_mm_per_px;
+            double roundtrip_mm = raw_px * pitch_mm_per_px - phys_w * 0.5;
+            out_mm = filt_mm.filter(roundtrip_mm, t);
+        }
+        return out_mm;
+    };
+
+    double out_hidpi_mm = simulate_mm_domain(0.10);
+    double out_lodpi_mm = simulate_mm_domain(0.25);
+    CHECK(std::abs(out_hidpi_mm - out_lodpi_mm) <= 1e-4);
+
+    // Signal separation vs broken pixel-domain filtering with constant beta_px=0.005:
+    auto simulate_broken_px_domain = [](double pitch_mm_per_px) -> double {
+        OneEuroFilter filt_px(60.0, 0.1, 0.005, 1.0);
+        double phys_w = 500.0;
+        double out_mm = 0.0;
+        for (int i = 0; i < 12; ++i) {
+            double t = i / 60.0;
+            double raw_mm = (i < 10) ? 0.0 : 200.0;
+            double raw_px = (raw_mm + phys_w * 0.5) / pitch_mm_per_px;
+            double smoothed_px = filt_px.filter(raw_px, t);
+            out_mm = smoothed_px * pitch_mm_per_px - phys_w * 0.5;
+        }
+        return out_mm;
+    };
+    double broken_hidpi_mm = simulate_broken_px_domain(0.10);
+    double broken_lodpi_mm = simulate_broken_px_domain(0.25);
+    CHECK(std::abs(broken_hidpi_mm - broken_lodpi_mm) >= 0.50);
+}
+
+TEST_CASE("Mouse Emulation: Stretched Viewport Single-Transform Window-Pixel Contract")
+{
+    // Design viewport: 1152x648; OS window under canvas_items stretch: 2304x1296 (2.0x final_transform).
+    godot::Transform2D final_xform(
+        godot::Vector2(2.0, 0.0),
+        godot::Vector2(0.0, 2.0),
+        godot::Vector2(0.0, 0.0)
+    );
+    godot::Transform2D viewport_inv = final_xform.affine_inverse();
+
+    // Gaze hits center of 2304x1296 OS window = (1152, 648) window pixels.
+    godot::Vector2 win_pos(1152.0, 648.0);
+    // Correct path: pass window pixels to Input::parse_input_event -> Viewport applies affine_inverse once:
+    godot::Vector2 canvas_single = viewport_inv.xform(win_pos);
+    CHECK(canvas_single.x == doctest::Approx(576.0));
+    CHECK(canvas_single.y == doctest::Approx(324.0));
+
+    // Buggy double-transform path: convert win_pos -> canvas BEFORE parse_mouse_motion:
+    godot::Vector2 pre_canvas = viewport_inv.xform(win_pos); // (576, 324)
+    godot::Vector2 canvas_double = viewport_inv.xform(pre_canvas); // (288, 162)
+    double double_xform_error = (canvas_double - canvas_single).length();
+    CHECK(double_xform_error == doctest::Approx(330.43).epsilon(0.1));
+    CHECK(double_xform_error >= 200.0);
+}
+
 
 
 

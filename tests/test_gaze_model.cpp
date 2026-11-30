@@ -274,7 +274,7 @@ TEST_CASE("Physical End-to-End Screen Gaze Directional Invariants")
     Gaze::ProjectionEngine engine;
     engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(1440.0, 960.0));
     engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(300.0, 200.0));
-    engine.set_camera_placement(Gaze::CameraPlacement(Gaze::GodotCameraVector3(0.0, 0.0, 0.0), 0.0));
+    engine.set_camera_placement(Gaze::CameraPlacement(Gaze::GodotCameraVector3(0.0, 0.0, 0.0)));
 
     auto model_35 = Gaze::FaceModelGeometry::get_canonical_35pt_model_points();
 

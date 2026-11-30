@@ -7,6 +7,7 @@
 #include "projection_engine.hpp"
 #include "screen_projector.hpp"
 #include "opencv_space_conversions.hpp"
+#include "face_model_geometry.hpp"
 #include "pnp_solver.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -160,8 +161,19 @@ TEST_CASE("Testing Facial Landmarks and Head Pose Diagnostics")
     REQUIRE(pipeline_success == true);
     REQUIRE(yunet_res.face_detected == true);
 
-    // Verify head forward vector direction in standard Camera Space
-    GodotFaceTransform3D head_transform = Gaze::CoordinateConversions::opencv_pose_to_godot_camera_transform(yunet_res.head_pose.translation(), yunet_res.head_pose.rotation_vector());
+    // Solve PnP directly from YuNet 5-point keypoints and verify head forward vector points toward +Z_cam
+    std::vector<OpenCVFaceVector3> model_pts = FaceModelGeometry::get_5pt_model_points();
+    std::vector<SpacedVector2<Space::GodotCameraWorkingImagePixels>> img_pts = {
+        SpacedVector2<Space::GodotCameraWorkingImagePixels>(yunet_res.nose_tip_px.x, yunet_res.nose_tip_px.y),
+        SpacedVector2<Space::GodotCameraWorkingImagePixels>(yunet_res.right_eye_px.x, yunet_res.right_eye_px.y),
+        SpacedVector2<Space::GodotCameraWorkingImagePixels>(yunet_res.left_eye_px.x, yunet_res.left_eye_px.y),
+        SpacedVector2<Space::GodotCameraWorkingImagePixels>(yunet_res.mouth_right_px.x, yunet_res.mouth_right_px.y),
+        SpacedVector2<Space::GodotCameraWorkingImagePixels>(yunet_res.mouth_left_px.x, yunet_res.mouth_left_px.y)
+    };
+    double focal = calculate_default_focal_length(static_cast<double>(frame.width), DEFAULT_CAMERA_FOV_DEGREES);
+    OpenCVCameraVector3 rvec(0.0, 0.0, 0.0), tvec(0.0, 0.0, 600.0);
+    REQUIRE(SQPnPSolver::solve_rvec(model_pts, img_pts, focal, focal, frame.width * 0.5, frame.height * 0.5, rvec, tvec));
+    GodotFaceTransform3D head_transform = Gaze::CoordinateConversions::opencv_pose_to_godot_camera_transform(tvec, rvec);
     GodotCameraVector3 head_forward = -head_transform.basis.z;
 
     // For a forward-facing head, the forward vector should point towards the screen (+Z_cam in Godot camera space)
@@ -173,7 +185,7 @@ TEST_CASE("Testing Viewport and High-DPI Projection Coordinates")
     ProjectionEngine engine;
     engine.set_screen_size_pixels(GodotDisplayVector2(3840.0, 2160.0)); // 4K physical screen
     engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(600.0, 340.0));
-    engine.set_camera_placement(CameraPlacement(GodotCameraVector3(0, 0, 0), 0.0));
+    engine.set_camera_placement(CameraPlacement(GodotCameraVector3(0, 0, 0)));
 
     // Staring at the center of the screen
     GodotCameraVector3 origin(0.0, 0.0, -600.0);
@@ -302,7 +314,7 @@ TEST_CASE("Testing ScreenProjector Decoupled Coordinate Mapping")
     Gaze::ProjectionEngine engine;
     engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(1440.0, 900.0)); // Logical screen width
     engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(300.0, 195.0));      // Physical screen mm
-    Gaze::CameraPlacement placement(Gaze::GodotCameraVector3(0.0, 95.5, 0.0), 0.0);
+    Gaze::CameraPlacement placement(Gaze::GodotCameraVector3(0.0, -95.5, 0.0));
     engine.set_camera_placement(placement);
 
     // 2. Test standard window (positioned at 0,0)
@@ -371,7 +383,7 @@ TEST_CASE("Testing ScreenProjector Scaling & Inverse Parity")
     Gaze::ProjectionEngine engine;
     engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(1440.0, 900.0)); // Logical screen width
     engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(302.0, 188.0));      // Physical screen mm
-    Gaze::CameraPlacement placement(Gaze::GodotCameraVector3(0.0, 94.0, 0.0), 0.0);
+    Gaze::CameraPlacement placement(Gaze::GodotCameraVector3(0.0, -94.0, 0.0));
     engine.set_camera_placement(placement);
 
     // 1. Standard Configuration
@@ -541,7 +553,7 @@ TEST_CASE("Testing Head Rotation Pitch and Yaw Coordinate Signs")
         std::cout << "[PnP Test] True pitch: " << true_rvec.x << " | Est pitch: " << est_rvec.x << " | Est ty: " << est_tvec.y << " | Est tz: " << est_tvec.z << std::endl;
         CHECK(est_rvec.x > 0.15); // Must recover significant downward pitch
 
-        // Project ray onto screen plane (600x340 mm screen, camera at top y=170mm)
+        // Project ray onto screen plane (600x340 mm screen, top-bezel camera -> screen center at y=-170mm)
         Gaze::GodotFaceTransform3D xform = Gaze::CoordinateConversions::opencv_pose_to_godot_camera_transform(est_tvec, est_rvec);
         Gaze::GodotCameraVector3 head_fwd(-xform.basis.z.normalized());
         Gaze::GodotCameraVector3 origin(xform.origin);
@@ -549,7 +561,7 @@ TEST_CASE("Testing Head Rotation Pitch and Yaw Coordinate Signs")
         Gaze::ProjectionEngine proj_engine;
         proj_engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(1920, 1080));
         proj_engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(600, 340));
-        proj_engine.set_camera_placement(Gaze::CameraPlacement(Gaze::GodotCameraVector3(0, 170, 0), 0.0));
+        proj_engine.set_camera_placement(Gaze::CameraPlacement(Gaze::GodotCameraVector3(0, -170, 0)));
         
         Gaze::GodotDisplayVector2 projected_pixel;
         bool proj_ok = proj_engine.project_gaze(origin, head_fwd, projected_pixel);
@@ -823,12 +835,7 @@ TEST_CASE("Testing Native Math Solvers and Warping Parity")
 
     // 2. Test LM PnP Solver Convergence directly to True Pose
     {
-        std::vector<OpenCVFaceVector3> model_pts = {
-            OpenCVFaceVector3(-FaceModelGeometry::EYE_X, FaceModelGeometry::EYE_Y, FaceModelGeometry::EYE_Z),
-            OpenCVFaceVector3(FaceModelGeometry::EYE_X, FaceModelGeometry::EYE_Y, FaceModelGeometry::EYE_Z),
-            OpenCVFaceVector3(0.0, -0.5, -52.0),
-            OpenCVFaceVector3(-FaceModelGeometry::MOUTH_X, FaceModelGeometry::MOUTH_Y, FaceModelGeometry::MOUTH_Z),
-            OpenCVFaceVector3(FaceModelGeometry::MOUTH_X, FaceModelGeometry::MOUTH_Y, FaceModelGeometry::MOUTH_Z)};
+        std::vector<OpenCVFaceVector3> model_pts = FaceModelGeometry::get_5pt_model_points();
 
         OpenCVCameraVector3 true_rvec(0.12, -0.08, 0.04);
         OpenCVCameraVector3 true_tvec(-15.0, 10.0, 580.0);
@@ -917,12 +924,7 @@ TEST_CASE("Testing Native PnP Solver Stress Test and Benchmark")
     std::cout << "\n=== Running PnP Solver Stress Test and Benchmark ===" << std::endl;
 
     // 3D model points (standard canonical face geometry)
-    std::vector<OpenCVFaceVector3> model_pts = {
-        OpenCVFaceVector3(-FaceModelGeometry::EYE_X, FaceModelGeometry::EYE_Y, FaceModelGeometry::EYE_Z),
-        OpenCVFaceVector3(FaceModelGeometry::EYE_X, FaceModelGeometry::EYE_Y, FaceModelGeometry::EYE_Z),
-        OpenCVFaceVector3(0.0, -0.5, -52.0),
-        OpenCVFaceVector3(-FaceModelGeometry::MOUTH_X, FaceModelGeometry::MOUTH_Y, FaceModelGeometry::MOUTH_Z),
-        OpenCVFaceVector3(FaceModelGeometry::MOUTH_X, FaceModelGeometry::MOUTH_Y, FaceModelGeometry::MOUTH_Z)};
+    std::vector<OpenCVFaceVector3> model_pts = FaceModelGeometry::get_5pt_model_points();
 
     // Camera parameters
     double fx = 960.0, fy = 960.0, cx = 320.0, cy = 240.0;
@@ -1237,14 +1239,16 @@ TEST_CASE("Testing GazeTrackingPipeline Concurrency and Multi-Frame Queue Stress
     if (eye_data.empty()) {
         eye_data = read_binary_file("project/addons/godot-gaze/models/mediapipe_eye_openness.ort");
     }
+    std::vector<uint8_t> lm_data = read_binary_file("project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort");
 
     REQUIRE_MESSAGE(!yunet_data.empty(), "Failed to read YuNet model data");
     REQUIRE_MESSAGE(!gaze_data.empty(), "Failed to read Gaze model data");
     REQUIRE_MESSAGE(!eye_data.empty(), "Failed to read Eye state model data");
+    REQUIRE_MESSAGE(!lm_data.empty(), "Failed to read Landmark model data");
 
     // 2. Instantiate and Initialize GazeTrackingPipeline
     GazeTrackingPipeline pipeline;
-    REQUIRE(pipeline.initialize(yunet_data, gaze_data, eye_data) == true);
+    REQUIRE(pipeline.initialize(yunet_data, gaze_data, eye_data, lm_data) == true);
 
     // 3. Set a sample config and start the worker thread
     PipelineConfig config;
@@ -1322,16 +1326,18 @@ TEST_CASE("Testing GazeTrackingPipeline Thread-Safety and Race Conditions")
     if (eye_data.empty()) {
         eye_data = read_binary_file("project/addons/godot-gaze/models/mediapipe_eye_openness.ort");
     }
+    std::vector<uint8_t> lm_data = read_binary_file("project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort");
 
     REQUIRE(!yunet_data.empty());
     REQUIRE(!gaze_data.empty());
     REQUIRE(!eye_data.empty());
+    REQUIRE(!lm_data.empty());
 
     LoadedImage img = load_test_image("tests/resources/self_center.jpg");
     REQUIRE(!img.data.empty());
 
     GazeTrackingPipeline pipeline;
-    REQUIRE(pipeline.initialize(yunet_data, gaze_data, eye_data) == true);
+    REQUIRE(pipeline.initialize(yunet_data, gaze_data, eye_data, lm_data) == true);
 
     std::atomic<bool> run_test{true};
 
@@ -1390,7 +1396,7 @@ TEST_CASE("Testing GazeTrackingPipeline Thread-Safety and Race Conditions")
     std::thread init_thread([&]()
                             {
         while (run_test) {
-            pipeline.initialize(yunet_data, gaze_data, eye_data);
+            pipeline.initialize(yunet_data, gaze_data, eye_data, lm_data);
             std::this_thread::sleep_for(std::chrono::microseconds(100));
         } });
 
@@ -1422,13 +1428,15 @@ TEST_CASE("Testing GazeTrackingPipeline Godot Camera Space Invariance Across Ben
     std::vector<uint8_t> yunet_data = read_binary_file(yunet_path);
     std::vector<uint8_t> gaze_data = read_binary_file(gaze_path);
     std::vector<uint8_t> eye_data = read_binary_file(eye_path);
+    std::vector<uint8_t> lm_data = read_binary_file("project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort");
 
     REQUIRE(!yunet_data.empty());
     REQUIRE(!gaze_data.empty());
     REQUIRE(!eye_data.empty());
+    REQUIRE(!lm_data.empty());
 
     GazeTrackingPipeline pipeline;
-    REQUIRE(pipeline.initialize(yunet_data, gaze_data, eye_data) == true);
+    REQUIRE(pipeline.initialize(yunet_data, gaze_data, eye_data, lm_data) == true);
     pipeline.start();
 
     auto process_fixture = [&](const std::string &filename) -> GazeFrameData {
@@ -1663,13 +1671,15 @@ TEST_CASE("Testing Dynamic Continuous Head Roll Sequence with Zero Frame Drops")
     std::vector<uint8_t> yunet_data = read_binary_file(yunet_path);
     std::vector<uint8_t> gaze_data = read_binary_file(gaze_path);
     std::vector<uint8_t> eye_data = read_binary_file(eye_path);
+    std::vector<uint8_t> lm_data = read_binary_file("project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort");
 
     REQUIRE(!yunet_data.empty());
     REQUIRE(!gaze_data.empty());
     REQUIRE(!eye_data.empty());
+    REQUIRE(!lm_data.empty());
 
     GazeTrackingPipeline pipeline;
-    REQUIRE(pipeline.initialize(yunet_data, gaze_data, eye_data) == true);
+    REQUIRE(pipeline.initialize(yunet_data, gaze_data, eye_data, lm_data) == true);
     pipeline.start();
 
     LoadedImage base_img = load_test_image("tests/resources/self_center2.jpg");
@@ -1787,19 +1797,23 @@ TEST_CASE("Testing Gaze Direction Vector Sign and Ray Projection in Calibration"
     // Forward gaze direction vector in camera space MUST point towards screen (Z > 0)
     CHECK(dir_cam.z > 0.0);
 
-    // Test ray projection onto a 600x340 mm screen with camera at top offset (0, 170, 0)
+    // 1. Test top-bezel offset (screen center at (0, -170, 0)): staring straight at camera lands at Y=0
     Gaze::ProjectionEngine proj_engine;
     proj_engine.set_screen_size_pixels(GodotDisplayVector2(1920.0, 1080.0));
     proj_engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(600.0, 340.0));
-    proj_engine.set_camera_placement(Gaze::CameraPlacement(GodotCameraVector3(0.0, 170.0, 0.0), 0.0));
+    proj_engine.set_camera_placement(Gaze::CameraPlacement(GodotCameraVector3(0.0, -170.0, 0.0)));
 
     GodotDisplayVector2 pixel;
     bool proj_success = proj_engine.project_gaze(origin_cam, dir_cam, pixel);
     CHECK(proj_success == true);
+    CHECK(std::abs(pixel.x - 960.0) < 1.0);
+    CHECK(std::abs(pixel.y - 0.0) < 1.0);
 
-    // Ray projection should land near center of screen
-    CHECK(pixel.x == doctest::Approx(960.0).epsilon(50.0));
-    CHECK(pixel.y == doctest::Approx(540.0).epsilon(50.0));
+    // 2. Test virtual screen-center anchor (0, 0, 0): staring forward hits screen center (960, 540)
+    proj_engine.set_camera_placement(Gaze::CameraPlacement(GodotCameraVector3(0.0, 0.0, 0.0)));
+    REQUIRE(proj_engine.project_gaze(origin_cam, dir_cam, pixel) == true);
+    CHECK(std::abs(pixel.x - 960.0) < 1.0);
+    CHECK(std::abs(pixel.y - 540.0) < 1.0);
 }
 
 TEST_CASE("Testing Ray Equality and Uniform Projection on Eye and Head Gaze")
@@ -1807,7 +1821,7 @@ TEST_CASE("Testing Ray Equality and Uniform Projection on Eye and Head Gaze")
     Gaze::ProjectionEngine proj_engine;
     proj_engine.set_screen_size_pixels(GodotDisplayVector2(1920.0, 1080.0));
     proj_engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(600.0, 340.0));
-    proj_engine.set_camera_placement(Gaze::CameraPlacement(GodotCameraVector3(0.0, 170.0, 0.0), 0.0));
+    proj_engine.set_camera_placement(Gaze::CameraPlacement(GodotCameraVector3(0.0, -170.0, 0.0)));
 
     GodotCameraVector3 origin(0.0, 0.0, -600.0);
     GodotCameraVector3 dir(0.05, -0.05, 1.0);
@@ -1847,7 +1861,7 @@ TEST_CASE("Testing Physical Gaze Ray Direction Invariants")
     Gaze::ProjectionEngine proj_engine;
     proj_engine.set_screen_size_pixels(GodotDisplayVector2(1920.0, 1080.0));
     proj_engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(600.0, 340.0));
-    proj_engine.set_camera_placement(Gaze::CameraPlacement(GodotCameraVector3(0.0, 170.0, 0.0), 0.0));
+    proj_engine.set_camera_placement(Gaze::CameraPlacement(GodotCameraVector3(0.0, -170.0, 0.0)));
 
     GodotCameraVector3 origin(0.0, 0.0, -600.0);
     GodotDisplayVector2 center_pixel;
@@ -1947,7 +1961,7 @@ TEST_CASE("Investigating Pitch Clamping and PnP Sensitivity under Pitch Sweeps")
 
     // Measure IPD in 2D image between Left Eye (2) and Right Eye (1)
     double eye_dist_px = std::hypot(img_pts[2].x - img_pts[1].x, img_pts[2].y - img_pts[1].y);
-    double ipd_3d = 2.0 * Gaze::FaceModelGeometry::EYE_X;
+    double ipd_3d = Gaze::FaceModelGeometry::get_canonical_ipd_mm();
     double z_ipd = (ipd_3d * fx) / eye_dist_px;
 
     // Run unconstrained PnP
@@ -1965,13 +1979,7 @@ TEST_CASE("Investigating Pitch Clamping and PnP Sensitivity under Pitch Sweeps")
 TEST_CASE("Testing Closed-Form DLT Pose Initialization (solve_pnp_dlt)")
 {
     double fx = 1000.0, cx = 320.0, cy = 240.0;
-    std::vector<Gaze::OpenCVFaceVector3> model_points = {
-        Gaze::OpenCVFaceVector3(-Gaze::FaceModelGeometry::EYE_X, Gaze::FaceModelGeometry::EYE_Y, Gaze::FaceModelGeometry::EYE_Z),
-        Gaze::OpenCVFaceVector3(Gaze::FaceModelGeometry::EYE_X, Gaze::FaceModelGeometry::EYE_Y, Gaze::FaceModelGeometry::EYE_Z),
-        Gaze::OpenCVFaceVector3(0.0, Gaze::FaceModelGeometry::DEFAULT_NOSE_Y, Gaze::FaceModelGeometry::DEFAULT_NOSE_Z),
-        Gaze::OpenCVFaceVector3(-Gaze::FaceModelGeometry::MOUTH_X, Gaze::FaceModelGeometry::MOUTH_Y, Gaze::FaceModelGeometry::MOUTH_Z),
-        Gaze::OpenCVFaceVector3(Gaze::FaceModelGeometry::MOUTH_X, Gaze::FaceModelGeometry::MOUTH_Y, Gaze::FaceModelGeometry::MOUTH_Z)
-    };
+    std::vector<Gaze::OpenCVFaceVector3> model_points = Gaze::FaceModelGeometry::get_5pt_model_points();
 
     Gaze::OpenCVCameraVector3 true_rvec(0.15, -0.10, 0.05);
     Gaze::OpenCVCameraVector3 true_tvec(20.0, -10.0, 680.0);

@@ -59,8 +59,13 @@ namespace Gaze
         float tracking_face_h = 0.0f;
         int last_frame_w = 0;
         int last_frame_h = 0;
+        int stats_count = 0;
 
+        void _release_frame_slot(GazeFrameData *ptr, const char *context);
+        void _drain_mailboxes();
+        bool _finalize_initialize();
         void _worker_loop();
+        void _stage_0_orient_sensor_frame(GazeFrameData *data);
         void _stage_1_apply_roll_hint(GazeFrameData *data, Frame &working_frame);
         bool _stage_2_detect_face_bbox(GazeFrameData *data, const Frame &working_frame);
         bool _stage_3_extract_landmarks(GazeFrameData *data, const Frame &working_frame);
@@ -71,7 +76,7 @@ namespace Gaze
         void _stage_8_unroll_to_canonical_godot_camera(GazeFrameData *data);
 
     public:
-        Pool<GazeFrameData, 2> frame_pool;
+        Pool<GazeFrameData, 3> frame_pool;
 
         GazeTrackingPipeline() = default;
         ~GazeTrackingPipeline();
@@ -79,13 +84,13 @@ namespace Gaze
         bool initialize(
             const std::vector<uint8_t> &yunet_model_data,
             const std::vector<uint8_t> &gaze_model_data,
-            const std::vector<uint8_t> &eye_openness_model_data = {},
-            const std::vector<uint8_t> &landmark_model_data = {});
+            const std::vector<uint8_t> &eye_openness_model_data,
+            const std::vector<uint8_t> &landmark_model_data);
         bool initialize(
             const std::string &yunet_model_path,
             const std::string &gaze_model_path,
-            const std::string &eye_openness_model_path = {},
-            const std::string &landmark_model_path = {});
+            const std::string &eye_openness_model_path,
+            const std::string &landmark_model_path);
         void start();
         void stop();
 

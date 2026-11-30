@@ -95,32 +95,22 @@ This formulation is **scale-invariant**: if the window size, window position, or
 
 ## 3. Physical Geometry & Ray-Plane Projection
 
-Let the camera's physical position in Physical Display Space be configured as:
-* **Camera Offset ($O_{\text{cam}}$)**: Vector $(x_{\text{off}}, y_{\text{off}}, z_{\text{off}})$ in mm.
-* **Camera Tilt ($\theta$)**: Downward tilt angle in degrees about the camera's local X-axis.
+The tracking pipeline first normalizes fixed camera sensor mounting roll ($\phi_{\text{cam}} \in \{0^\circ, 90^\circ, 180^\circ, 270^\circ\}$ via lossless Stage 0 orthogonal image rotation before live head-roll hints) so all 3D vectors and 2D landmarks entering `ProjectionEngine` are upright in **Display-Aligned Camera Space** (`+X` display left, `+Y` display up, `-Z` toward user).
 
-The rotation matrix $R$ rotating vectors from Camera Space to Physical Display Space (for tilt angle $\theta$ in radians) is:
-$$R = R_x(\theta) = \begin{pmatrix} 1 & 0 & 0 \\ 0 & \cos\theta & -\sin\theta \\ 0 & \sin\theta & \cos\theta \end{pmatrix}$$
+Let the physical display screen center relative to the camera optical center $(0, 0, 0)$ in Display-Aligned Camera Space be configured as:
+* **Camera Offset (`camera_offset_mm`, $\mathbf{O}$)**: Vector $(x_{\text{off}}, y_{\text{off}}, z_{\text{off}})$ in mm representing screen center relative to the camera optical center (for example: `(0, 0, 0)` virtual center anchor, `(+W/2, 0, 0)` right bezel, `(-W/2, 0, 0)` left bezel, `(0, +H/2, 0)` bottom bezel, `(0, -H/2, 0)` top bezel).
 
-For any point $P_{\text{cam}}$ in Camera Space, its position in Physical Display Space is:
-$$P_{\text{screen}} = R \cdot P_{\text{cam}} + O_{\text{cam}}$$
-
-Substituting components:
-$$x_s = x_{\text{cam}} + x_{\text{off}}$$
-$$y_s = y_{\text{cam}} \cos\theta - z_{\text{cam}} \sin\theta + y_{\text{off}}$$
-$$z_s = y_{\text{cam}} \sin\theta + z_{\text{cam}} \cos\theta + z_{\text{off}}$$
+Because displays are rigidly coplanar with integrated cameras ($\mathbf{z}_{\text{cam}} = z_{\text{off}}$):
+$$P_{\text{screen\_rel\_center}} = \big(-(P_{\text{cam}}.x - x_{\text{off}}),\; -(P_{\text{cam}}.y - y_{\text{off}})\big)$$
 
 ### 3.1. 3D Ray-Plane Intersection
-A gaze ray starting at origin $P_{0\_\text{cam}} = (x_0, y_0, z_0)$ with normalized direction vector $V_{\text{cam}} = (v_x, v_y, v_z)$ in Camera Space is parameterized by $t$:
+A gaze ray starting at origin $P_{0\_\text{cam}} = (x_0, y_0, z_0)$ with normalized direction vector $V_{\text{cam}} = (v_x, v_y, v_z)$ in Display-Aligned Camera Space is parameterized by $t$:
 $$\mathbf{p}_{\text{cam}}(t) = P_{0\_\text{cam}} + t \cdot V_{\text{cam}}$$
 
-To find where it intersects the screen plane, we project the ray into Physical Display Space and solve for $z_s(t) = 0$:
-$$z_s(t) = (y_0 + t v_y) \sin\theta + (z_0 + t v_z) \cos\theta + z_{\text{off}} = 0$$
+Intersecting with the coplanar display plane $z_{\text{cam}}(t) = z_{\text{off}}$:
+$$t = \frac{z_{\text{off}} - z_0}{v_z}$$
 
-Solving for $t$:
-$$t = - \frac{y_0 \sin\theta + z_0 \cos\theta + z_{\text{off}}}{v_y \sin\theta + v_z \cos\theta}$$
-
-If $t < 0$, the gaze ray points away from the screen (no intersection). Otherwise, we compute the camera-space intersection point:
+If $v_z \le 10^{-6}$ or $t \le 0$, the gaze ray points away from the screen (no intersection). Otherwise, the camera-space intersection point is:
 $$P_{\text{int\_cam}} = P_{0\_\text{cam}} + t \cdot V_{\text{cam}}$$
 
 ### 3.2. Screen-Center Virtual Projection Anchor & OS Window Space (Logical Pixels)
@@ -128,11 +118,11 @@ In physical setups, webcams are mounted on the top bezel. However, appearance-ba
 
 If projected from the top bezel ($Y = 0$), a maximum $-5^\circ$ downward gaze at $500\text{ mm}$ user distance covers only $500 \cdot \tan(5^\circ) = 43.7\text{ mm} \approx 218\text{ px}$, which physically prevents eye gaze from ever crossing below the screen midpoint ($Y = 540\text{ px}$ on a $1080\text{p}$ monitor).
 
-To ensure full, symmetric vertical accessibility across the screen without requiring synthetic non-linear gain multipliers, `godot-gaze` anchors the neutral optical axis to the **Screen Center** ($W_{\text{lpix}}/2, H_{\text{lpix}}/2$):
-$$x_{\text{lpix}} = \frac{W_{\text{lpix}}}{2} + \frac{P_{\text{int\_cam}}.x + x_{\text{off}}}{s_x}$$
-$$y_{\text{lpix}} = \frac{H_{\text{lpix}}}{2} - \frac{P_{\text{int\_cam}}.y \cos\theta + P_{\text{int\_cam}}.z \sin\theta + y_{\text{off}}}{s_y}$$
+To ensure full, symmetric vertical accessibility across the screen without requiring synthetic non-linear gain multipliers, `godot-gaze` anchors the neutral optical axis by default to **Screen Center** (`camera_offset_mm = (0, 0, 0)` $\to (W_{\text{lpix}}/2, H_{\text{lpix}}/2)$):
+$$x_{\text{disp\_mm}} = \frac{W_{\text{phys}}}{2} - (P_{\text{int\_cam}}.x - x_{\text{off}})$$
+$$y_{\text{disp\_mm}} = \frac{H_{\text{phys}}}{2} - (P_{\text{int\_cam}}.y - y_{\text{off}})$$
 
-This maps a neutral straight-ahead gaze ($V_{\text{cam}} = (0, 0, 1)$) to the center of the display, and symmetrically maps the $\pm 5^\circ$ eye pitch range across the upper and lower halves of the screen ($Y \approx 250\text{ px} \dots 830\text{ px}$).
+This maps a neutral straight-ahead gaze ($V_{\text{cam}} = (0, 0, 1)$ at zero offset) to the center of the display, and symmetrically maps the $\pm 5^\circ$ eye pitch range across the upper and lower halves of the screen ($Y \approx 250\text{ px} \dots 830\text{ px}$).
 
 The application window-local coordinate $\mathbf{p}_{\text{window}} = (x_{\text{win}}, y_{\text{win}})$ is computed by subtracting the window top-left desktop offset:
 $$x_{\text{win}} = x_{\text{lpix}} - \text{window\_pos.x}$$
@@ -140,33 +130,29 @@ $$y_{\text{win}} = y_{\text{lpix}} - \text{window\_pos.y}$$
 
 On HiDPI / Retina displays, all desktop quantities ($W_{\text{lpix}}, H_{\text{lpix}}, \text{window\_pos}$) are processed in logical screen points (`lpix`).
 
-### 3.3. Unified Gravity-Aware Display Orientation & Side-Bezel Geometry ($T_{\text{camera} \to \text{viewport}}$)
-When devices are rotated into portrait or landscape orientations ($0^\circ, 90^\circ, 180^\circ, 270^\circ$), the physical panel dimensions ($W_{\text{phys}}, H_{\text{phys}}$) and camera mechanical mount position ($\mathbf{O}_{\text{mount}}$) remain invariant physical constants of the hardware chassis. The device's spatial orientation is modeled strictly as a software coordinate mapping $R_{\text{display}}$ between physical display space and viewport space:
+### 3.3. Display Orientation & Side-Bezel Geometry ($T_{\text{camera} \to \text{viewport}}$)
+When devices are rotated into portrait or landscape orientations ($0^\circ, 90^\circ, 180^\circ, 270^\circ$), the physical panel dimensions ($W_{\text{phys}}, H_{\text{phys}}$) and camera mechanical mount offset ($\mathbf{O}$) remain invariant physical constants of the hardware chassis. Fixed camera sensor rotation (`camera_roll_deg`) is resolved in Stage 0 of the tracking pipeline, while the display's OS viewport orientation is modeled strictly as a software coordinate mapping $R_{\text{display}}$ between physical display millimeter coordinates and viewport millimeter coordinates:
 
-1. **Physical Screen Coordinate Calculation (Centered Origin)**:
-   $$x_{\text{disp\_mm}} = \frac{W_{\text{phys}}}{2} + P_{\text{int\_cam}}.x + O_{\text{mount}}.x$$
-   $$y_{\text{disp\_mm}} = \frac{H_{\text{phys}}}{2} - (P_{\text{int\_cam}}.y \cos\theta + P_{\text{int\_cam}}.z \sin\theta + O_{\text{mount}}.y)$$
+1. **Physical Screen Coordinate Calculation (Top-Left mm Origin)**:
+   $$x_{\text{disp\_mm}} = \frac{W_{\text{phys}}}{2} - (P_{\text{int\_cam}}.x - x_{\text{off}})$$
+   $$y_{\text{disp\_mm}} = \frac{H_{\text{phys}}}{2} - (P_{\text{int\_cam}}.y - y_{\text{off}})$$
 
-2. **Display Orientation Transformation ($R_{\text{display}}$)**:
+2. **Exact Algebraic Inverse (`screen_mm_to_camera_space`, for center-relative `screen_mm`)**:
+   $$P_{\text{cam}} = \big(-x_{\text{mm}} + x_{\text{off}},\; -y_{\text{mm}} + y_{\text{off}},\; z_{\text{off}}\big)$$
+
+3. **Display Orientation Transformation ($R_{\text{display}}$)**:
    * **$0^\circ$ (ORIENTATION_0 / Standard Upright)**:
      $$x_{\text{vp\_mm}} = x_{\text{disp\_mm}}, \quad y_{\text{vp\_mm}} = y_{\text{disp\_mm}}$$
-   * **$90^\circ$ (ORIENTATION_90 / Clockwise Landscape - Camera on Right Bezel)**:
+   * **$90^\circ$ (ORIENTATION_90 / Clockwise Landscape)**:
      $$x_{\text{vp\_mm}} = H_{\text{phys}} - y_{\text{disp\_mm}}, \quad y_{\text{vp\_mm}} = x_{\text{disp\_mm}}$$
    * **$180^\circ$ (ORIENTATION_180 / Inverted)**:
      $$x_{\text{vp\_mm}} = W_{\text{phys}} - x_{\text{disp\_mm}}, \quad y_{\text{vp\_mm}} = H_{\text{phys}} - y_{\text{disp\_mm}}$$
-   * **$270^\circ$ (ORIENTATION_270 / Counter-Clockwise Landscape - Camera on Left Bezel)**:
+   * **$270^\circ$ (ORIENTATION_270 / Counter-Clockwise Landscape)**:
      $$x_{\text{vp\_mm}} = y_{\text{disp\_mm}}, \quad y_{\text{vp\_mm}} = W_{\text{phys}} - x_{\text{disp\_mm}}$$
 
-3. **Pixel Pitch Scaling & Window Offset**:
-   $$x_{\text{vp\_px}} = x_{\text{vp\_mm}} \cdot \frac{W_{\text{lpix}}}{W_{\text{vp\_mm}}} - \text{window\_pos.x}$$
-   $$y_{\text{vp\_px}} = y_{\text{vp\_mm}} \cdot \frac{H_{\text{lpix}}}{H_{\text{vp\_mm}}} - \text{window\_pos.y}$$
-
-4. **Gravity Orientation Derivation**:
-   `ProjectionEngine::gravity_to_orientation(Vector3 gravity)` dynamically maps 3D accelerometer readings to `DisplayOrientation`:
-   * $g_y < -0.7 \implies \text{ORIENTATION\_0}$ (Standard Upright)
-   * $g_x > 0.7 \implies \text{ORIENTATION\_90}$ (Landscape Right)
-   * $g_y > 0.7 \implies \text{ORIENTATION\_180}$ (Inverted)
-   * $g_x < -0.7 \implies \text{ORIENTATION\_270}$ (Landscape Left)
+4. **Pixel Pitch Scaling & Window Offset**:
+   $$x_{\text{vp\_px}} = x_{\text{vp\_mm}} \cdot \frac{W_{\text{lpix}}}{W_{\text{phys}}} - \text{window\_pos.x}$$
+   $$y_{\text{vp\_px}} = y_{\text{vp\_mm}} \cdot \frac{H_{\text{lpix}}}{H_{\text{phys}}} - \text{window\_pos.y}$$
 
 ### 3.4. OS Window Space to Godot Viewport Canvas 2D Space (Stretch Modes)
 When Godot project stretch modes are configured (e.g., `window/stretch/mode = "canvas_items"` or `"viewport"` with `aspect = "expand"` / `"keep"`), the 2D Viewport Canvas maintains a virtual base coordinate space that is scaled and letterboxed relative to the physical OS window backing render buffer:
@@ -212,10 +198,10 @@ The OpenModelZoo gaze estimation network (`gaze-estimation-adas-0002`) operates 
   * `"left_eye_image"` receives the crop of the eye appearing on the **left side of the image frame** (which is the subject's anatomical **right eye**).
   * `"right_eye_image"` receives the crop of the eye appearing on the **right side of the image frame** (the subject's anatomical **left eye**).
   * *Effect*: The eye crops are swapped relative to anatomical labeling when passed to the model.
-* **Head Pose Sign Alignment**: The model expects input head pose angles in degrees with positive-left (yaw), positive-down (pitch), and positive-clockwise (roll) orientations:
-  * **Yaw**: Negated (`-crops.head_pose_rotation.y`), mapping negative SolvePnP yaw to positive model yaw.
-  * **Pitch**: Direct (`crops.head_pose_rotation.x`).
-  * **Roll**: Negated (`-crops.head_pose_rotation.z`), aligning the roll coordinate signs.
+* **Head Pose Angle Extraction (`ORTGazeModel::estimate_gaze`)**: Converts the OpenCV Rodrigues vector `crops.head_pose_rotation` via `CoordinateConversions::opencv_head_pose_to_openvino_angles_deg()` into OpenVINO ADAS `[Yaw, Pitch, Roll]` degrees (matching `head-pose-estimation-adas-0001`: $R_{\text{ov}} = M R_{\text{cv}} M^T$ with $+X_{\text{ov}} = -Z_{\text{cv}}$, $+Y_{\text{ov}} = +X_{\text{cv}}$, $+Z_{\text{ov}} = -Y_{\text{cv}}$):
+  * **Yaw (`openvino_angles.x`)**: `atan2(-R_cv.z.x, R_cv.z.z)` in degrees.
+  * **Pitch (`openvino_angles.y`)**: `atan2(-R_cv.z.y, hypot(R_cv.x.y, R_cv.y.y))` in degrees (`+pitch` = head tilted down).
+  * **Roll (`openvino_angles.z`)**: `atan2(R_cv.x.y, R_cv.y.y)` in degrees.
 
 ### 6.2. Output Vector Mapping
 The 3D direction vector output by the model (`raw_gaze_dir`) is mapped to GodotGaze Camera Space:

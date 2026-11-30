@@ -19,7 +19,6 @@ namespace Gaze
         std::vector<uint8_t> model_buffer;
         bool load_from_buffer = false;
 
-        Ort::Env env{ORT_LOGGING_LEVEL_WARNING, "GodotGazeEyeState"};
         Ort::SessionOptions session_options;
         std::unique_ptr<Ort::Session> session;
         Ort::MemoryInfo memory_info{nullptr};

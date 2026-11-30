@@ -2,6 +2,7 @@
 #include "godot_camera.hpp"
 #include "../core/log.hpp"
 #include <chrono>
+#include <limits>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/rendering_device.hpp>
@@ -34,7 +35,10 @@ bool GodotCamera::initialize() {
         log_error("GodotCamera_ServerNotFound");
         return false;
     }
-    cs->set_monitoring_feeds(true);
+    if (!cs->is_monitoring_feeds()) {
+        cs->set_monitoring_feeds(true);
+        enabled_monitoring_feeds = true;
+    }
     godot::TypedArray<godot::Ref<godot::CameraFeed>> feeds = cs->feeds();
     
     // Select the camera feed matching device_id or position
@@ -54,6 +58,60 @@ bool GodotCamera::initialize() {
         } else {
             log_error("GodotCamera_NoFeedsAvailable");
             return false;
+        }
+    }
+
+    // Negotiate requested capture resolution before activating the feed.
+    // Note on OS backend variability in Godot's CameraServer / CameraFeed:
+    // - macOS (AVFoundation) and Linux (V4L2) typically populate feed->get_formats() with
+    //   {"width": int, "height": int, ...} dictionaries so feed->set_format(idx, Dictionary()) can
+    //   select the closest mode to target_width x target_height prior to set_active(true).
+    // - Some OS drivers / Godot backends leave get_formats() empty or ignore format parameters; where
+    //   deterministic resolution control is required on a platform (as already done with WMFCamera on Windows),
+    //   per-platform native camera implementations remain the supported extension point.
+    if (target_width > 0 && target_height > 0) {
+        godot::Array formats = feed->get_formats();
+        if (formats.is_empty()) {
+            log_info("GodotCamera_FormatsEmpty_UsingDefault", "feed_id", feed->get_id(),
+                     "target_w", target_width, "target_h", target_height);
+        } else {
+            int best_idx = -1;
+            int best_w = 0;
+            int best_h = 0;
+            int64_t best_score = std::numeric_limits<int64_t>::max();
+            for (int i = 0; i < formats.size(); ++i) {
+                godot::Variant v = formats[i];
+                if (v.get_type() != godot::Variant::DICTIONARY) {
+                    continue;
+                }
+                godot::Dictionary fmt = v;
+                if (!fmt.has("width") || !fmt.has("height")) {
+                    continue;
+                }
+                int w = static_cast<int>(fmt["width"]);
+                int h = static_cast<int>(fmt["height"]);
+                if (w <= 0 || h <= 0) {
+                    continue;
+                }
+                int64_t dw = static_cast<int64_t>(w) - static_cast<int64_t>(target_width);
+                int64_t dh = static_cast<int64_t>(h) - static_cast<int64_t>(target_height);
+                int64_t score = dw * dw + dh * dh;
+                if (score < best_score) {
+                    best_score = score;
+                    best_idx = i;
+                    best_w = w;
+                    best_h = h;
+                }
+            }
+            if (best_idx >= 0) {
+                bool fmt_ok = feed->set_format(best_idx, godot::Dictionary());
+                log_info("GodotCamera_SelectFormat", "index", best_idx,
+                         "selected_w", best_w, "selected_h", best_h,
+                         "target_w", target_width, "target_h", target_height,
+                         "applied", fmt_ok);
+            } else {
+                log_info("GodotCamera_NoValidFormatDimensions_UsingDefault", "format_count", formats.size());
+            }
         }
     }
 
@@ -99,13 +157,15 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
     }
     auto t_readback_start = std::chrono::steady_clock::now();
 
+    godot::Ref<godot::Image> y_img;
+    godot::Ref<godot::Image> cbcr_img;
     if (is_ycbcr) {
         if (y_texture.is_null() || cbcr_texture.is_null()) {
             return false;
         }
 
-        godot::Ref<godot::Image> y_img = y_texture->get_image();
-        godot::Ref<godot::Image> cbcr_img = cbcr_texture->get_image();
+        y_img = y_texture->get_image();
+        cbcr_img = cbcr_texture->get_image();
 
         if (y_img.is_null() || y_img->is_empty() || cbcr_img.is_null() || cbcr_img->is_empty()) {
             // Check if we forced YCbCr, but textures are not populated, fallback to RGB
@@ -130,15 +190,13 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
 
         godot::Ref<godot::Image> img = camera_texture->get_image();
         if (img.is_null()) {
-            static int null_count = 0;
-            if (null_count++ % 100 == 0) {
+            if (null_image_count++ % 100 == 0) {
                 log_warning("GodotCamera_ImageIsNull");
             }
             return false;
         }
         if (img->is_empty()) {
-            static int empty_count = 0;
-            if (empty_count++ % 100 == 0) {
+            if (empty_image_count++ % 100 == 0) {
                 log_warning("GodotCamera_ImageIsEmpty", "w", img->get_width(), "h", img->get_height(), "data_size", (int)img->get_data().size());
             }
             return false;
@@ -149,7 +207,6 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
         int height = img->get_height();
         int size = width * height * 3;
 
-        static bool logged_first_frame = false;
         if (!logged_first_frame) {
             log_info("GodotCamera_FirstFrameGrabbed", "w", width, "h", height, "format", (int)format, "data_size", (int)img->get_data().size());
             logged_first_frame = true;
@@ -212,13 +269,6 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
 
         return true;
     } else {
-        godot::Ref<godot::Image> y_img = y_texture->get_image();
-        godot::Ref<godot::Image> cbcr_img = cbcr_texture->get_image();
-
-        if (y_img.is_null() || y_img->is_empty() || cbcr_img.is_null() || cbcr_img->is_empty()) {
-            return false;
-        }
-
         int width = y_img->get_width();
         int height = y_img->get_height();
         int size = width * height * 3;
@@ -305,12 +355,18 @@ void GodotCamera::release() {
         log_info(2, "GodotCamera_Released", "feed_id", feed->get_id());
         feed.unref();
     }
-    godot::Engine* eng = godot::Engine::get_singleton();
-    if (eng && eng->has_singleton("CameraServer")) {
-        godot::CameraServer* cs = godot::CameraServer::get_singleton();
-        if (cs) {
-            cs->set_monitoring_feeds(false);
+    null_image_count = 0;
+    empty_image_count = 0;
+    logged_first_frame = false;
+    if (enabled_monitoring_feeds) {
+        godot::Engine* eng = godot::Engine::get_singleton();
+        if (eng && eng->has_singleton("CameraServer")) {
+            godot::CameraServer* cs = godot::CameraServer::get_singleton();
+            if (cs) {
+                cs->set_monitoring_feeds(false);
+            }
         }
+        enabled_monitoring_feeds = false;
     }
     log_info(2, "GodotCamera_Release_Finished");
 }

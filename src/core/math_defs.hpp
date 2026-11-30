@@ -206,11 +206,8 @@ namespace Gaze
     static constexpr double DEG_TO_RAD = PI / 180.0;
     static constexpr double RAD_TO_DEG = 180.0 / PI;
 
-    // Default horizontal field of view in degrees.
-    // A ratio of 1000/640 (1.5625) corresponds to a horizontal FOV of ~35.49 degrees:
-    // f_x / W = 1 / (2 * tan(FOV/2)) => FOV = 2 * arctan(1 / (2 * 1.5625)) = 35.4885 degrees.
-    static constexpr double DEFAULT_CAMERA_FOV_DEGREES = 35.488537576579634;
-    static constexpr double DEFAULT_FOCAL_TO_WIDTH_RATIO = 1.5625;
+    // Default horizontal field of view in degrees (standard webcam HFOV).
+    static constexpr double DEFAULT_CAMERA_FOV_DEGREES = 65.0;
 
     // Computes focal length in pixels from camera sensor width and horizontal field of view.
     inline double get_focal_length_px(double width_px, double fov_degrees)
@@ -319,6 +316,104 @@ namespace Gaze
                                 (1.0f - tx) * ty * p01 +
                                 tx * ty * p11;
                     dst[dst_idx + c] = static_cast<unsigned char>(std::max(0.0f, std::min(255.0f, val)));
+                }
+            }
+        }
+    }
+
+    /**
+     * @brief Normalizes fixed camera mounting roll (degrees) to nearest orthogonal CW quadrant: {0, 90, 180, 270}.
+     * Convention (matching Godot Image::rotate_90):
+     *   0           = upright
+     *   90          = rotate raw sensor image 90 deg CW to align sensor-up with display-up
+     *   180         = rotate raw sensor image 180 deg
+     *   270 (or -90)= rotate raw sensor image 90 deg CCW to align sensor-up with display-up
+     */
+    inline int normalize_orthogonal_roll_deg(double roll_deg)
+    {
+        long long q = std::llround(roll_deg / 90.0) % 4;
+        if (q < 0) q += 4;
+        return static_cast<int>(q * 90);
+    }
+
+    /**
+     * @brief Exact lossless 3-channel byte-for-byte orthogonal rotation matching Godot Image::rotate_90 / rotate_180.
+     * Swaps out_w <-> out_h for 90 and 270 deg rotations without cropping.
+     */
+    inline void rotate_image_orthogonal_bgr(
+        const unsigned char *src, int w, int h,
+        std::vector<uint8_t> &dst, int rot_deg_cw,
+        int &out_w, int &out_h)
+    {
+        int norm = normalize_orthogonal_roll_deg(static_cast<double>(rot_deg_cw));
+        if (norm == 0 || !src || w <= 0 || h <= 0)
+        {
+            out_w = w;
+            out_h = h;
+            if (src && w > 0 && h > 0)
+            {
+                dst.assign(src, src + static_cast<size_t>(w) * h * 3);
+            }
+            else
+            {
+                dst.clear();
+            }
+            return;
+        }
+        if (norm == 180)
+        {
+            out_w = w;
+            out_h = h;
+            dst.resize(static_cast<size_t>(out_w) * out_h * 3);
+            for (int y = 0; y < h; ++y)
+            {
+                int dy = h - 1 - y;
+                for (int x = 0; x < w; ++x)
+                {
+                    int dx = w - 1 - x;
+                    size_t s_idx = (static_cast<size_t>(y) * w + x) * 3;
+                    size_t d_idx = (static_cast<size_t>(dy) * out_w + dx) * 3;
+                    dst[d_idx + 0] = src[s_idx + 0];
+                    dst[d_idx + 1] = src[s_idx + 1];
+                    dst[d_idx + 2] = src[s_idx + 2];
+                }
+            }
+        }
+        else if (norm == 90)
+        {
+            out_w = h;
+            out_h = w;
+            dst.resize(static_cast<size_t>(out_w) * out_h * 3);
+            for (int y = 0; y < h; ++y)
+            {
+                int dx = h - 1 - y;
+                for (int x = 0; x < w; ++x)
+                {
+                    int dy = x;
+                    size_t s_idx = (static_cast<size_t>(y) * w + x) * 3;
+                    size_t d_idx = (static_cast<size_t>(dy) * out_w + dx) * 3;
+                    dst[d_idx + 0] = src[s_idx + 0];
+                    dst[d_idx + 1] = src[s_idx + 1];
+                    dst[d_idx + 2] = src[s_idx + 2];
+                }
+            }
+        }
+        else
+        {
+            out_w = h;
+            out_h = w;
+            dst.resize(static_cast<size_t>(out_w) * out_h * 3);
+            for (int y = 0; y < h; ++y)
+            {
+                int dx = y;
+                for (int x = 0; x < w; ++x)
+                {
+                    int dy = w - 1 - x;
+                    size_t s_idx = (static_cast<size_t>(y) * w + x) * 3;
+                    size_t d_idx = (static_cast<size_t>(dy) * out_w + dx) * 3;
+                    dst[d_idx + 0] = src[s_idx + 0];
+                    dst[d_idx + 1] = src[s_idx + 1];
+                    dst[d_idx + 2] = src[s_idx + 2];
                 }
             }
         }

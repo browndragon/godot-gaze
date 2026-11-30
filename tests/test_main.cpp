@@ -62,7 +62,7 @@ TEST_CASE("Testing 1 Euro Filter basic noise reduction")
     CHECK(std::abs(avg - 100.0) < 1.0);
 }
 
-TEST_CASE("Testing Projection Engine Math (Zero Tilt)")
+TEST_CASE("Testing Projection Engine Math (Top-Bezel and Screen-Center)")
 {
     ProjectionEngine engine;
 
@@ -70,21 +70,26 @@ TEST_CASE("Testing Projection Engine Math (Zero Tilt)")
     engine.set_screen_size_pixels(GodotDisplayVector2(1920.0, 1080.0));
     engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(527.0, 296.0));
 
-    // Camera placed top-center, 10mm in front of screen plane (offset relative to top bezel)
-    CameraPlacement placement(GodotCameraVector3(0.0, 0.0, 10.0), 0.0);
-    engine.set_camera_placement(placement);
+    // Top-center bezel: screen center is 148mm below camera optical center, 10mm back along +Z
+    engine.set_camera_placement(CameraPlacement(GodotCameraVector3(0.0, -148.0, 10.0)));
 
-    // Gaze origin (user's eyes) straight in front at -500mm, looking forward along Z axis
+    // Gaze origin (user's eyes) straight in front at -500mm, looking forward along Z axis at camera
     GodotCameraVector3 origin(0.0, 0.0, -500.0);
-    GodotCameraVector3 dir(0.0, 0.0, 1.0); // Looking straight at camera on top bezel
+    GodotCameraVector3 dir(0.0, 0.0, 1.0);
 
     GodotDisplayVector2 pixel;
     bool success = engine.project_gaze(origin, dir, pixel);
 
     REQUIRE(success == true);
     // Center of screen horizontally, top of screen vertically (hits top-bezel camera at Y=0)
-    CHECK(pixel.x == doctest::Approx(960.0));
-    CHECK(pixel.y == doctest::Approx(0.0));
+    CHECK(std::abs(pixel.x - 960.0) < 1e-3);
+    CHECK(std::abs(pixel.y - 0.0) < 1e-3);
+
+    // Virtual screen-center anchor: (0, 0, 10.0) -> hits screen center (960, 540)
+    engine.set_camera_placement(CameraPlacement(GodotCameraVector3(0.0, 0.0, 10.0)));
+    REQUIRE(engine.project_gaze(origin, dir, pixel) == true);
+    CHECK(std::abs(pixel.x - 960.0) < 1e-3);
+    CHECK(std::abs(pixel.y - 540.0) < 1e-3);
 }
 
 TEST_CASE("Testing Projection Sensitivity under Retina Dimensions")
@@ -94,7 +99,7 @@ TEST_CASE("Testing Projection Sensitivity under Retina Dimensions")
     engine.set_screen_size_pixels(GodotDisplayVector2(1440.0, 900.0));
     engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(166.0, 103.0));
 
-    CameraPlacement placement(GodotCameraVector3(0.0, 0.0, 0.0), 0.0);
+    CameraPlacement placement(GodotCameraVector3(0.0, 0.0, 0.0));
     engine.set_camera_placement(placement);
 
     GodotCameraVector3 origin(0.0, 0.0, -500.0);
@@ -109,27 +114,29 @@ TEST_CASE("Testing Projection Sensitivity under Retina Dimensions")
     CHECK(pixel.x > 1000.0);
 }
 
-TEST_CASE("Testing Projection Engine Math (With Tilt)")
+TEST_CASE("Testing Coplanar 3D Offset Continuity and Inverse Round-Trip")
 {
     ProjectionEngine engine;
     engine.set_screen_size_pixels(GodotDisplayVector2(1920.0, 1080.0));
     engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(527.0, 296.0));
 
-    // Camera top-center, tilted down by 15 degrees
-    CameraPlacement placement(GodotCameraVector3(0.0, 0.0, 10.0), 15.0);
-    engine.set_camera_placement(placement);
+    engine.set_camera_placement(CameraPlacement(GodotCameraVector3(0.0, -148.0, 10.0)));
 
     GodotCameraVector3 origin(0.0, 0.0, -500.0);
-    GodotCameraVector3 dir(0.0, 0.0, 1.0); // Looking straight along camera optical axis
+    GodotCameraVector3 dir(0.0, 0.0, 1.0);
 
     GodotDisplayVector2 pixel;
     bool success = engine.project_gaze(origin, dir, pixel);
 
     REQUIRE(success == true);
-    // Check that vertical coordinate incorporates the 15-degree tilt
-    CHECK(pixel.x == doctest::Approx(960.0));
-    // Looking straight at the tilted camera lands at Y = 0 mm
-    CHECK(pixel.y == doctest::Approx(0.0).epsilon(0.01));
+    CHECK(std::abs(pixel.x - 960.0) < 1e-3);
+    CHECK(std::abs(pixel.y - 0.0) < 1e-3);
+
+    auto mm = engine.pixel_to_millimeter(pixel);
+    GodotCameraVector3 roundtrip_pt = engine.screen_mm_to_camera_space(mm);
+    CHECK(std::abs(roundtrip_pt.x - 0.0) < 1e-3);
+    CHECK(std::abs(roundtrip_pt.y - 0.0) < 1e-3);
+    CHECK(std::abs(roundtrip_pt.z - 10.0) < 1e-3);
 }
 
 TEST_CASE("Testing Monotonicity and Calibration Mappings from User Logs")
@@ -188,7 +195,6 @@ TEST_CASE("TDD: Thorough physical verification of Camera-to-Screen Transform & P
     struct TransformTestScenario
     {
         std::string description;
-        double camera_tilt_deg;
         GodotCameraVector3 camera_offset_mm;
         GodotDisplayVector2 screen_size_px;
         SpacedVector2<Space::GodotDisplayMm> screen_size_mm;
@@ -197,74 +203,58 @@ TEST_CASE("TDD: Thorough physical verification of Camera-to-Screen Transform & P
     };
 
     std::vector<TransformTestScenario> scenarios = {
-        // 1. Laptop: Seated Center, Looking at Screen Center (15 degree screen lean, top center bezel camera)
         {
-            "Laptop: Seated Center, Looking at Screen Center",
-            15.0,
+            "Virtual Center Anchor: Seated Center, Looking at Screen Center",
             GodotCameraVector3(0.0, 0.0, 0.0),
             GodotDisplayVector2(1920.0, 1080.0),
             SpacedVector2<Space::GodotDisplayMm>(305.0, 191.0),
             GodotCameraVector3(12.2, 0.3, -739.5),
             GodotDisplayVector2(960.0, 540.0)},
-        // 2. Laptop: Seated Center, Looking at Screen Top-Edge
         {
-            "Laptop: Seated Center, Looking at Screen Top-Edge",
-            15.0,
-            GodotCameraVector3(0.0, 0.0, 0.0),
+            "Top-Bezel Camera: Seated Center, Looking at Screen Top-Edge",
+            GodotCameraVector3(0.0, -95.5, 0.0),
             GodotDisplayVector2(1920.0, 1080.0),
             SpacedVector2<Space::GodotDisplayMm>(305.0, 191.0),
             GodotCameraVector3(12.2, 0.3, -739.5),
             GodotDisplayVector2(960.0, 0.0)},
-        // 3. Laptop: Seated Center, Looking at Screen Bottom-Edge
         {
-            "Laptop: Seated Center, Looking at Screen Bottom-Edge",
-            15.0,
-            GodotCameraVector3(0.0, 0.0, 0.0),
+            "Top-Bezel Camera: Seated Center, Looking at Screen Bottom-Edge",
+            GodotCameraVector3(0.0, -95.5, 0.0),
             GodotDisplayVector2(1920.0, 1080.0),
             SpacedVector2<Space::GodotDisplayMm>(305.0, 191.0),
             GodotCameraVector3(12.2, 0.3, -739.5),
             GodotDisplayVector2(960.0, 1080.0)},
-        // 4. Laptop: Seated Center, Looking at Screen Left-Edge
         {
-            "Laptop: Seated Center, Looking at Screen Left-Edge",
-            15.0,
-            GodotCameraVector3(0.0, 0.0, 0.0),
+            "Right-Bezel Camera: Seated Center, Looking at Screen Left-Edge",
+            GodotCameraVector3(152.5, 0.0, 0.0),
             GodotDisplayVector2(1920.0, 1080.0),
             SpacedVector2<Space::GodotDisplayMm>(305.0, 191.0),
             GodotCameraVector3(12.2, 0.3, -739.5),
             GodotDisplayVector2(0.0, 540.0)},
-        // 5. Laptop: Seated Center, Looking at Screen Right-Edge
         {
-            "Laptop: Seated Center, Looking at Screen Right-Edge",
-            15.0,
-            GodotCameraVector3(0.0, 0.0, 0.0),
+            "Left-Bezel Camera: Seated Center, Looking at Screen Right-Edge",
+            GodotCameraVector3(-152.5, 0.0, 0.0),
             GodotDisplayVector2(1920.0, 1080.0),
             SpacedVector2<Space::GodotDisplayMm>(305.0, 191.0),
             GodotCameraVector3(12.2, 0.3, -739.5),
             GodotDisplayVector2(1920.0, 540.0)},
-        // 6. Laptop: Seated Left, Looking at Bottom-Right
         {
-            "Laptop: Seated Left, Looking at Bottom-Right",
-            15.0,
-            GodotCameraVector3(0.0, 0.0, 0.0),
+            "Bottom-Bezel Camera: Seated Left, Looking at Bottom-Right",
+            GodotCameraVector3(0.0, 95.5, 0.0),
             GodotDisplayVector2(1920.0, 1080.0),
             SpacedVector2<Space::GodotDisplayMm>(305.0, 191.0),
             GodotCameraVector3(46.9, 4.5, -775.6),
             GodotDisplayVector2(1920.0, 1080.0)},
-        // 7. Laptop: Seated Right, Looking at Top-Left
         {
-            "Laptop: Seated Right, Looking at Top-Left",
-            15.0,
-            GodotCameraVector3(0.0, 0.0, 0.0),
+            "3D Offset Camera: Seated Right, Looking at Top-Left",
+            GodotCameraVector3(25.0, -40.0, 15.0),
             GodotDisplayVector2(1920.0, 1080.0),
             SpacedVector2<Space::GodotDisplayMm>(305.0, 191.0),
             GodotCameraVector3(-14.2, -1.1, -725.5),
             GodotDisplayVector2(0.0, 0.0)},
-        // 8. Laptop: Looking off-screen Left
         {
-            "Laptop: Looking off-screen Left",
-            15.0,
-            GodotCameraVector3(0.0, 0.0, 0.0),
+            "3D Offset Camera: Looking off-screen Left",
+            GodotCameraVector3(25.0, -40.0, 15.0),
             GodotDisplayVector2(1920.0, 1080.0),
             SpacedVector2<Space::GodotDisplayMm>(305.0, 191.0),
             GodotCameraVector3(12.2, 0.3, -739.5),
@@ -277,60 +267,19 @@ TEST_CASE("TDD: Thorough physical verification of Camera-to-Screen Transform & P
         ProjectionEngine engine;
         engine.set_screen_size_pixels(sc.screen_size_px);
         engine.set_screen_size_mm(sc.screen_size_mm);
-        CameraPlacement placement(sc.camera_offset_mm, sc.camera_tilt_deg);
+        CameraPlacement placement(sc.camera_offset_mm);
         engine.set_camera_placement(placement);
 
-        double W_px = sc.screen_size_px.x;
-        double H_px = sc.screen_size_px.y;
-        double W_mm = sc.screen_size_mm.x;
-        double H_mm = sc.screen_size_mm.y;
+        auto mm = engine.pixel_to_millimeter(sc.target_screen_px);
+        GodotCameraVector3 P_cam_target = engine.screen_mm_to_camera_space(mm);
 
-        // 1. Back-project target pixel to Camera Space
-        // Display space coordinates from top-left (0..W_mm, 0..H_mm)
-        double target_x_mm = sc.target_screen_px.x * (W_mm / W_px);
-        double target_y_mm = sc.target_screen_px.y * (H_mm / H_px);
-
-        double theta_rad = sc.camera_tilt_deg * (3.14159265358979323846 / 180.0);
-        double cos_t = std::cos(theta_rad);
-        double sin_t = std::sin(theta_rad);
-
-        // x_cam = W_mm/2 - target_x_mm - camera_offset_x
-        double x_cam = W_mm * 0.5 - target_x_mm - sc.camera_offset_mm.x;
-        double y_cam = sc.camera_offset_mm.y - target_y_mm * cos_t;
-        double z_cam = sc.camera_offset_mm.z + target_y_mm * sin_t;
-
-        GodotCameraVector3 P_cam_target(x_cam, y_cam, z_cam);
-
-        // 2. Verify Ray Intersection in ProjectionEngine
         GodotCameraVector3 V_cam = (P_cam_target - sc.head_position_cam).normalized();
         GodotDisplayVector2 projected;
         bool success = engine.project_gaze(sc.head_position_cam, V_cam, projected);
         REQUIRE(success == true);
 
-        CHECK(projected.x == doctest::Approx(sc.target_screen_px.x).epsilon(0.001));
-        CHECK(projected.y == doctest::Approx(sc.target_screen_px.y).epsilon(0.001));
-
-        // 3. Verify Camera-to-Screen Matrix (simulated get_camera_to_screen_transform)
-        double scale_x = W_px / W_mm;
-        double scale_y = H_px / H_mm;
-        double W_half = W_px / 2.0;
-
-        GodotCameraVector3 basis_col0(-scale_x, 0.0, 0.0);
-        GodotCameraVector3 basis_col1(0.0, -cos_t * scale_y, sin_t);
-        GodotCameraVector3 basis_col2(0.0, sin_t * scale_y, cos_t);
-        GodotCameraVector3 translation(
-            -sc.camera_offset_mm.x * scale_x + W_half,
-            (sc.camera_offset_mm.y * cos_t - sc.camera_offset_mm.z * sin_t) * scale_y,
-            -sc.camera_offset_mm.y * sin_t - sc.camera_offset_mm.z * cos_t);
-
-        // Apply matrix multiplication P_disp = basis * P_cam_target + translation
-        double P_disp_x = basis_col0.x * P_cam_target.x + basis_col1.x * P_cam_target.y + basis_col2.x * P_cam_target.z + translation.x;
-        double P_disp_y = basis_col0.y * P_cam_target.x + basis_col1.y * P_cam_target.y + basis_col2.y * P_cam_target.z + translation.y;
-        double P_disp_z = basis_col0.z * P_cam_target.x + basis_col1.z * P_cam_target.y + basis_col2.z * P_cam_target.z + translation.z;
-
-        CHECK(P_disp_x == doctest::Approx(sc.target_screen_px.x).epsilon(0.001));
-        CHECK(P_disp_y == doctest::Approx(sc.target_screen_px.y).epsilon(0.001));
-        CHECK(P_disp_z == doctest::Approx(0.0));
+        CHECK(std::abs(projected.x - sc.target_screen_px.x) < 1e-3);
+        CHECK(std::abs(projected.y - sc.target_screen_px.y) < 1e-3);
     }
 }
 
@@ -391,48 +340,44 @@ TEST_CASE("Testing Gaze Projection Invariance and Monotonicity (Yaw Sweep)")
     engine.set_screen_size_pixels(GodotDisplayVector2(1920.0, 1080.0));
     engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(527.0, 296.0));
 
-    double tilts[] = {-30.0, -15.0, 0.0, 15.0, 30.0};
     GodotCameraVector3 camera_offsets[] = {
-        GodotCameraVector3(0.0, 148.0, 10.0),  // Top center
-        GodotCameraVector3(0.0, -148.0, 10.0), // Bottom center
-        GodotCameraVector3(-250.0, 0.0, 10.0), // Left side
-        GodotCameraVector3(250.0, 0.0, 10.0)   // Right side
+        GodotCameraVector3(0.0, 0.0, 0.0),      // Virtual center
+        GodotCameraVector3(0.0, -148.0, 10.0),  // Top bezel
+        GodotCameraVector3(0.0, 148.0, 10.0),   // Bottom bezel
+        GodotCameraVector3(-250.0, 0.0, 10.0),  // Left bezel
+        GodotCameraVector3(250.0, 0.0, 10.0)    // Right bezel
     };
 
-    for (double tilt : tilts)
+    for (const auto &offset : camera_offsets)
     {
-        for (const auto &offset : camera_offsets)
+        CameraPlacement placement(offset);
+        engine.set_camera_placement(placement);
+
+        GodotCameraVector3 origin(0.0, 0.0, -500.0);
+
+        // Sweep yaw from left to right:
+        // In Godot camera space: looking left is +vx, looking right is -vx.
+        // Stepping from +0.5 (left) down to -0.5 (right) moves gaze across screen from Left (X ~ 0) to Right (X ~ 1920)
+        double prev_pixel_x = -1e9;
+        for (int i = 0; i <= 20; ++i)
         {
-            CameraPlacement placement(offset, tilt);
-            engine.set_camera_placement(placement);
+            double vx = 0.5 - (i * 0.05); // +0.5 (left) down to -0.5 (right)
+            double vz = std::sqrt(1.0 - vx * vx);
+            GodotCameraVector3 dir(vx, 0.0, vz);
 
-            GodotCameraVector3 origin(0.0, 0.0, -500.0);
+            GodotDisplayVector2 pixel;
+            bool success = engine.project_gaze(origin, dir, pixel);
+            REQUIRE(success == true);
 
-            // Sweep yaw from left to right:
-            // In Godot camera space: looking left is +vx, looking right is -vx.
-            // Stepping from +0.5 (left) down to -0.5 (right) moves gaze across screen from Left (X ~ 0) to Right (X ~ 1920)
-            double prev_pixel_x = -1e9;
-            for (int i = 0; i <= 20; ++i)
+            if (i > 0)
             {
-                double vx = 0.5 - (i * 0.05); // +0.5 (left) down to -0.5 (right)
-                double vz = std::sqrt(1.0 - vx * vx);
-                GodotCameraVector3 dir(vx, 0.0, vz);
-
-                GodotDisplayVector2 pixel;
-                bool success = engine.project_gaze(origin, dir, pixel);
-                REQUIRE(success == true);
-
-                if (i > 0)
-                {
-                    // Check strict increase: moving gaze to user right -> larger pixel.x
-                    CHECK_MESSAGE(pixel.x > prev_pixel_x,
-                                  "Yaw sweep monotonicity failed at tilt=" << tilt
-                                                                           << ", offset=(" << offset.x << "," << offset.y << "," << offset.z << ")"
-                                                                           << ", vx=" << vx << ", current_pixel_x=" << pixel.x
-                                                                           << ", previous_pixel_x=" << prev_pixel_x);
-                }
-                prev_pixel_x = pixel.x;
+                // Check strict increase: moving gaze to user right -> larger pixel.x
+                CHECK_MESSAGE(pixel.x > prev_pixel_x,
+                              "Yaw sweep monotonicity failed at offset=(" << offset.x << "," << offset.y << "," << offset.z << ")"
+                                                                         << ", vx=" << vx << ", current_pixel_x=" << pixel.x
+                                                                         << ", previous_pixel_x=" << prev_pixel_x);
             }
+            prev_pixel_x = pixel.x;
         }
     }
 }
@@ -443,48 +388,43 @@ TEST_CASE("Testing Gaze Projection Invariance and Monotonicity (Pitch Sweep)")
     engine.set_screen_size_pixels(GodotDisplayVector2(1920.0, 1080.0));
     engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(527.0, 296.0));
 
-    double tilts[] = {-30.0, -15.0, 0.0, 15.0, 30.0};
     GodotCameraVector3 camera_offsets[] = {
-        GodotCameraVector3(0.0, 148.0, 10.0),  // Top center
-        GodotCameraVector3(0.0, -148.0, 10.0), // Bottom center
-        GodotCameraVector3(-250.0, 0.0, 10.0), // Left side
-        GodotCameraVector3(250.0, 0.0, 10.0)   // Right side
+        GodotCameraVector3(0.0, 0.0, 0.0),      // Virtual center
+        GodotCameraVector3(0.0, -148.0, 10.0),  // Top bezel
+        GodotCameraVector3(0.0, 148.0, 10.0),   // Bottom bezel
+        GodotCameraVector3(-250.0, 0.0, 10.0),  // Left bezel
+        GodotCameraVector3(250.0, 0.0, 10.0)    // Right bezel
     };
 
-    for (double tilt : tilts)
+    for (const auto &offset : camera_offsets)
     {
-        for (const auto &offset : camera_offsets)
+        CameraPlacement placement(offset);
+        engine.set_camera_placement(placement);
+
+        GodotCameraVector3 origin(0.0, 0.0, -500.0);
+
+        // Sweep pitch from up to down (looking up is +y, looking down is -y)
+        // Projected pixel coordinate Y should increase strictly (moving from top of screen to bottom of screen)
+        double prev_pixel_y = -1e9;
+        for (int i = 0; i <= 20; ++i)
         {
-            CameraPlacement placement(offset, tilt);
-            engine.set_camera_placement(placement);
+            double vy = 0.5 - (i * 0.05); // 0.5 down to -0.5
+            double vz = std::sqrt(1.0 - vy * vy);
+            GodotCameraVector3 dir(0.0, vy, vz);
 
-            GodotCameraVector3 origin(0.0, 0.0, -500.0);
+            GodotDisplayVector2 pixel;
+            bool success = engine.project_gaze(origin, dir, pixel);
+            REQUIRE(success == true);
 
-            // Sweep pitch from up to down (looking up is +y, looking down is -y)
-            // So we step gaze direction v.y from 0.5 (looking up) down to -0.5 (looking down)
-            // Projected pixel coordinate Y should increase strictly (moving from top of screen to bottom of screen)
-            double prev_pixel_y = -1e9;
-            for (int i = 0; i <= 20; ++i)
+            if (i > 0)
             {
-                double vy = 0.5 - (i * 0.05); // 0.5 down to -0.5
-                double vz = std::sqrt(1.0 - vy * vy);
-                GodotCameraVector3 dir(0.0, vy, vz);
-
-                GodotDisplayVector2 pixel;
-                bool success = engine.project_gaze(origin, dir, pixel);
-                REQUIRE(success == true);
-
-                if (i > 0)
-                {
-                    // Check strict increase: user looking down -> larger pixel.y
-                    CHECK_MESSAGE(pixel.y > prev_pixel_y,
-                                  "Pitch sweep monotonicity failed at tilt=" << tilt
-                                                                             << ", offset=(" << offset.x << "," << offset.y << "," << offset.z << ")"
-                                                                             << ", vy=" << vy << ", current_pixel_y=" << pixel.y
-                                                                             << ", previous_pixel_y=" << prev_pixel_y);
-                }
-                prev_pixel_y = pixel.y;
+                // Check strict increase: user looking down -> larger pixel.y
+                CHECK_MESSAGE(pixel.y > prev_pixel_y,
+                              "Pitch sweep monotonicity failed at offset=(" << offset.x << "," << offset.y << "," << offset.z << ")"
+                                                                         << ", vy=" << vy << ", current_pixel_y=" << pixel.y
+                                                                         << ", previous_pixel_y=" << prev_pixel_y);
             }
+            prev_pixel_y = pixel.y;
         }
     }
 }
@@ -495,8 +435,8 @@ TEST_CASE("Testing Gaze Projection Invariance (Head Translation Sweep)")
     engine.set_screen_size_pixels(GodotDisplayVector2(1920.0, 1080.0));
     engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(527.0, 296.0));
 
-    // Zero tilt, camera at top center
-    CameraPlacement placement(GodotCameraVector3(0.0, 148.0, 10.0), 0.0);
+    // Coplanar camera at top bezel
+    CameraPlacement placement(GodotCameraVector3(0.0, -148.0, 10.0));
     engine.set_camera_placement(placement);
 
     // Gaze direction is straight forward
@@ -558,7 +498,7 @@ TEST_CASE("Testing High-DPI and Logical/Physical Coordinate Transformations")
     engine.set_screen_size_pixels(GodotDisplayVector2(1920.0, 1080.0));
     engine.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(305.0, 191.0));
 
-    CameraPlacement placement(GodotCameraVector3(0.0, 0.0, 0.0), 0.0);
+    CameraPlacement placement(GodotCameraVector3(0.0, 0.0, 0.0));
     engine.set_camera_placement(placement);
 
     // Gaze origin straight in front at -500mm looking forward along Z axis hits screen center under virtual anchor

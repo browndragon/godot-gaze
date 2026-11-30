@@ -31,7 +31,7 @@ namespace Gaze
                     log_error("ORTEyeStateModelInitFailed", "reason", "Buffer is empty");
                     return false;
                 }
-                session = platform_create_ort_session(env, model_buffer, &session_options);
+                session = platform_create_ort_session(get_ort_env(), model_buffer, &session_options);
             }
             else
             {
@@ -40,7 +40,7 @@ namespace Gaze
                     log_error("ORTEyeStateModelInitFailed", "reason", "Model path is empty");
                     return false;
                 }
-                session = platform_create_ort_session(env, model_path, &session_options);
+                session = platform_create_ort_session(get_ort_env(), model_path, &session_options);
             }
 
             if (!session)
@@ -153,9 +153,21 @@ namespace Gaze
                 return false;
             }
 
+            const size_t element_count = output_tensors[0].GetTensorTypeAndShapeInfo().GetElementCount();
+            if (element_count < 2)
+            {
+                log_error("ORTEyeStateModelInvalidOutputShape", "element_count", static_cast<int>(element_count));
+                return false;
+            }
+
             const float *out_data = output_tensors[0].GetTensorData<float>();
             // Output shape is [1, 2, 1, 1] or [1, 2]: Class 0 = Closed, Class 1 = Open
             float open_score = out_data[1];
+            if (!std::isfinite(open_score))
+            {
+                log_error("ORTEyeStateModelNonFiniteOutput");
+                return false;
+            }
             out_openness = std::clamp(open_score, 0.0f, 1.0f);
             return true;
         }

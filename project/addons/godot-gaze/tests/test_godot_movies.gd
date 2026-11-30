@@ -53,7 +53,6 @@ func _run_movie_tests() -> void:
 	vs.camera_set_device_id(cam_rid, -1)
 	vs.camera_start(cam_rid)
 
-	gs.set_camera_offsets(Vector3(0.0, 0.0, 0.0), 0.0)
 	gs.set_camera_vision_rid(cam_rid)
 	gs.set_smoother(null)
 	gs.start_processing()

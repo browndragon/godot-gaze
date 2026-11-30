@@ -27,7 +27,7 @@ void MouseGazeEmulation::notify_camera_event(const Ref<InputEventGazeBase>& p_ca
     if (p_cam_event.is_null()) return;
     InputEventGaze* gaze = Object::cast_to<InputEventGaze>(p_cam_event.ptr());
     if (gaze && gaze->is_face_tracked()) {
-        last_cam_gaze_pos = gaze->get_eye_gaze();
+        last_cam_gaze_pos = gaze->get_eye_gaze(nullptr, InputEventGaze::CLAMPING_FREE);
         last_cam_head_xform = gaze->get_head_transform();
         last_cam_gaze_xform = gaze->get_eye_transform();
         last_cam_left_open = gaze->get_left_eye_openness();
@@ -117,20 +117,9 @@ Ref<InputEventGazeBase> MouseGazeEmulation::synthesize_event(
     if (!profile.is_valid()) {
         profile = GazeDeviceProfile::create_system_guess();
     }
-    Vector2i log_sz = profile->get_logical_size_px();
-    Vector2 phys_sz = profile->get_physical_size_mm();
-    if (log_sz.x <= 0) log_sz.x = 1920;
-    if (log_sz.y <= 0) log_sz.y = 1080;
-    if (phys_sz.x <= 0.0) phys_sz.x = 345.0;
-    if (phys_sz.y <= 0.0) phys_sz.y = 215.0;
 
-    Vector3 cam_offset = profile->get_camera_offset_mm();
-
-    // 3D camera target computed from SCREEN cursor position in mm relative to screen center:
-    float x_s = (screen_mouse_pos.x / log_sz.x - 0.5f) * phys_sz.x;
-    float y_s = (screen_mouse_pos.y / log_sz.y - 0.5f) * phys_sz.y;
-
-    Vector3 target_cam(-(x_s - cam_offset.x), -(y_s + cam_offset.y), 0.0f);
+    // 3D camera target computed from SCREEN cursor position via canonical profile unprojection
+    Vector3 target_cam = profile->unproject_px_to_cam_mm(screen_mouse_pos);
     Vector3 eye_origin_cam(0.0f, 0.0f, -500.0f);
     Vector3 gaze_dir_cam = (target_cam - eye_origin_cam).normalized();
 
@@ -181,8 +170,7 @@ Ref<InputEventGazeBase> MouseGazeEmulation::synthesize_event(
     }
 
     uint64_t now_usec = Time::get_singleton()->get_ticks_usec();
-    float dt = (r_last_event_time_usec > 0 && now_usec > r_last_event_time_usec) ? (float)(now_usec - r_last_event_time_usec) / 1000000.0f : 0.016667f;
-    if (dt < 0.0001f) dt = 0.0001f;
+    r_last_event_time_usec = now_usec;
 
     Vector2 screen_pos = screen_mouse_pos;
 

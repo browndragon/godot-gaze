@@ -28,18 +28,18 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -320.0
-offset_top = -220.0
+offset_top = -310.0
 offset_right = 320.0
-offset_bottom = 220.0
+offset_bottom = 310.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="TitleLabel" type="Label" parent="VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "Step 3: Camera Bezel Location"
+text = "Step 3: Camera Placement & Sensor Rotation"
 horizontal_alignment = 1
 
 [node name="InstructionsLabel" type="Label" parent="VBoxContainer"]
@@ -101,8 +101,43 @@ size_flags_horizontal = 3
 [node name="StatusLabel" type="Label" parent="VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "Selected Mount: Top Bezel Center (Standard)"
+text = "Selected Mount: Top Bezel Center (Standard) | Rotation: 0°"
 horizontal_alignment = 1
+
+[node name="RotationInstructionsLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+text = "Select camera sensor rotation so the preview appears upright:"
+horizontal_alignment = 1
+
+[node name="RotationContainer" type="HBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Rot0Button" type="Button" parent="VBoxContainer/RotationContainer"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "0°"
+
+[node name="Rot90Button" type="Button" parent="VBoxContainer/RotationContainer"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "90°"
+
+[node name="Rot180Button" type="Button" parent="VBoxContainer/RotationContainer"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "180°"
+
+[node name="Rot270Button" type="Button" parent="VBoxContainer/RotationContainer"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "270° (-90°)"
+
+[node name="PreviewTextureRect" type="TextureRect" parent="VBoxContainer"]
+custom_minimum_size = Vector2(240, 135)
+layout_mode = 2
+stretch_mode = 5
 
 [node name="ButtonContainer" type="HBoxContainer" parent="VBoxContainer"]
 layout_mode = 2

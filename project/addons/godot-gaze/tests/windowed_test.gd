@@ -261,6 +261,73 @@ func _init():
 	DisplayServer.window_set_position(center_pos)
 	await create_timer(0.5).timeout
 
+	# 4d. Stretched Canvas Emulated Mouse Coordinate Accuracy (Red/Green 5.1)
+	print("=================== E2E TEST: STRETCHED CANVAS EMULATED MOUSE ===================")
+	var stretched_win_target := Vector2i(768, 432)
+	DisplayServer.window_set_size(stretched_win_target)
+	DisplayServer.window_set_position(Vector2i((int(screen_size.x) - stretched_win_target.x) / 2, (int(screen_size.y) - stretched_win_target.y) / 2))
+	await create_timer(0.4).timeout
+	var stretched_xform: Transform2D = root.get_final_transform()
+	var stretched_win_rect: Rect2i = gds.get_window_rect_pixels()
+	print("Stretched Window Size: ", stretched_win_rect.size, " | Final Xform: ", stretched_xform)
+
+	var recv_canvas_positions: Array = []
+	var mouse_probe := Control.new()
+	mouse_probe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_probe.mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_probe.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseMotion and GazeServer.is_synthetic_mouse_event(ev):
+			recv_canvas_positions.append(ev.position)
+	)
+	root.add_child(mouse_probe)
+
+	gs.set_emulate_gaze_from_mouse(false)
+	gs.set_emulate_mouse_from_gaze(true)
+	gs.reset()
+	for _mframe in range(25):
+		vs.inject_texture(cam_rid, face_tex)
+		gs.trigger_process()
+		await create_timer(0.03).timeout
+		if recv_canvas_positions.size() >= 2:
+			break
+
+	var vp_rect_size: Vector2 = root.get_visible_rect().size
+	var raw_win_px: Vector2 = gs.get_gaze_screen_px(false)
+	var clamped_win_px := Vector2(
+		clampf(raw_win_px.x, 0.0, float(stretched_win_rect.size.x) - 0.0001),
+		clampf(raw_win_px.y, 0.0, float(stretched_win_rect.size.y) - 0.0001)
+	)
+	var stretched_inv: Transform2D = stretched_xform.affine_inverse()
+	var single_xform_canvas: Vector2 = stretched_inv * clamped_win_px
+	var double_xform_canvas: Vector2 = stretched_inv * single_xform_canvas
+
+	gs.set_emulate_mouse_from_gaze(false)
+	root.remove_child(mouse_probe)
+	mouse_probe.free()
+	DisplayServer.window_set_size(window_size)
+	DisplayServer.window_set_position(center_pos)
+	await create_timer(0.2).timeout
+
+	if recv_canvas_positions.is_empty():
+		fail_test("Stretched window probe received 0 synthetic InputEventMouseMotion events")
+		return
+	var got_canvas_pos: Vector2 = recv_canvas_positions[recv_canvas_positions.size() - 1]
+	if abs(stretched_xform.get_scale().x - 1.0) <= 0.1:
+		fail_test("Expected non-identity canvas_items stretch transform on 768x432 window, got scale=" + str(stretched_xform.get_scale()))
+		return
+	var err_vs_single: float = got_canvas_pos.distance_to(single_xform_canvas)
+	var err_vs_double: float = got_canvas_pos.distance_to(double_xform_canvas)
+	print("Stretched Probe - got=", got_canvas_pos, " single_xform=", single_xform_canvas, " double_xform=", double_xform_canvas, " err_single=", err_vs_single, " err_double=", err_vs_double)
+	if err_vs_double < err_vs_single:
+		fail_test("Emulated mouse appears double-transformed under canvas_items stretch! got=" + str(got_canvas_pos) + " single=" + str(single_xform_canvas) + " double=" + str(double_xform_canvas))
+		return
+	if err_vs_single >= 5.0:
+		fail_test("Emulated mouse canvas position diverged from single-transform expectation! err_single=" + str(err_vs_single) + " got=" + str(got_canvas_pos) + " expected=" + str(single_xform_canvas))
+		return
+	if got_canvas_pos.x < -1.0 or got_canvas_pos.y < -1.0 or got_canvas_pos.x > vp_rect_size.x + 1.0 or got_canvas_pos.y > vp_rect_size.y + 1.0:
+		fail_test("Emulated mouse canvas position escaped stretched viewport bounds! got=" + str(got_canvas_pos) + " vp_size=" + str(vp_rect_size))
+		return
+
 	# Clean up synthetic camera
 	gs.stop_tracking(true)
 	vs.camera_stop(cam_rid)

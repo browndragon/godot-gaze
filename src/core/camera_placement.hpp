@@ -2,9 +2,9 @@
  * @file camera_placement.hpp
  * @brief Camera Placement configuration (Layer 4)
  *
- * Defines the physical position and orientation offset of the hardware camera
- * relative to the center of the display screen. Used by the projection engine
- * to map camera-space coordinates back to the physical screen coordinate system.
+ * Defines the physical position of the display screen center relative to the
+ * hardware camera optical center (0, 0, 0) in Display-Aligned GodotCamera space.
+ * Used by the projection engine to map camera-space coordinates to display coordinates.
  */
 #pragma once
 
@@ -13,16 +13,19 @@
 namespace Gaze {
 
 struct CameraPlacement {
-    // Camera position offset relative to top-bezel center in GodotCamera space (in mm)
-    // +X is camera right / display left, +Y is camera up, -Z is forward towards user
+    // Physical display screen center position relative to camera optical center (0, 0, 0)
+    // in Display-Aligned GodotCamera space (in mm):
+    //   +X = display left, +Y = display up, -Z = forward toward user
+    // Examples (coplanar Z = 0):
+    //   (0, 0, 0)       = virtual center anchor (standard default)
+    //   (+W/2, 0, 0)    = camera on right bezel
+    //   (-W/2, 0, 0)    = camera on left bezel
+    //   (0, +H/2, 0)    = camera on bottom bezel
+    //   (0, -H/2, 0)    = camera on top bezel
     GodotCameraVector3 offset = GodotCameraVector3(0.0, 0.0, 0.0);
 
-    // Camera tilt angle in degrees (rotated about its local X-axis).
-    // Positive values represent a downward tilt toward the user.
-    double tilt_degrees = 0.0;
-
     CameraPlacement() = default;
-    CameraPlacement(const GodotCameraVector3& off, double tilt) : offset(off), tilt_degrees(tilt) {}
+    explicit CameraPlacement(const GodotCameraVector3& off) : offset(off) {}
 };
 
 } // namespace Gaze

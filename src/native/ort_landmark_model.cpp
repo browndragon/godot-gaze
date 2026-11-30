@@ -115,7 +115,22 @@ namespace Gaze
                 return false;
             }
 
+            const size_t element_count = output_tensors[0].GetTensorTypeAndShapeInfo().GetElementCount();
+            if (element_count < 70)
+            {
+                log_error("ORTLandmarkModelInvalidOutputShape", "element_count", static_cast<int>(element_count));
+                return false;
+            }
+
             const float *raw_output = output_tensors[0].GetTensorData<float>();
+            for (int i = 0; i < 70; ++i)
+            {
+                if (!std::isfinite(raw_output[i]))
+                {
+                    log_error("ORTLandmarkModelNonFiniteOutput");
+                    return false;
+                }
+            }
             out_landmarks_norm.resize(35);
             for (int i = 0; i < 35; ++i)
             {

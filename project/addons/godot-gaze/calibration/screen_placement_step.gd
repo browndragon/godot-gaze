@@ -18,11 +18,29 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_update_labels()
 
+func _get_screen_and_window_metrics() -> Dictionary:
+	var gds = Engine.get_singleton("GazeDisplayServer")
+	if gds:
+		var scr_vec: Vector2 = gds.get_screen_size_pixels()
+		var win_rect: Rect2i = gds.get_window_rect_pixels()
+		return {
+			"screen_size": Vector2i(int(round(scr_vec.x)), int(round(scr_vec.y))),
+			"win_pos": win_rect.position,
+			"win_size": win_rect.size
+		}
+	var screen_id = DisplayServer.window_get_current_screen()
+	return {
+		"screen_size": DisplayServer.screen_get_size(screen_id),
+		"win_pos": DisplayServer.window_get_position(),
+		"win_size": DisplayServer.window_get_size()
+	}
+
 func _update_labels() -> void:
 	var screen_id = DisplayServer.window_get_current_screen()
-	var screen_size = DisplayServer.screen_get_size(screen_id)
-	var win_pos = DisplayServer.window_get_position()
-	var win_size = DisplayServer.window_get_size()
+	var m = _get_screen_and_window_metrics()
+	var screen_size: Vector2i = m["screen_size"]
+	var win_pos: Vector2i = m["win_pos"]
+	var win_size: Vector2i = m["win_size"]
 	var mode = DisplayServer.window_get_mode()
 	var is_fs = (mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
 
@@ -45,9 +63,8 @@ func _on_fullscreen_toggled() -> void:
 
 func _on_confirm_pressed() -> void:
 	if profile:
-		var screen_id = DisplayServer.window_get_current_screen()
-		var screen_size = DisplayServer.screen_get_size(screen_id)
-		profile.set_logical_size_px(screen_size)
+		var m = _get_screen_and_window_metrics()
+		profile.set_logical_size_px(m["screen_size"])
 	complete_step()
 
 func _on_cancel_pressed() -> void:

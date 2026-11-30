@@ -86,6 +86,7 @@ GazeMousePoint gaze_windows_get_mouse_position() {
         double s = (metrics.scale_factor > 0.0) ? metrics.scale_factor : 1.0;
         pt.x = p.x / s;
         pt.y = p.y / s;
+        pt.valid = true;
     }
     return pt;
 }

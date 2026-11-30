@@ -43,30 +43,6 @@ bool ORTGazeModel::initialize() {
             return false;
         }
 
-    } catch (...) {
-        log_warning("ORTGazeModelEPFailed", "reason", "EP initialization threw exception, falling back to CPU");
-        try {
-            Ort::SessionOptions session_options;
-            session_options.SetIntraOpNumThreads(1);
-            session_options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_BASIC);
-            if (load_from_buffer) {
-                session = platform_create_ort_session(get_ort_env(), model_buffer, &session_options);
-            } else {
-                session = platform_create_ort_session(get_ort_env(), model_path, &session_options);
-            }
-            if (!session) {
-                log_error("ORTGazeModelSessionNullCPU");
-                return false;
-            }
-        } catch (const std::exception& e) {
-            log_error("ORTGazeModelCPUFailed", "what", e.what());
-            return false;
-        } catch (...) {
-            log_error("ORTGazeModelCPUFailedUnknown");
-            return false;
-        }
-    }
-    try {
         Ort::AllocatorWithDefaultOptions allocator;
         size_t num_input_nodes = session->GetInputCount();
         for (size_t i = 0; i < num_input_nodes; i++) {
@@ -78,7 +54,15 @@ bool ORTGazeModel::initialize() {
             auto name = session->GetOutputNameAllocated(i, allocator);
             log_info("ORTGazeModelOutputNode", "index", (int)i, "name", name.get());
         }
-    } catch (...) {}
+    } catch (const std::exception& e) {
+        log_error("ORTGazeModelInitFailed", "what", e.what());
+        session.reset();
+        return false;
+    } catch (...) {
+        log_error("ORTGazeModelInitFailedUnknown");
+        session.reset();
+        return false;
+    }
     left_eye_tensor_data.assign(EyeCrops::EYE_CROP_SIZE, 0.0f);
     right_eye_tensor_data.assign(EyeCrops::EYE_CROP_SIZE, 0.0f);
     head_pose_tensor_data.assign(3, 0.0f);

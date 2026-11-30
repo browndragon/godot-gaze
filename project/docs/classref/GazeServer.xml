@@ -71,19 +71,9 @@
 			<return type="Ref&lt; GazeDeviceProfile &gt;"></return>
 			<description></description>
 		</method>
-		<method name="set_camera_offsets">
-			<return type="void"></return>
-			<param index="0" name="p_offset" type="Vector3"></param>
-			<param index="1" name="p_tilt" type="double"></param>
-			<description></description>
-		</method>
-		<method name="get_camera_offset">
-			<return type="Vector3"></return>
-			<description></description>
-		</method>
-		<method name="get_camera_tilt">
-			<return type="double"></return>
-			<description></description>
+		<method name="load_device_profile_from_settings">
+			<return type="bool"></return>
+			<description>Loads and validates the GazeDeviceProfile Resource at gaze/calibration/device_profile_path into the active server profile.</description>
 		</method>
 		<method name="set_camera_vision_rid">
 			<return type="void"></return>

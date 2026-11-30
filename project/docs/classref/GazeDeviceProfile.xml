@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<class name="GazeDeviceProfile" inherits="godot::GazeProfile">
+<class name="GazeDeviceProfile" inherits="Resource">
 	<brief_description></brief_description>
 	<description></description>
 	<tutorials></tutorials>
@@ -38,15 +38,6 @@
 		<method name="set_camera_roll_deg">
 			<return type="void"></return>
 			<param index="0" name="p_roll" type="double"></param>
-			<description></description>
-		</method>
-		<method name="get_camera_tilt_deg">
-			<return type="double"></return>
-			<description></description>
-		</method>
-		<method name="set_camera_tilt_deg">
-			<return type="void"></return>
-			<param index="0" name="p_tilt" type="double"></param>
 			<description></description>
 		</method>
 		<method name="get_camera_hfov_deg">

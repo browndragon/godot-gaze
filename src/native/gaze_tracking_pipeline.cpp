@@ -18,6 +18,35 @@ namespace Gaze
         log_info(2, "GazeTrackingPipeline_Destructor_Finished");
     }
 
+    bool GazeTrackingPipeline::_finalize_initialize()
+    {
+        gaze_estimator->set_config(active_config);
+
+        bool face_ok = face_detector && face_detector->initialize();
+        bool eye_ok = eye_state_model && eye_state_model->initialize();
+        bool gaze_ok = gaze_estimator && gaze_estimator->initialize();
+        bool landmark_ok = landmark_model && landmark_model->initialize();
+
+        if (face_ok && eye_ok && gaze_ok && landmark_ok)
+        {
+            initialized = true;
+            log_info("GazeTrackingPipeline_Initialized");
+            return true;
+        }
+
+        initialized = false;
+        face_detector.reset();
+        eye_state_model.reset();
+        gaze_estimator.reset();
+        landmark_model.reset();
+        log_error("GazeTrackingPipeline_InitializeFailed",
+                  "face_ok", face_ok,
+                  "eye_ok", eye_ok,
+                  "gaze_ok", gaze_ok,
+                  "landmark_ok", landmark_ok);
+        return false;
+    }
+
     bool GazeTrackingPipeline::initialize(
         const std::vector<uint8_t> &yunet_model_data,
         const std::vector<uint8_t> &gaze_model_data,
@@ -27,41 +56,23 @@ namespace Gaze
         std::lock_guard<std::mutex> life_lock(lifecycle_mutex);
         std::lock_guard<std::recursive_mutex> lock(state_mutex);
 
+        initialized = false;
+        if (yunet_model_data.empty() || gaze_model_data.empty() ||
+            eye_openness_model_data.empty() || landmark_model_data.empty())
+        {
+            face_detector.reset();
+            eye_state_model.reset();
+            gaze_estimator.reset();
+            landmark_model.reset();
+            log_error("GazeTrackingPipeline_InitializeFailed", "reason", "Required model buffer is empty");
+            return false;
+        }
+
         face_detector = std::make_unique<ORTYuNetDetector>(yunet_model_data);
         eye_state_model = std::make_unique<ORTEyeStateModel>(eye_openness_model_data);
         gaze_estimator = std::make_unique<ORTGazeModel>(gaze_model_data);
-
-        if (!landmark_model_data.empty())
-        {
-            landmark_model = std::make_unique<ORTLandmarkModel>(landmark_model_data);
-        }
-        else
-        {
-            std::string lm_path = "project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort";
-            std::ifstream f(lm_path.c_str());
-            if (!f.good()) lm_path = "../" + lm_path;
-            landmark_model = std::make_unique<ORTLandmarkModel>(lm_path);
-        }
-
-        gaze_estimator->set_config(active_config);
-
-        bool face_ok = face_detector->initialize();
-        bool eye_ok = eye_state_model->initialize();
-        bool gaze_ok = gaze_estimator->initialize();
-        if (landmark_model)
-        {
-            landmark_model->initialize();
-        }
-
-        if (face_ok && eye_ok && gaze_ok)
-        {
-            initialized = true;
-            log_info("GazeTrackingPipeline_Initialized");
-            return true;
-        }
-
-        log_error("GazeTrackingPipeline_InitializeFailed");
-        return false;
+        landmark_model = std::make_unique<ORTLandmarkModel>(landmark_model_data);
+        return _finalize_initialize();
     }
 
     bool GazeTrackingPipeline::initialize(
@@ -73,38 +84,23 @@ namespace Gaze
         std::lock_guard<std::mutex> life_lock(lifecycle_mutex);
         std::lock_guard<std::recursive_mutex> lock(state_mutex);
 
+        initialized = false;
+        if (yunet_model_path.empty() || gaze_model_path.empty() ||
+            eye_openness_model_path.empty() || landmark_model_path.empty())
+        {
+            face_detector.reset();
+            eye_state_model.reset();
+            gaze_estimator.reset();
+            landmark_model.reset();
+            log_error("GazeTrackingPipeline_InitializeFailed", "reason", "Required model path is empty");
+            return false;
+        }
+
         face_detector = std::make_unique<ORTYuNetDetector>(yunet_model_path);
         eye_state_model = std::make_unique<ORTEyeStateModel>(eye_openness_model_path);
         gaze_estimator = std::make_unique<ORTGazeModel>(gaze_model_path);
-
-        std::string lm_path = landmark_model_path;
-        if (lm_path.empty())
-        {
-            lm_path = "project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort";
-            std::ifstream f(lm_path.c_str());
-            if (!f.good()) lm_path = "../" + lm_path;
-        }
-        landmark_model = std::make_unique<ORTLandmarkModel>(lm_path);
-
-        gaze_estimator->set_config(active_config);
-
-        bool face_ok = face_detector->initialize();
-        bool eye_ok = eye_state_model->initialize();
-        bool gaze_ok = gaze_estimator->initialize();
-        if (landmark_model)
-        {
-            landmark_model->initialize();
-        }
-
-        if (face_ok && eye_ok && gaze_ok)
-        {
-            initialized = true;
-            log_info("GazeTrackingPipeline_Initialized");
-            return true;
-        }
-
-        log_error("GazeTrackingPipeline_InitializeFailed");
-        return false;
+        landmark_model = std::make_unique<ORTLandmarkModel>(landmark_model_path);
+        return _finalize_initialize();
     }
 
     void GazeTrackingPipeline::start()
@@ -150,7 +146,34 @@ namespace Gaze
             worker_thread.join();
             log_info(2, "GazeTrackingPipeline_Stop_WorkerJoined");
         }
+        _drain_mailboxes();
         log_info("GazeTrackingPipeline_ThreadStopped");
+    }
+
+    void GazeTrackingPipeline::_release_frame_slot(GazeFrameData *ptr, const char *context)
+    {
+        if (!ptr)
+        {
+            return;
+        }
+        if (!frame_pool.release(ptr))
+        {
+            log_error("GazeTrackingPipeline_PoolReleaseFailed", "context", context);
+        }
+    }
+
+    void GazeTrackingPipeline::_drain_mailboxes()
+    {
+        GazeFrameData *req = nullptr;
+        if (request_mailbox.take(req))
+        {
+            _release_frame_slot(req, "drain_request_mailbox");
+        }
+        GazeFrameData *res = nullptr;
+        if (results_mailbox.take(res))
+        {
+            _release_frame_slot(res, "drain_results_mailbox");
+        }
     }
 
     void GazeTrackingPipeline::set_config(const PipelineConfig &p_config)
@@ -162,7 +185,10 @@ namespace Gaze
 
     void GazeTrackingPipeline::push_frame_request(GazeFrameData *p_req)
     {
-        request_mailbox.put(p_req);
+        if (auto evicted = request_mailbox.put(p_req))
+        {
+            _release_frame_slot(*evicted, "push_frame_request_evict");
+        }
         {
             std::lock_guard<std::mutex> lock(worker_mutex);
             frame_pending = true;
@@ -181,27 +207,30 @@ namespace Gaze
 
     void GazeTrackingPipeline::clear_work_queue()
     {
-        GazeFrameData *req = nullptr;
-        if (request_mailbox.take(req) && req)
-        {
-            frame_pool.release(req);
-        }
+        _drain_mailboxes();
         std::lock_guard<std::recursive_mutex> lock(state_mutex);
-        GazeFrameData *res = nullptr;
-        if (results_mailbox.take(res) && res)
-        {
-            frame_pool.release(res);
-        }
         reset_tracker();
     }
 
 
     void GazeTrackingPipeline::_worker_loop()
     {
+        struct WorkerBusyGuard
+        {
+            std::atomic<bool> &flag;
+            explicit WorkerBusyGuard(std::atomic<bool> &p_flag) : flag(p_flag)
+            {
+                flag.store(true, std::memory_order_release);
+            }
+            ~WorkerBusyGuard()
+            {
+                flag.store(false, std::memory_order_release);
+            }
+        };
+
         while (thread_running)
         {
             GazeFrameData *data = nullptr;
-            bool has_request = false;
             {
                 std::unique_lock<std::mutex> lock(worker_mutex);
                 worker_cv.wait(lock, [this]
@@ -213,17 +242,21 @@ namespace Gaze
                 frame_pending = false;
             }
 
-            if (request_mailbox.take(data))
             {
-                has_request = true;
-            }
-
-            if (has_request && thread_running && data)
-            {
-                worker_busy = true;
-                process_frame_synchronous(data);
-                results_mailbox.put(data);
-                worker_busy = false;
+                WorkerBusyGuard busy_guard(worker_busy);
+                if (request_mailbox.take(data) && data)
+                {
+                    if (!thread_running)
+                    {
+                        _release_frame_slot(data, "worker_loop_shutdown");
+                        break;
+                    }
+                    process_frame_synchronous(data);
+                    if (auto evicted = results_mailbox.put(data))
+                    {
+                        _release_frame_slot(*evicted, "worker_loop_results_evict");
+                    }
+                }
             }
         }
     }
@@ -247,6 +280,8 @@ namespace Gaze
                 gaze_estimator->set_config(active_config);
             config_dirty = false;
         }
+
+        _stage_0_orient_sensor_frame(data);
 
         if (data->camera_width != last_frame_w || data->camera_height != last_frame_h)
         {
@@ -408,7 +443,6 @@ namespace Gaze
         auto end_total = std::chrono::steady_clock::now();
         data->timings.total_pipeline_ms = std::chrono::duration<double, std::milli>(end_total - start_total).count();
 
-        static int stats_count = 0;
         int verbosity = get_log_verbosity().load(std::memory_order_acquire);
         if (verbosity >= 3 || (verbosity >= 1 && stats_count++ % 30 == 0))
         {
@@ -419,6 +453,32 @@ namespace Gaze
                      "frame_w", data->camera_width,
                      "frame_h", data->camera_height);
         }
+    }
+
+    void GazeTrackingPipeline::_stage_0_orient_sensor_frame(GazeFrameData *data)
+    {
+        if (!data || data->camera_raw_bgr.empty() || data->camera_width <= 0 || data->camera_height <= 0)
+        {
+            return;
+        }
+        int rot = normalize_orthogonal_roll_deg(data->camera_roll_deg);
+        if (rot == 0)
+        {
+            return;
+        }
+        int out_w = data->camera_width;
+        int out_h = data->camera_height;
+        rotate_image_orthogonal_bgr(
+            data->camera_raw_bgr.data(),
+            data->camera_width,
+            data->camera_height,
+            data->internal_sensor_oriented_bgr,
+            rot,
+            out_w,
+            out_h);
+        data->camera_raw_bgr.swap(data->internal_sensor_oriented_bgr);
+        data->camera_width = out_w;
+        data->camera_height = out_h;
     }
 
     void GazeTrackingPipeline::_stage_1_apply_roll_hint(GazeFrameData *data, Frame &working_frame)
@@ -622,8 +682,8 @@ namespace Gaze
         data->eye_crops.head_pose_rotation = rvec;
 
         SpacedBasis<Space::OpenCVFaceModel, Space::OpenCVCamera> head_rot = rodrigues_to_basis<Space::OpenCVFaceModel, Space::OpenCVCamera>(rvec);
-        OpenCVCameraVector3 right_eye_cv = head_rot.transform(OpenCVFaceVector3(-31.5, -32.0, 35.0)) + tvec;
-        OpenCVCameraVector3 left_eye_cv = head_rot.transform(OpenCVFaceVector3(31.5, -32.0, 35.0)) + tvec;
+        OpenCVCameraVector3 right_eye_cv = head_rot.transform(FaceModelGeometry::get_right_eye_origin_cv()) + tvec;
+        OpenCVCameraVector3 left_eye_cv = head_rot.transform(FaceModelGeometry::get_left_eye_origin_cv()) + tvec;
         data->eye_crops.right_eye_center_cam = CoordinateConversions::to_godot_camera(right_eye_cv);
         data->eye_crops.left_eye_center_cam = CoordinateConversions::to_godot_camera(left_eye_cv);
 

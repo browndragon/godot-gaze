@@ -18,16 +18,16 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 - **Objective**: Create a cross-platform HUD to render live webcam frames, face landmarks, and eye crops inside Godot.
 - **Design**: Build a unified Godot Control scene (`debug_feed.tscn`).
 
-## 3. Proper Gaze Calibration Resource & Scene Persistence
+## 3. Proper Display Calibration Resource & Scene Persistence
 
-- **Objective**: Persist and manage calibration state via `GazeServer`.
+- **Objective**: Persist and manage **Display Calibration** state (`GazeDeviceProfile`: physical screen size / pixel pitch, logical screen resolution, and bezel camera placement offset) via `GazeServer`. This is especially important for Web exports where physical display metrics cannot be reliably queried from the OS.
 - **Design**:
-  - The calibration scene guides the user through multi-point (corners, sides, center) alignment and generates calibration resources (`DeviceCalibration`, `BioCalibration`).
-  - Persist and reload calibration weights and OLS bias offsets using standard Godot `ResourceSaver` and `ResourceLoader` manual serialization to a `user://` path
-  - The saved calibration resource is loaded into `GazeServer` on application launch.
-  - This behavior should be the null-default (if no calibration is specified, the user path is loaded), the default path should be a project setting, and should be hot-swappable (if a new calibration is produced it can be slotted in).
-  - Stacked/Replaced calibrations? (if a game does a 1-point center-point recalibration or a 5-point corner-recalibration, we make it easy for them to slot those "on the fly" and get updated data going forward?)
-  - Remember, there is a distinction between a **screen** calibration (used to learn the actual screen density/geometry) and the **bio** calibration (used to understand the user's actual personal gaze adjustment from the system calibration, based on depth of eyes or strength between the eyes).
+  - Guide the user through physical display geometry setup (screen/window placement, credit-card/ruler DPI sizing, bezel mount offset) and produce a `GazeDeviceProfile` resource.
+  - Persist and reload `GazeDeviceProfile` using standard Godot `ResourceSaver` and `ResourceLoader` `.tres` serialization at one canonical `user://` path configured by a single `ProjectSettings` key (retiring legacy `.cfg` paths).
+  - Automatically load the saved `GazeDeviceProfile` into `GazeServer` on application launch when present (otherwise falling back to `GazeDeviceProfile::create_system_guess()`), and allow hot-swapping updated profiles via `GazeServer.set_device_profile(...)`.
+- **Explicit Scope Boundaries**:
+  - **Biomechanical Gaze Calibration Excluded**: Per [`docs/rejected_designs.md`](docs/rejected_designs.md) and repeated empirical evaluations (see [`docs/gaze_model_evaluation.md`](docs/gaze_model_evaluation.md)), multi-point corner gaze/OLS bias calibration (`BioCalibration`, `corner_gaze_step.gd`) is out of scope and should be retired — webcam/model signal limits cannot be reliably corrected by per-user angular offsets.
+  - **Camera FOV Geometry Wizard (Optional Future Backlog)**: Estimating camera HFOV physically may be explored later if needed, but is not currently required.
 
 ## 4. Native Dependency Isolation & OpenCV Removal [DONE]
 
@@ -71,12 +71,12 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 
 ## X. Full multiplat strategy
 
-- **Android implementation/testing**
-- **IOS implementation/testing**
-- **Linux implementation/testing**
-- **Windows implementation/testing**
-- **Macos implementation/testing** status: **done** (this device!)
-- **web implementation/testing** status: **done** (this device!)
+- **Android implementation/testing**: stub display backend — pending work
+- **iOS implementation/testing**: unverified on hardware & deprecated UIKit APIs — pending work
+- **Linux implementation/testing**: hardcoded fallback stub — pending work
+- **Windows implementation/testing**: DPI unit mismatch & untested `WMFCamera` — pending work
+- **macOS implementation/testing**: status: **primary dev platform** (runtime fixes pending)
+- **Web implementation/testing**: status: **broken — pending work**
 
 ## 9. Simplify Backend Directory Layouts
 

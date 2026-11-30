@@ -88,3 +88,13 @@ TEST_CASE("ORT Eye State Classifier Boundary Invariants and Signal Separation")
     CHECK(r_wink_score <= 0.25f);
     CHECK(l_wink_score <= 0.25f);
 }
+
+TEST_CASE("ORT Eye State Classifier Fails Fast on Invalid Buffer")
+{
+    Gaze::ORTEyeStateModel bad_model(std::vector<uint8_t>{0x01, 0x02, 0x03, 0x04});
+    CHECK(bad_model.initialize() == false);
+
+    float openness = -1.0f;
+    std::vector<uint8_t> dummy_crop(60 * 60 * 3, 128);
+    CHECK(bad_model.estimate_openness(dummy_crop.data(), openness) == false);
+}

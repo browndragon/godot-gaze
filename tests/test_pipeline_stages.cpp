@@ -7,6 +7,7 @@
 #include "gaze_tracking_pipeline.hpp"
 #include "projection_engine.hpp"
 #include "camera_placement.hpp"
+#include "face_model_geometry.hpp"
 #include "test_utils.hpp"
 #include <iostream>
 #include <cmath>
@@ -101,7 +102,7 @@ TEST_CASE("Pipeline Stage-by-Stage Verification on Canonical Center Fixture") {
     ProjectionEngine proj;
     proj.set_screen_size_pixels(GodotDisplayVector2(1440, 900));
     proj.set_screen_size_mm(SpacedVector2<Space::GodotDisplayMm>(304.1, 212.4));
-    proj.set_camera_placement(CameraPlacement(GodotCameraVector3(0, 0, 0), 0.0));
+    proj.set_camera_placement(CameraPlacement(GodotCameraVector3(0, 0, 0)));
 
     GodotDisplayVector2 screen_px;
     bool proj_ok = proj.project_gaze(data.gaze_origin, data.gaze_direction, screen_px);
@@ -777,4 +778,186 @@ TEST_CASE("Pipeline Long-Horizon Temporal Tracking Stability (No Scale Drift Acr
         CHECK_MESSAGE(z_ratio <= 0.05, "Frame ", f, ": Head distance Z drifted by ", z_ratio * 100.0, "% (cur: ", d_curr.head_translation.z, " vs base: ", base_z, ")");
     }
 }
+
+TEST_CASE("Pipeline Fail-Fast Initialization Rejects Missing or Corrupt Landmark Model") {
+    std::string yunet_path = get_model_path("project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort");
+    std::string gaze_path = get_model_path("project/addons/godot-gaze/models/gaze-estimation-adas-0002.ort");
+    std::string eye_state_path = get_model_path("project/addons/godot-gaze/models/open_closed_eye.ort");
+
+    REQUIRE(file_exists(yunet_path));
+    REQUIRE(file_exists(gaze_path));
+    REQUIRE(file_exists(eye_state_path));
+
+    GazeTrackingPipeline pipeline;
+    // Empty or nonexistent landmark model path must fail fast (no silent CWD fallback)
+    CHECK(pipeline.initialize(yunet_path, gaze_path, eye_state_path, std::string("")) == false);
+    CHECK(pipeline.is_initialized() == false);
+
+    CHECK(pipeline.initialize(yunet_path, gaze_path, eye_state_path, std::string("nonexistent_landmark_model_5_1.ort")) == false);
+    CHECK(pipeline.is_initialized() == false);
+
+    // Corrupt landmark buffer must fail initialize() because landmark_ok is checked
+    auto read_bytes = [](const std::string& path) -> std::vector<uint8_t> {
+        std::ifstream f(path, std::ios::binary);
+        return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    };
+    std::vector<uint8_t> yunet_buf = read_bytes(yunet_path);
+    std::vector<uint8_t> gaze_buf = read_bytes(gaze_path);
+    std::vector<uint8_t> eye_buf = read_bytes(eye_state_path);
+    std::vector<uint8_t> corrupt_lm = {0x01, 0x02, 0x03, 0x04};
+
+    CHECK(pipeline.initialize(yunet_buf, gaze_buf, eye_buf, corrupt_lm) == false);
+    CHECK(pipeline.is_initialized() == false);
+}
+
+TEST_CASE("Pipeline Rapid Overwrite & Stop Never Leaks Pool Slots") {
+    std::string yunet_path = get_model_path("project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort");
+    std::string gaze_path = get_model_path("project/addons/godot-gaze/models/gaze-estimation-adas-0002.ort");
+    std::string eye_state_path = get_model_path("project/addons/godot-gaze/models/open_closed_eye.ort");
+    std::string lm_path = get_model_path("project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort");
+
+    GazeTrackingPipeline pipeline;
+    REQUIRE(pipeline.initialize(yunet_path, gaze_path, eye_state_path, lm_path) == true);
+
+    TestImage img = load_test_image("tests/resources/self_center.jpg");
+    REQUIRE(img.valid());
+
+    pipeline.start();
+
+    // Push multiple requests without draining results, inducing request/result mailbox overwrites
+    for (int i = 0; i < 12; ++i) {
+        GazeFrameData* req = pipeline.frame_pool.take();
+        if (req) {
+            req->camera_raw_bgr = img.data;
+            req->camera_width = img.width;
+            req->camera_height = img.height;
+            req->timestamp = 1.0 + i * 0.016;
+            pipeline.push_frame_request(req);
+        }
+        GazeFrameData* res = nullptr;
+        if (i % 4 == 0 && pipeline.pop_result(&res)) {
+            pipeline.frame_pool.release(res);
+        }
+    }
+
+    pipeline.stop();
+    pipeline.clear_work_queue();
+
+    // All pool slots must be recoverable after stop + clear_work_queue
+    std::vector<GazeFrameData*> checked_out;
+    for (size_t i = 0; i < pipeline.frame_pool.size; ++i) {
+        GazeFrameData* slot = pipeline.frame_pool.take();
+        if (slot) {
+            checked_out.push_back(slot);
+        }
+    }
+    CHECK_MESSAGE(checked_out.size() == pipeline.frame_pool.size,
+        "Expected all ", pipeline.frame_pool.size, " pool slots recoverable, got ", checked_out.size());
+    for (GazeFrameData* slot : checked_out) {
+        pipeline.frame_pool.release(slot);
+    }
+}
+
+TEST_CASE("Orthogonal Camera Roll Normalization, Lossless BGR Rotation, Stage 0 Landscape E2E, and FaceModelGeometry") {
+    // 1. normalize_orthogonal_roll_deg invariants
+    CHECK(normalize_orthogonal_roll_deg(0.0) == 0);
+    CHECK(normalize_orthogonal_roll_deg(90.0) == 90);
+    CHECK(normalize_orthogonal_roll_deg(180.0) == 180);
+    CHECK(normalize_orthogonal_roll_deg(-180.0) == 180);
+    CHECK(normalize_orthogonal_roll_deg(-90.0) == 270);
+    CHECK(normalize_orthogonal_roll_deg(270.0) == 270);
+    CHECK(normalize_orthogonal_roll_deg(360.0) == 0);
+
+    // 2. rotate_image_orthogonal_bgr exact pixel mapping and W <-> H swap (2x3 image)
+    {
+        // W=3, H=2: distinct RGB/BGR triples
+        const std::vector<uint8_t> src = {
+            1, 0, 0,   2, 0, 0,   3, 0, 0,
+            4, 0, 0,   5, 0, 0,   6, 0, 0
+        };
+        std::vector<uint8_t> dst;
+        int out_w = 0, out_h = 0;
+
+        // 90 deg CW: out_w=2, out_h=3
+        // (x=0,y=1)=4 -> (0,0); (x=0,y=0)=1 -> (1,0)
+        rotate_image_orthogonal_bgr(src.data(), 3, 2, dst, 90, out_w, out_h);
+        REQUIRE(out_w == 2);
+        REQUIRE(out_h == 3);
+        CHECK(dst[0] == 4); CHECK(dst[3] == 1);
+        CHECK(dst[6] == 5); CHECK(dst[9] == 2);
+        CHECK(dst[12] == 6); CHECK(dst[15] == 3);
+
+        // -90 / 270 deg CCW: out_w=2, out_h=3
+        // (x=2,y=0)=3 -> (0,0); (x=2,y=1)=6 -> (1,0)
+        rotate_image_orthogonal_bgr(src.data(), 3, 2, dst, -90, out_w, out_h);
+        REQUIRE(out_w == 2);
+        REQUIRE(out_h == 3);
+        CHECK(dst[0] == 3); CHECK(dst[3] == 6);
+        CHECK(dst[6] == 2); CHECK(dst[9] == 5);
+        CHECK(dst[12] == 1); CHECK(dst[15] == 4);
+
+        // 180 deg: out_w=3, out_h=2
+        rotate_image_orthogonal_bgr(src.data(), 3, 2, dst, 180, out_w, out_h);
+        REQUIRE(out_w == 3);
+        REQUIRE(out_h == 2);
+        CHECK(dst[0] == 6); CHECK(dst[15] == 1);
+    }
+
+    // 3. FaceModelGeometry canonical consistency
+    {
+        auto pts35 = FaceModelGeometry::get_canonical_35pt_model_points();
+        auto pts5 = FaceModelGeometry::get_5pt_model_points();
+        REQUIRE(pts35.size() == 35);
+        REQUIRE(pts5.size() == 5);
+        CHECK(pts5[0] == pts35[5]);
+        CHECK(pts5[1] == (pts35[0] + pts35[1]) * 0.5);
+        CHECK(pts5[2] == (pts35[2] + pts35[3]) * 0.5);
+        CHECK(pts5[3] == pts35[8]);
+        CHECK(pts5[4] == pts35[9]);
+        CHECK((FaceModelGeometry::get_left_eye_origin_cv().x - FaceModelGeometry::get_right_eye_origin_cv().x) == doctest::Approx(FaceModelGeometry::get_canonical_ipd_mm()));
+    }
+
+    // 4. Stage 0 E2E on raw unrotated landscape_center.jpg (1920x1080) with camera_roll_deg = -90.0
+    {
+        std::string yunet_path = get_model_path("project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort");
+        std::string gaze_path = get_model_path("project/addons/godot-gaze/models/gaze-estimation-adas-0002.ort");
+        std::string eye_state_path = get_model_path("project/addons/godot-gaze/models/open_closed_eye.ort");
+        std::string lm_path = get_model_path("project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort");
+
+        GazeTrackingPipeline pipeline;
+        REQUIRE(pipeline.initialize(yunet_path, gaze_path, eye_state_path, lm_path));
+
+        TestImage raw_landscape = load_test_image("tests/resources/landscape_center.jpg");
+        REQUIRE(raw_landscape.valid());
+        REQUIRE(raw_landscape.width == 1920);
+        REQUIRE(raw_landscape.height == 1080);
+
+        // Positive signal: camera_roll_deg = -90.0 swaps dimensions to 1080x1920 and detects upright face
+        GazeFrameData d_rot;
+        d_rot.camera_raw_bgr = raw_landscape.data;
+        d_rot.camera_width = raw_landscape.width;
+        d_rot.camera_height = raw_landscape.height;
+        d_rot.camera_roll_deg = -90.0;
+        d_rot.camera_focal_length_px = calculate_default_focal_length(1920.0, 65.0);
+        pipeline.process_frame_synchronous(&d_rot);
+
+        CHECK(d_rot.face_detected == true);
+        CHECK(d_rot.camera_width == 1080);
+        CHECK(d_rot.camera_height == 1920);
+        CHECK(std::abs(d_rot.head_rotation.z * RAD_TO_DEG) < 10.0);
+
+        // Negative contrast: without camera_roll_deg (0.0), raw 1920x1080 either fails detection or is not upright
+        pipeline.reset_tracker();
+        GazeFrameData d_raw;
+        d_raw.camera_raw_bgr = raw_landscape.data;
+        d_raw.camera_width = raw_landscape.width;
+        d_raw.camera_height = raw_landscape.height;
+        d_raw.camera_roll_deg = 0.0;
+        d_raw.camera_focal_length_px = calculate_default_focal_length(1920.0, 65.0);
+        pipeline.process_frame_synchronous(&d_raw);
+
+        CHECK((!d_raw.face_detected || std::abs(d_raw.head_rotation.z * RAD_TO_DEG) > 45.0));
+    }
+}
+
 

@@ -125,6 +125,7 @@ GazeMousePoint gaze_macos_get_mouse_position() {
         if (scale <= 0.0) scale = 1.0;
         pt.x = (mouse_loc.x - screen_frame.origin.x) * scale;
         pt.y = (screen_frame.origin.y + screen_frame.size.height - mouse_loc.y) * scale;
+        pt.valid = true;
     }
     return pt;
 }

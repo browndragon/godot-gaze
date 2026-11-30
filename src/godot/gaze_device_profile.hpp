@@ -4,7 +4,7 @@
  */
 #pragma once
 
-#include "gaze_profile.hpp"
+#include <godot_cpp/classes/resource.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -12,22 +12,18 @@
 
 namespace godot {
 
-class GazeDeviceProfile : public GazeProfile {
-    GDCLASS(GazeDeviceProfile, GazeProfile);
+class GazeDeviceProfile : public Resource {
+    GDCLASS(GazeDeviceProfile, Resource);
 
 private:
     Vector2 pixel_pitch_mm = Vector2(0.25, 0.25);
     Vector2i logical_size_px = Vector2i(1920, 1080);
     Vector3 camera_offset_mm = Vector3(0.0, 0.0, 0.0);
     double camera_roll_deg = 0.0;
-    double camera_tilt_deg = 0.0;
     double camera_hfov_deg = 65.0;
 
 protected:
     static void _bind_methods();
-
-    virtual void _write_to_config(Ref<ConfigFile> &p_cfg) const override;
-    virtual Error _read_from_config(const Ref<ConfigFile> &p_cfg) override;
 
 public:
     GazeDeviceProfile() = default;
@@ -44,9 +40,6 @@ public:
 
     double get_camera_roll_deg() const { return camera_roll_deg; }
     void set_camera_roll_deg(double p_roll);
-
-    double get_camera_tilt_deg() const { return camera_tilt_deg; }
-    void set_camera_tilt_deg(double p_tilt);
 
     double get_camera_hfov_deg() const { return camera_hfov_deg; }
     void set_camera_hfov_deg(double p_hfov);

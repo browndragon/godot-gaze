@@ -1,5 +1,27 @@
 extends "res://addons/gut/test.gd"
 
+func test_00_start_tracking_fails_fast_when_models_missing():
+	var gs = Engine.get_singleton("GazeServer")
+	var vs = Engine.get_singleton("VisionServer")
+	assert_not_null(gs, "GazeServer singleton must exist")
+	assert_not_null(vs, "VisionServer singleton must exist")
+
+	while gs.get_active_tracker_count() > 0:
+		gs.stop_tracking(true)
+
+	# Run before any other test initializes gs's native pipeline so missing models are exercised directly.
+	var orig_search_paths = ProjectSettings.get_setting("gaze/models/search_paths")
+	ProjectSettings.set_setting("gaze/models/search_paths", "res://nonexistent_dir_5_1")
+
+	var started: bool = gs.start_tracking()
+	assert_false(started, "start_tracking() must fail fast (return false) when required models cannot be loaded")
+	assert_eq(gs.get_active_tracker_count(), 0, "active_trackers must remain 0 when start_tracking() fails")
+	assert_false(gs.is_tracking_active(), "is_tracking_active() must remain false when start_tracking() fails")
+
+	while gs.get_active_tracker_count() > 0:
+		gs.stop_tracking(true)
+	ProjectSettings.set_setting("gaze/models/search_paths", orig_search_paths)
+
 func test_gaze_server_camera_preview_refcounting():
 	var gs = Engine.get_singleton("GazeServer")
 	assert_not_null(gs, "GazeServer singleton must exist")
@@ -219,6 +241,394 @@ func test_smoother_project_settings_default_filtering_mm_unit_and_unclamped_even
 	# Restore
 	gs.set_smoother(orig_smoother)
 	gs.set_default_clamping(orig_clamp)
+	gs.set_device_profile(orig_profile)
+	gs.reset()
+
+func _load_fixture_texture(filename: String) -> ImageTexture:
+	var img := Image.new()
+	var err := img.load("../tests/resources/" + filename)
+	if err != OK:
+		err = img.load("res://tests/resources/" + filename)
+	if err != OK:
+		err = img.load("res://addons/godot-gaze/tests/resources/" + filename)
+	assert_eq(err, OK, "Failed to load fixture: " + filename)
+	return ImageTexture.create_from_image(img)
+
+func _drive_pipeline_frame(gs, vs, cam_rid: RID, tex: ImageTexture, delay_ms: int = 16, frames_to_advance: int = 1) -> int:
+	vs.inject_texture(cam_rid, tex)
+	var advanced := 0
+	var prev_id: int = 0
+	var prev_ev = gs.get_most_recent_event()
+	if prev_ev:
+		prev_id = prev_ev.get_frame_id()
+	for _retry in range(80 * maxi(frames_to_advance, 1)):
+		OS.delay_msec(delay_ms)
+		gs.trigger_process()
+		var cur_ev = gs.get_most_recent_event()
+		if cur_ev and cur_ev.get_frame_id() != prev_id:
+			prev_id = cur_ev.get_frame_id()
+			advanced += 1
+			if advanced >= frames_to_advance:
+				return prev_id
+	return -1
+
+func test_one_euro_smoother_nan_guard_does_not_poison_state():
+	var smoother = OneEuroSmoother.new()
+	smoother.min_cutoff = 0.1
+	smoother.beta = 0.005
+	smoother.d_cutoff = 1.0
+	var state = smoother._smoother_init()
+
+	var f1: Vector2 = smoother._smoother_next(state, 1.0, Vector2(100.0, 200.0))
+	assert_true(f1.is_finite(), "First finite sample should stay finite")
+
+	var f_nan: Vector2 = smoother._smoother_next(state, 1.016, Vector2(NAN, NAN))
+	assert_false(f_nan.is_finite(), "Non-finite input should be passed back without mutating filter")
+
+	var f2: Vector2 = smoother._smoother_next(state, 1.033, Vector2(100.0, 200.0))
+	assert_true(f2.is_finite(), "OneEuroSmoother state must NOT be poisoned by prior NAN sample")
+	assert_almost_eq(f2.x, 100.0, 1.0, "Smoothed X must remain near 100.0 after NAN guard")
+	assert_almost_eq(f2.y, 200.0, 1.0, "Smoothed Y must remain near 200.0 after NAN guard")
+
+func test_emulated_mouse_nan_resilience_velocity_and_dpi_invariance():
+	var gs = Engine.get_singleton("GazeServer")
+	var vs = Engine.get_singleton("VisionServer")
+	assert_not_null(gs)
+	assert_not_null(vs)
+
+	while gs.get_active_tracker_count() > 0:
+		gs.stop_tracking(true)
+
+	var orig_gds = Engine.get_singleton("GazeDisplayServer")
+	var orig_profile = gs.get_device_profile()
+	var orig_cam_rid = gs.get_camera_vision_rid()
+	var orig_emul_mouse = gs.get_emulate_mouse_from_gaze()
+	var orig_emul_gaze = gs.get_emulate_gaze_from_mouse()
+
+	var mock_gds = MockGazeDisplayServer.new()
+	mock_gds.set_screen_size_pixels(Vector2(1920, 1080))
+	mock_gds.set_screen_size_mm(Vector2(384.0, 216.0)) # 0.20 mm/px
+	mock_gds.set_window_rect_pixels(Rect2i(0, 0, 1920, 1080))
+	mock_gds.set_mouse_position(Vector2(0, 0))
+	mock_gds.set_mouse_button_state(0)
+	assert_eq(mock_gds.mouse_get_position(), Vector2(0, 0), "MockGazeDisplayServer must preserve valid (0, 0) mouse position")
+	Engine.unregister_singleton("GazeDisplayServer")
+	Engine.register_singleton("GazeDisplayServer", mock_gds)
+
+	var cam_rid = vs.camera_create()
+	vs.camera_set_device_id(cam_rid, -1)
+	gs.set_camera_vision_rid(cam_rid)
+	gs.set_emulate_gaze_from_mouse(false)
+	gs.set_emulate_mouse_from_gaze(true)
+
+	var prof_20 = GazeDeviceProfile.new()
+	prof_20.set_logical_size_px(Vector2i(1920, 1080))
+	prof_20.set_physical_size_mm(Vector2(384.0, 216.0)) # 0.20 mm/px
+	prof_20.set_camera_offset_mm(Vector3.ZERO)
+	gs.set_device_profile(prof_20)
+	gs.reset()
+	assert_true(gs.start_tracking(), "Mock camera tracking must start")
+
+	var tex_left = _load_fixture_texture("self_left_left.jpg")
+	var tex_right = _load_fixture_texture("self_right_right.jpg")
+	var tex_center = _load_fixture_texture("self_center.jpg")
+	var tex_wink = _load_fixture_texture("eyes_both_wink.jpg")
+
+	# 1. Realistic velocity check (catch 10,000x dt_event=0.0001s bug)
+	mock_gds.clear_emitted_mouse_events()
+	_drive_pipeline_frame(gs, vs, cam_rid, tex_left, 16, 1)
+	_drive_pipeline_frame(gs, vs, cam_rid, tex_right, 20, 2)
+	var motion_events: Array = []
+	for ev in mock_gds.get_emitted_mouse_events():
+		if ev is InputEventMouseMotion:
+			motion_events.append(ev)
+	assert_gt(motion_events.size(), 1, "Must emit at least 2 InputEventMouseMotion events")
+	if motion_events.size() >= 2:
+		var ev2: InputEventMouseMotion = motion_events[motion_events.size() - 1]
+		assert_true(ev2.position.is_finite(), "Mouse position must be finite")
+		assert_true(ev2.velocity.is_finite(), "Mouse velocity must be finite")
+		assert_gt(ev2.relative.length(), 1.0, "Switching tex_left -> tex_right must produce non-trivial mouse delta")
+		var implied_dt: float = ev2.relative.length() / maxf(ev2.velocity.length(), 1e-6)
+		assert_gt(implied_dt, 0.005, "Emulated mouse velocity dt must reflect real frame interval, got implied_dt=" + str(implied_dt))
+
+	# 2. NaN resilience + preserved blink-click check:
+	# Force off-plane projection (NAN screen gaze) while face_detected=true & eyes blinking!
+	var prof_nan = GazeDeviceProfile.new()
+	prof_nan.set_logical_size_px(Vector2i(1920, 1080))
+	prof_nan.set_physical_size_mm(Vector2(384.0, 216.0))
+	prof_nan.set_camera_offset_mm(Vector3(0.0, 0.0, -2000.0)) # behind face plane -> project_gaze returns NAN
+	gs.set_device_profile(prof_nan)
+	mock_gds.clear_emitted_mouse_events()
+	for _blink_step in range(4):
+		_drive_pipeline_frame(gs, vs, cam_rid, tex_wink, 65, 1)
+	var saw_button_down := false
+	for ev in mock_gds.get_emitted_mouse_events():
+		if ev is InputEventMouseMotion:
+			assert_true(ev.position.is_finite(), "Must NOT emit NAN mouse motion when gaze projection fails")
+			assert_true(ev.velocity.is_finite(), "Must NOT emit NAN mouse velocity when gaze projection fails")
+		elif ev is InputEventMouseButton and ev.pressed:
+			saw_button_down = true
+			assert_true(ev.position.is_finite(), "Blink click position must stay finite")
+	assert_true(saw_button_down, "Blink-to-click must still trigger while gaze projection is non-finite")
+	# Release blink with open eyes and drain any queued wink frame
+	gs.set_device_profile(prof_20)
+	_drive_pipeline_frame(gs, vs, cam_rid, tex_center, 16, 2)
+	mock_gds.clear_emitted_mouse_events()
+	_drive_pipeline_frame(gs, vs, cam_rid, tex_center, 16, 1)
+	var recovered_motions: Array = []
+	for ev in mock_gds.get_emitted_mouse_events():
+		if ev is InputEventMouseMotion:
+			recovered_motions.append(ev)
+	assert_gt(recovered_motions.size(), 0, "Emulated mouse must resume emitting finite motions after NAN frame")
+	if recovered_motions.size() > 0:
+		var rec_ev: InputEventMouseMotion = recovered_motions[recovered_motions.size() - 1]
+		assert_true(rec_ev.position.is_finite(), "Emulated mouse position must stay finite after prior NAN gaze")
+
+	# 3. Physical-mm DPI invariance check: compare 0.20 mm/px (1920x1080) vs 0.10 mm/px (3840x2160) on same 384x216mm display
+	var run_mm_trajectory := func(log_sz: Vector2i, pitch_mm: float) -> Dictionary:
+		gs.stop_tracking(true)
+		mock_gds.set_screen_size_pixels(Vector2(log_sz))
+		mock_gds.set_window_rect_pixels(Rect2i(0, 0, log_sz.x, log_sz.y))
+		var p := GazeDeviceProfile.new()
+		p.set_logical_size_px(log_sz)
+		p.set_physical_size_mm(Vector2(384.0, 216.0))
+		p.set_camera_offset_mm(Vector3.ZERO)
+		gs.set_device_profile(p)
+		gs.reset()
+		assert_true(gs.start_tracking(), "Fresh tracking start must succeed for DPI invariance run")
+		mock_gds.clear_emitted_mouse_events()
+
+		_drive_pipeline_frame(gs, vs, cam_rid, tex_center, 30, 1)
+		var center_pos := Vector2.ZERO
+		for ev in mock_gds.get_emitted_mouse_events():
+			if ev is InputEventMouseMotion:
+				center_pos = ev.position
+		var mm_center := center_pos * pitch_mm - Vector2(384.0, 216.0) * 0.5
+
+		# Inject tex_left and pop the stale 2nd tex_center so tex_left enters worker cleanly.
+		vs.inject_texture(cam_rid, tex_left)
+		var prev_id: int = 0
+		var prev_ev = gs.get_most_recent_event()
+		if prev_ev:
+			prev_id = prev_ev.get_frame_id()
+		OS.delay_msec(30)
+		for _poll in range(80):
+			gs.trigger_process()
+			var cur_ev = gs.get_most_recent_event()
+			if cur_ev and cur_ev.get_frame_id() != prev_id:
+				prev_id = cur_ev.get_frame_id()
+				break
+			OS.delay_msec(5)
+
+		# Sample tex_left after a uniform 60ms delay (> ~6ms worker inference) so both DPIs filter with matching dt.
+		mock_gds.clear_emitted_mouse_events()
+		OS.delay_msec(60)
+		for _poll in range(80):
+			gs.trigger_process()
+			var cur_ev = gs.get_most_recent_event()
+			if cur_ev and cur_ev.get_frame_id() != prev_id:
+				break
+			OS.delay_msec(5)
+
+		var last_pos := Vector2.ZERO
+		for ev in mock_gds.get_emitted_mouse_events():
+			if ev is InputEventMouseMotion:
+				last_pos = ev.position
+		return {
+			"center": mm_center,
+			"left": last_pos * pitch_mm - Vector2(384.0, 216.0) * 0.5,
+		}
+
+	var res_20: Dictionary = run_mm_trajectory.call(Vector2i(1920, 1080), 0.20)
+	var res_10: Dictionary = run_mm_trajectory.call(Vector2i(3840, 2160), 0.10)
+	assert_gt(res_20["left"].distance_to(res_20["center"]), 10.0, "Physical-mm DPI trajectory must exercise a non-degenerate gaze step")
+	assert_lt((res_20["left"] - res_10["left"]).length(), 1.5, "Physical-mm mouse filtering must be DPI-invariant across 0.20 vs 0.10 mm/px")
+
+	# Restore
+	gs.stop_tracking(true)
+	Engine.unregister_singleton("GazeDisplayServer")
+	Engine.register_singleton("GazeDisplayServer", orig_gds)
+	mock_gds.free()
+	gs.set_camera_vision_rid(orig_cam_rid)
+	vs.camera_free(cam_rid)
+	gs.set_device_profile(orig_profile)
+	gs.set_emulate_mouse_from_gaze(orig_emul_mouse)
+	gs.set_emulate_gaze_from_mouse(orig_emul_gaze)
+	gs.reset()
+
+func test_mouse_gaze_emulation_unprojection_roundtrip():
+	var gs = Engine.get_singleton("GazeServer")
+	assert_not_null(gs)
+
+	while gs.get_active_tracker_count() > 0:
+		gs.stop_tracking(true)
+
+	var orig_gds = Engine.get_singleton("GazeDisplayServer")
+	var orig_profile = gs.get_device_profile()
+	var orig_emul_mouse = gs.get_emulate_mouse_from_gaze()
+	var orig_emul_gaze = gs.get_emulate_gaze_from_mouse()
+
+	var mock_gds = MockGazeDisplayServer.new()
+	mock_gds.set_screen_size_pixels(Vector2(1920, 1080))
+	mock_gds.set_screen_size_mm(Vector2(384.0, 216.0))
+	mock_gds.set_window_rect_pixels(Rect2i(0, 0, 1920, 1080))
+	mock_gds.set_mouse_position(Vector2(1300.0, 300.0))
+	mock_gds.set_mouse_button_state(0)
+	Engine.unregister_singleton("GazeDisplayServer")
+	Engine.register_singleton("GazeDisplayServer", mock_gds)
+
+	var profile = GazeDeviceProfile.new()
+	profile.set_logical_size_px(Vector2i(1920, 1080))
+	profile.set_physical_size_mm(Vector2(384.0, 216.0))
+	profile.set_camera_offset_mm(Vector3(20.0, 120.0, 15.0))
+	gs.set_device_profile(profile)
+	gs.set_emulate_mouse_from_gaze(false)
+	gs.set_emulate_gaze_from_mouse(true)
+	gs.reset()
+
+	var prev_id: int = 0
+	var prev_ev = gs.get_most_recent_event()
+	if prev_ev:
+		prev_id = prev_ev.get_frame_id()
+
+	# Tick 1: Establish MouseStillnessArbitrator anchor without movement.
+	gs.trigger_process()
+
+	# Tick 2 (Check A): Move cursor across anchor bubble under non-zero 3D offset.
+	mock_gds.set_mouse_position(Vector2(1400.0, 300.0))
+	OS.delay_msec(20)
+	gs.trigger_process()
+	assert_true(gs.is_mouse_emulated(), "Cursor movement must activate mouse-gaze emulation")
+	var ev = gs.get_most_recent_event()
+	assert_not_null(ev, "trigger_process with emulate_gaze_from_mouse must emit an InputEventGaze")
+	assert_true(ev is InputEventGaze, "Synthesized event must be InputEventGaze")
+	if ev is InputEventGaze:
+		assert_ne(ev.get_frame_id(), prev_id, "Synthesized event must have advanced frame_id beyond prior event")
+		var origin: Vector3 = ev.eye_transform.origin
+		var dir: Vector3 = -ev.eye_transform.basis.z.normalized()
+		var expected_dir: Vector3 = (profile.unproject_px_to_cam_mm(Vector2(1400.0, 300.0)) - origin).normalized()
+		assert_lt(dir.distance_to(expected_dir), 0.0001, "Synthesized eye_transform ray must delegate directly to profile.unproject_px_to_cam_mm under non-zero 3D offset")
+		var offset_rt_px: Vector2 = profile.project_gaze_screen_px(origin, dir)
+		assert_true(offset_rt_px.is_finite(), "Non-zero 3D offset roundtrip pixel must be finite")
+		assert_lt(offset_rt_px.distance_to(Vector2(1400.0, 300.0)), 1.0, "Non-zero 3D offset unprojection ray must project back to exact cursor coordinate")
+
+	# Tick 3 (Check B): Canonical zero-offset project_gaze_screen_px roundtrip.
+	profile.set_camera_offset_mm(Vector3.ZERO)
+	mock_gds.set_mouse_position(Vector2(1450.0, 320.0))
+	OS.delay_msec(20)
+	gs.trigger_process()
+	var ev2 = gs.get_most_recent_event()
+	assert_true(ev2 is InputEventGaze, "Second synthesized event must be InputEventGaze")
+	if ev is InputEventGaze and ev2 is InputEventGaze:
+		assert_ne(ev2.get_frame_id(), ev.get_frame_id(), "Zero-offset check must advance frame_id")
+		var origin2: Vector3 = ev2.eye_transform.origin
+		var dir2: Vector3 = -ev2.eye_transform.basis.z.normalized()
+		var roundtrip_px: Vector2 = profile.project_gaze_screen_px(origin2, dir2)
+		assert_true(roundtrip_px.is_finite(), "Roundtrip projected pixel must be finite")
+		assert_lt(roundtrip_px.distance_to(Vector2(1450.0, 320.0)), 1.0, "Mouse unprojection ray must project back to exact cursor coordinate")
+
+	Engine.unregister_singleton("GazeDisplayServer")
+	Engine.register_singleton("GazeDisplayServer", orig_gds)
+	mock_gds.free()
+	gs.set_device_profile(orig_profile)
+	gs.set_emulate_mouse_from_gaze(orig_emul_mouse)
+	gs.set_emulate_gaze_from_mouse(orig_emul_gaze)
+	gs.reset()
+
+func test_device_profile_tres_persistence_roundtrip_and_corrupt_handling():
+	var gs = Engine.get_singleton("GazeServer")
+	var orig_profile = gs.get_device_profile()
+	var orig_setting = ProjectSettings.get_setting("gaze/calibration/device_profile_path", "user://calibrations/device_profile.tres")
+
+	var tmp_dir = "user://calibrations"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(tmp_dir))
+	var valid_path = "user://calibrations/gut_test_profile.tres"
+	var corrupt_path = "user://calibrations/gut_corrupt_profile.tres"
+
+	var custom = GazeDeviceProfile.new()
+	custom.set_pixel_pitch_mm(Vector2(0.185, 0.195))
+	custom.set_logical_size_px(Vector2i(2560, 1600))
+	custom.set_camera_offset_mm(Vector3(12.5, -80.0, 10.0))
+	custom.set_camera_roll_deg(90.0)
+	custom.set_camera_hfov_deg(52.0)
+	assert_eq(ResourceSaver.save(custom, valid_path), OK, "Must save custom .tres profile")
+
+	ProjectSettings.set_setting("gaze/calibration/device_profile_path", valid_path)
+	assert_true(gs.load_device_profile_from_settings(), "load_device_profile_from_settings must return true for valid .tres")
+	var reloaded = gs.get_device_profile()
+	assert_not_null(reloaded)
+	assert_lt(reloaded.get_pixel_pitch_mm().distance_to(Vector2(0.185, 0.195)), 1e-4, "pixel_pitch_mm must persist")
+	assert_eq(reloaded.get_logical_size_px(), Vector2i(2560, 1600), "logical_size_px must persist")
+	assert_lt(reloaded.get_camera_offset_mm().distance_to(Vector3(12.5, -80.0, 10.0)), 1e-4, "camera_offset_mm must persist")
+	assert_lt(abs(reloaded.get_camera_roll_deg() - 90.0), 1e-4, "camera_roll_deg must persist")
+	assert_lt(abs(reloaded.get_camera_hfov_deg() - 52.0), 1e-4, "camera_hfov_deg must persist")
+
+	# Corrupt .tres handling: must log error, return false, and keep valid active profile
+	var cf = FileAccess.open(corrupt_path, FileAccess.WRITE)
+	assert_not_null(cf)
+	cf.store_string("[gd_resource type=\"INVALID_NOT_A_RESOURCE\"]\ncorrupt_garbage\n")
+	cf.close()
+	ProjectSettings.set_setting("gaze/calibration/device_profile_path", corrupt_path)
+	assert_false(gs.load_device_profile_from_settings(), "Corrupt .tres must return false")
+	assert_not_null(gs.get_device_profile(), "Active profile must remain valid after corrupt .tres")
+	assert_eq(gs.get_device_profile().get_logical_size_px(), Vector2i(2560, 1600), "Previous valid profile retained on corrupt reload")
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(valid_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_path))
+	ProjectSettings.set_setting("gaze/calibration/device_profile_path", orig_setting)
+	gs.set_device_profile(orig_profile)
+
+func test_device_profile_hfov_focal_length_plumbing():
+	var gs = Engine.get_singleton("GazeServer")
+	var vs = Engine.get_singleton("VisionServer")
+	var orig_profile = gs.get_device_profile()
+	var orig_cam_rid = gs.get_camera_vision_rid()
+
+	var img_path = "tests/resources/self_center.jpg"
+	if not FileAccess.file_exists(img_path):
+		img_path = "../tests/resources/self_center.jpg"
+	var img = Image.load_from_file(img_path)
+	assert_not_null(img, "self_center.jpg must load")
+	var tex = ImageTexture.create_from_image(img)
+
+	var cam_rid = vs.camera_create()
+	vs.camera_set_device_id(cam_rid, -1)
+	assert_true(gs.start_tracking(), "start_tracking must initialize pipeline for HFOV focal test")
+	vs.camera_set_resolution(cam_rid, img.get_width(), img.get_height())
+	vs.camera_set_focal_length(cam_rid, -1.0) # Unset so GazeServer falls back to GazeDeviceProfile
+	vs.camera_start(cam_rid)
+	gs.set_camera_vision_rid(cam_rid)
+	gs.start_processing()
+
+	var prof = GazeDeviceProfile.new()
+	prof.set_logical_size_px(Vector2i(1920, 1080))
+	prof.set_physical_size_mm(Vector2(384.0, 216.0))
+	prof.set_camera_hfov_deg(65.0)
+	gs.set_device_profile(prof)
+	gs.reset()
+	vs.inject_texture(cam_rid, tex)
+	gs.trigger_process()
+	await gs.gaze_frame_ready
+	assert_true(gs.is_face_detected(), "Face must be detected at 65 deg HFOV")
+	var z_65: float = abs(gs.get_head_position().z)
+
+	prof.set_camera_hfov_deg(40.0)
+	gs.reset()
+	vs.inject_texture(cam_rid, tex)
+	gs.trigger_process()
+	await gs.gaze_frame_ready
+	assert_true(gs.is_face_detected(), "Face must be detected at 40 deg HFOV")
+	var z_40: float = abs(gs.get_head_position().z)
+
+	var expected_ratio: float = tan(deg_to_rad(32.5)) / tan(deg_to_rad(20.0))
+	var actual_ratio: float = z_40 / z_65
+	assert_lt(abs(actual_ratio - expected_ratio) / expected_ratio, 0.05, "Solved depth z must scale with GazeDeviceProfile.camera_hfov_deg")
+
+	gs.stop_processing()
+	gs.stop_tracking(true)
+	vs.camera_stop(cam_rid)
+	vs.camera_free(cam_rid)
+	gs.set_camera_vision_rid(orig_cam_rid)
 	gs.set_device_profile(orig_profile)
 	gs.reset()
 

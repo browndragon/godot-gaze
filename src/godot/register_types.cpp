@@ -1,6 +1,5 @@
 #include "register_types.hpp"
 #include "input_event_gaze.hpp"
-#include "gaze_profile.hpp"
 #include "gaze_device_profile.hpp"
 #include "gaze_pipeline_config.hpp"
 #include "smoother.hpp"
@@ -252,23 +251,14 @@ static void register_gaze_project_settings() {
         reg_int("gaze/config/desired_camera_width", 640);
         reg_int("gaze/config/desired_camera_height", 480);
 
-        if (!ps->has_setting("gaze/config/force_cpu")) {
-            ps->set_setting("gaze/config/force_cpu", false);
-        }
-        Dictionary prop_force_cpu;
-        prop_force_cpu["name"] = "gaze/config/force_cpu";
-        prop_force_cpu["type"] = Variant::BOOL;
-        ps->add_property_info(prop_force_cpu);
-        ps->set_initial_value("gaze/config/force_cpu", false);
-
         if (!ps->has_setting("gaze/calibration/device_profile_path")) {
-            ps->set_setting("gaze/calibration/device_profile_path", "user://calibrations/device_profile.cfg");
+            ps->set_setting("gaze/calibration/device_profile_path", "user://calibrations/device_profile.tres");
         }
         Dictionary prop_device;
         prop_device["name"] = "gaze/calibration/device_profile_path";
         prop_device["type"] = Variant::STRING;
         ps->add_property_info(prop_device);
-        ps->set_initial_value("gaze/calibration/device_profile_path", "user://calibrations/device_profile.cfg");
+        ps->set_initial_value("gaze/calibration/device_profile_path", "user://calibrations/device_profile.tres");
 
         if (!ps->has_setting("gaze/debug/overlay_scene_path")) {
             ps->set_setting("gaze/debug/overlay_scene_path", "res://addons/godot-gaze/debug_cam_feed.tscn");
@@ -472,7 +462,6 @@ void initialize_gaze_module(ModuleInitializationLevel p_level) {
         ClassDB::register_class<OneEuroSmoother>();
         ClassDB::register_internal_class<OneEuroFilterState>();
 
-        ClassDB::register_class<GazeProfile>();
         ClassDB::register_class<GazeDeviceProfile>();
         ClassDB::register_class<GazePipelineConfig>();
 

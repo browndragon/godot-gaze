@@ -6,6 +6,7 @@
 
 #include "../core/camera_interface.hpp"
 #include "../core/pipeline_config.hpp"
+#include "../core/opencv_space_conversions.hpp"
 #include "../core/math_defs.hpp"
 #include <onnxruntime_cxx_api.h>
 #include <memory>
@@ -14,19 +15,6 @@
 
 namespace Gaze
 {
-    struct HeadPose
-    {
-        float pitch_rad = 0.0f;
-        float yaw_rad = 0.0f;
-        float roll_rad = 0.0f;
-        float trans_x_mm = 0.0f;
-        float trans_y_mm = 0.0f;
-        float trans_z_mm = 0.0f;
-
-        OpenCVCameraVector3 rotation_vector() const { return OpenCVCameraVector3(pitch_rad, yaw_rad, roll_rad); }
-        OpenCVCameraVector3 translation() const { return OpenCVCameraVector3(trans_x_mm, trans_y_mm, trans_z_mm); }
-    };
-
     struct YuNetResult
     {
         bool face_detected = false;
@@ -42,8 +30,6 @@ namespace Gaze
         GodotCameraImageVector2 nose_tip_px;
         GodotCameraImageVector2 mouth_right_px;
         GodotCameraImageVector2 mouth_left_px;
-
-        HeadPose head_pose;
     };
 
     class ORTYuNetDetector

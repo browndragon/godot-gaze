@@ -7,14 +7,12 @@ signal wizard_completed(profile: GazeDeviceProfile)
 signal wizard_canceled()
 
 @export var auto_save_to_user_dir: bool = true
-@export var target_profile_path: String = "user://gaze_device_profile.tres"
+@export var target_profile_path: String = ""
 
 @onready var step_container: Control = $StepContainer
 @onready var display_size_step: Control = $StepContainer/DisplaySizeStep
-@onready var sensor_orientation_step: Control = $StepContainer/SensorOrientationStep
-@onready var camera_placement_step: Control = $StepContainer/CameraPlacementStep
 @onready var screen_placement_step: Control = $StepContainer/ScreenPlacementStep
-@onready var corner_gaze_step: Control = $StepContainer/CornerGazeStep
+@onready var camera_placement_step: Control = $StepContainer/CameraPlacementStep
 
 var _steps: Array = []
 var _current_step_index: int = 0
@@ -23,10 +21,8 @@ var profile: GazeDeviceProfile
 func _ready() -> void:
 	_steps = [
 		display_size_step,
-		sensor_orientation_step,
-		camera_placement_step,
 		screen_placement_step,
-		corner_gaze_step
+		camera_placement_step
 	]
 	
 	for step in _steps:
@@ -71,12 +67,24 @@ func _on_step_canceled() -> void:
 			step.hide()
 	wizard_canceled.emit()
 
+func _resolve_save_path() -> String:
+	if not target_profile_path.is_empty():
+		return target_profile_path
+	var configured = ProjectSettings.get_setting("gaze/calibration/device_profile_path", "user://calibrations/device_profile.tres")
+	if typeof(configured) == TYPE_STRING and not configured.is_empty():
+		return configured
+	return "user://calibrations/device_profile.tres"
+
 func _finish_wizard() -> void:
 	var gs = Engine.get_singleton("GazeServer")
 	if gs and gs.has_method("set_device_profile"):
 		gs.set_device_profile(profile)
 	
 	if auto_save_to_user_dir and profile:
-		ResourceSaver.save(profile, target_profile_path)
+		var save_path = _resolve_save_path()
+		var parent_dir = ProjectSettings.globalize_path(save_path.get_base_dir())
+		if not parent_dir.is_empty():
+			DirAccess.make_dir_recursive_absolute(parent_dir)
+		ResourceSaver.save(profile, save_path)
 	
 	wizard_completed.emit(profile)

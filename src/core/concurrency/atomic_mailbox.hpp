@@ -10,6 +10,7 @@
 #pragma once
 
 #include <mutex>
+#include <optional>
 #include <utility>
 
 namespace Gaze {
@@ -35,10 +36,15 @@ public:
     /**
      * @brief Overwrite the slot with a new value and mark it as pending.
      */
-    void put(T value) {
+    std::optional<T> put(T value) {
         std::lock_guard<std::mutex> lock(mutex);
+        std::optional<T> evicted;
+        if (pending) {
+            evicted = std::move(slot);
+        }
         slot = std::move(value);
         pending = true;
+        return evicted;
     }
 
     /**

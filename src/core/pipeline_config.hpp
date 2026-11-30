@@ -7,16 +7,15 @@
  * and downscaled detection image dimensions.
  */
 #pragma once
-#include "face_model_geometry.hpp"
 
 namespace Gaze {
 
 struct PipelineConfig {
     double pitch_t_gain = 0.0;
     double yaw_t_gain = 0.0;
-    
-    double nose_y = FaceModelGeometry::DEFAULT_NOSE_Y;
-    double nose_z = FaceModelGeometry::DEFAULT_NOSE_Z; 
+
+    double nose_y = 0.0;
+    double nose_z = 0.0;
     
     // Default IPD in millimeters
     double ipd_mm = 63.0;

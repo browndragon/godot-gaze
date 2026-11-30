@@ -34,7 +34,6 @@ func run_tests():
 
 	# 1b. Test GazeDeviceProfile projection & unprojection
 	profile.set_camera_offset_mm(Vector3.ZERO)
-	profile.set_camera_tilt_deg(0.0)
 	profile.set_camera_roll_deg(0.0)
 	var screen_center_px = Vector2(960.0, 540.0)
 	var cam_pt_mm = profile.unproject_px_to_cam_mm(screen_center_px)
@@ -61,24 +60,31 @@ func run_tests():
 		return
 	print("PASS: GazeDeviceProfile project_gaze_screen_px / unproject_px_to_cam_mm verified.")
 
-	# 1c. Test GazeProfile .cfg file serialization (save_to_file / load_from_file)
-	var cfg_path = "user://calibrations/test_device_profile.cfg"
-	var err_save = profile.save_to_file(cfg_path)
+	# 1c. Test GazeDeviceProfile .tres file serialization & GazeServer.load_device_profile_from_settings()
+	var tres_path = "user://calibrations/test_device_profile.tres"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(tres_path.get_base_dir()))
+	var err_save = ResourceSaver.save(profile, tres_path)
 	if err_save != OK:
-		printerr("FAIL: profile.save_to_file failed with error: ", err_save)
+		printerr("FAIL: ResourceSaver.save failed with error: ", err_save)
 		quit(1)
 		return
-	var loaded_profile = GazeDeviceProfile.new()
-	var err_load = loaded_profile.load_from_file(cfg_path)
-	if err_load != OK:
-		printerr("FAIL: loaded_profile.load_from_file failed with error: ", err_load)
+	var orig_setting_path = ProjectSettings.get_setting("gaze/calibration/device_profile_path", "user://calibrations/device_profile.tres")
+	var gs_early = Engine.get_singleton("GazeServer")
+	var orig_srv_profile = gs_early.get_device_profile()
+	ProjectSettings.set_setting("gaze/calibration/device_profile_path", tres_path)
+	if not gs_early.load_device_profile_from_settings():
+		printerr("FAIL: GazeServer.load_device_profile_from_settings failed for valid .tres")
 		quit(1)
 		return
-	if loaded_profile.get_logical_size_px() != Vector2i(1920, 1080) or loaded_profile.get_physical_size_mm() != Vector2(345.0, 215.0):
-		printerr("FAIL: loaded_profile property mismatch after roundtrip")
+	var loaded_profile = gs_early.get_device_profile()
+	if loaded_profile == null or loaded_profile.get_logical_size_px() != Vector2i(1920, 1080) or loaded_profile.get_physical_size_mm().distance_to(Vector2(345.0, 215.0)) > 0.01:
+		printerr("FAIL: loaded_profile property mismatch after .tres roundtrip")
 		quit(1)
 		return
-	print("PASS: GazeDeviceProfile .cfg persistence verified.")
+	ProjectSettings.set_setting("gaze/calibration/device_profile_path", orig_setting_path)
+	gs_early.set_device_profile(orig_srv_profile)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tres_path))
+	print("PASS: GazeDeviceProfile .tres persistence verified.")
 
 	# 2. Test InputEventGazeBase, InputEventGaze, and InputEventGazeMissing ClassDB registration & polymorphism
 	if not ClassDB.class_exists("InputEventGazeBase"):
@@ -487,7 +493,12 @@ func run_tests():
 		printerr("FAIL: Could not load gaze_calibration_wizard.tscn")
 		quit(1)
 		return
+	var pre_wiz_trackers = gs.get_active_tracker_count()
 	var wizard = wizard_scene.instantiate()
+	var tmp_wiz_path = "user://calibrations/test_wizard_profile.tres"
+	var orig_wiz_setting = ProjectSettings.get_setting("gaze/calibration/device_profile_path", "user://calibrations/device_profile.tres")
+	var orig_wiz_gs_profile = gs.get_device_profile()
+	wizard.target_profile_path = tmp_wiz_path
 	root.add_child(wizard)
 	var test_profile = GazeDeviceProfile.new()
 	test_profile.set_logical_size_px(Vector2i(1920, 1080))
@@ -501,25 +512,93 @@ func run_tests():
 	)
 	
 	wizard.start_wizard(test_profile)
-	if wizard._steps.size() != 5:
-		printerr("FAIL: Wizard does not contain expected 5 steps, got: ", wizard._steps.size())
+	if wizard._steps.size() != 3:
+		printerr("FAIL: Wizard does not contain expected 3 steps, got: ", wizard._steps.size())
 		quit(1)
 		return
 	
-	# Simulate finishing each step
-	for i in range(wizard._steps.size()):
-		var step = wizard._steps[i]
-		if not step.is_visible_in_tree():
-			printerr("FAIL: Step ", i, " is not visible when active")
-			quit(1)
-			return
-		step.complete_step()
+	# Step 0: DisplaySizeStep
+	if not wizard._steps[0].is_visible_in_tree():
+		printerr("FAIL: DisplaySizeStep not visible when active")
+		quit(1)
+		return
+	wizard._steps[0]._on_confirm_pressed()
+
+	# Step 1: ScreenPlacementStep
+	if not wizard._steps[1].is_visible_in_tree():
+		printerr("FAIL: ScreenPlacementStep not visible when active")
+		quit(1)
+		return
+	wizard._steps[1].complete_step()
+
+	# Step 2: CameraPlacementStep — verify canonical bezel signs & roll cleanly on an isolated step first,
+	# then complete Step 2 on the wizard once.
+	var cam_step_scene = load("res://addons/godot-gaze/calibration/camera_placement_step.tscn")
+	var cam_step_solo = cam_step_scene.instantiate()
+	root.add_child(cam_step_solo)
+	var solo_profile = GazeDeviceProfile.new()
+	solo_profile.set_logical_size_px(Vector2i(1920, 1080))
+	solo_profile.set_physical_size_mm(Vector2(345.0, 215.0))
+	var phys_sz = solo_profile.get_physical_size_mm()
+	cam_step_solo.start_step(solo_profile)
+	cam_step_solo._select_edge(cam_step_solo.CameraMountEdge.RIGHT)
+	cam_step_solo._select_roll(90)
+	cam_step_solo._on_confirm_pressed()
+	if (solo_profile.get_camera_offset_mm() - Vector3(phys_sz.x * 0.5, 0.0, 0.0)).length() > 0.01 or abs(solo_profile.get_camera_roll_deg() - 90.0) > 0.01:
+		printerr("FAIL: CameraPlacementStep RIGHT/90 offset/roll mismatch: ", solo_profile.get_camera_offset_mm(), " / ", solo_profile.get_camera_roll_deg())
+		quit(1)
+		return
+	cam_step_solo._select_edge(cam_step_solo.CameraMountEdge.LEFT)
+	cam_step_solo._select_roll(180)
+	cam_step_solo._on_confirm_pressed()
+	if (solo_profile.get_camera_offset_mm() - Vector3(-phys_sz.x * 0.5, 0.0, 0.0)).length() > 0.01 or abs(solo_profile.get_camera_roll_deg() - 180.0) > 0.01:
+		printerr("FAIL: CameraPlacementStep LEFT/180 mismatch")
+		quit(1)
+		return
+	cam_step_solo._select_edge(cam_step_solo.CameraMountEdge.TOP)
+	cam_step_solo._select_roll(0)
+	cam_step_solo._on_confirm_pressed()
+	if solo_profile.get_camera_offset_mm().length() > 0.01 or abs(solo_profile.get_camera_roll_deg()) > 0.01:
+		printerr("FAIL: CameraPlacementStep TOP/0 mismatch")
+		quit(1)
+		return
+	cam_step_solo.queue_free()
+
+	var cam_step = wizard._steps[2]
+	if not cam_step.is_visible_in_tree():
+		printerr("FAIL: CameraPlacementStep not visible when active")
+		quit(1)
+		return
+	cam_step._select_edge(cam_step.CameraMountEdge.BOTTOM)
+	cam_step._select_roll(270)
+	cam_step._on_confirm_pressed()
+	var wiz_phys_sz = test_profile.get_physical_size_mm()
+	if (test_profile.get_camera_offset_mm() - Vector3(0.0, wiz_phys_sz.y * 0.5, 0.0)).length() > 0.01 or abs(test_profile.get_camera_roll_deg() - 270.0) > 0.01:
+		printerr("FAIL: CameraPlacementStep BOTTOM/270 mismatch")
+		quit(1)
+		return
 		
 	if not wizard_state["done"] or wizard_state["profile"] == null:
 		printerr("FAIL: Wizard failed to complete all steps and emit wizard_completed")
 		quit(1)
 		return
-	print("PASS: GazeCalibrationWizard sequential step execution verified.")
+	ProjectSettings.set_setting("gaze/calibration/device_profile_path", tmp_wiz_path)
+	if not gs.load_device_profile_from_settings():
+		printerr("FAIL: Saved wizard .tres could not be loaded by GazeServer")
+		quit(1)
+		return
+	if abs(gs.get_device_profile().get_camera_roll_deg() - 270.0) > 0.01:
+		printerr("FAIL: Reloaded wizard profile roll mismatch: ", gs.get_device_profile().get_camera_roll_deg())
+		quit(1)
+		return
+	if gs.get_active_tracker_count() != pre_wiz_trackers:
+		printerr("FAIL: Calibration wizard leaked active tracker refcount: ", gs.get_active_tracker_count(), " vs expected ", pre_wiz_trackers)
+		quit(1)
+		return
+	ProjectSettings.set_setting("gaze/calibration/device_profile_path", orig_wiz_setting)
+	gs.set_device_profile(orig_wiz_gs_profile)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_wiz_path))
+	print("PASS: GazeCalibrationWizard 3-step display calibration, roll/bezel signs, .tres save/load, and zero tracker leak verified.")
 	wizard.queue_free()
 
 	print("PASS: F3 CI/CD Release Validation E2E verification complete.")
@@ -678,8 +757,7 @@ func run_tests():
 	var orig_emul_e2e = gs.get_emulate_mouse_from_gaze()
 	var orig_gaze_from_mouse_e2e = gs.get_emulate_gaze_from_mouse()
 	var orig_smoother_e2e = gs.get_smoother()
-	var orig_cam_off_e2e = gs.get_camera_offset()
-	var orig_tilt_e2e = gs.get_camera_tilt()
+	var orig_profile_e2e = gs.get_device_profile()
 	var orig_gds_e2e = Engine.get_singleton("GazeDisplayServer")
 
 	var mock_gds_clamp = MockGazeDisplayServer.new()
@@ -689,12 +767,16 @@ func run_tests():
 	Engine.unregister_singleton("GazeDisplayServer")
 	Engine.register_singleton("GazeDisplayServer", mock_gds_clamp)
 
+	var shifted_profile_e2e = GazeDeviceProfile.new()
+	shifted_profile_e2e.set_logical_size_px(Vector2i(1920, 1080))
+	shifted_profile_e2e.set_physical_size_mm(Vector2(384.0, 216.0))
+	# Shift screen center well into -X/-Y in camera space so center gaze projects off-screen negative (< 0, < 0)
+	shifted_profile_e2e.set_camera_offset_mm(Vector3(-600.0, -400.0, 0.0))
+	gs.set_device_profile(shifted_profile_e2e)
 	gs.set_emulate_gaze_from_mouse(false)
 	gs.set_emulate_mouse_from_gaze(true)
 	gs.set_default_clamping(false)
 	gs.set_smoother(null) # Prove mouse emulation uses its own independent 1€ filter!
-	# Shift camera offset strongly so center gaze projects off-screen negative (< 0, < 0)
-	gs.set_camera_offsets(Vector3(600.0, 400.0, 0.0), 0.0)
 	gs.reset()
 
 	var center_path = "tests/resources/self_center.jpg"
@@ -742,7 +824,7 @@ func run_tests():
 	Engine.unregister_singleton("GazeDisplayServer")
 	Engine.register_singleton("GazeDisplayServer", orig_gds_e2e)
 	mock_gds_clamp.free()
-	gs.set_camera_offsets(orig_cam_off_e2e, orig_tilt_e2e)
+	gs.set_device_profile(orig_profile_e2e)
 	gs.set_smoother(orig_smoother_e2e)
 	gs.set_default_clamping(orig_clamp_e2e)
 	gs.set_emulate_mouse_from_gaze(orig_emul_e2e)

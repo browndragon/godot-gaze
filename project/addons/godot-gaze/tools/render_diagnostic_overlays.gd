@@ -156,7 +156,6 @@ func run_tool() -> void:
 	profile.set_camera_roll_deg(0.0)
 	gs.set_device_profile(profile)
 
-	gs.set_camera_offsets(Vector3(0.0, 0.0, 0.0), 0.0)
 	gs.set_camera_vision_rid(cam_rid)
 	gs.set_camera_preview_requested(true)
 	gs.set_crop_requested(true)

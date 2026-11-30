@@ -56,6 +56,7 @@ private:
     MouseGazeEmulation mouse_emulation;
     uint64_t current_frame_id = 0;
     uint64_t last_event_time_usec = 0;
+    uint64_t last_emulated_mouse_time_usec = 0;
     Vector2 last_gaze_pos = Vector2(0, 0);
     Vector2 last_emulated_mouse_pos = Vector2(0, 0);
     Vector2 last_screen_pos = Vector2(0, 0);
@@ -91,7 +92,7 @@ public:
 
     void ensure_process_connected();
     void trigger_process();
-    void start_processing();
+    bool start_processing();
     void stop_processing();
     void reset();
     int get_active_tracker_count() const;
@@ -99,10 +100,7 @@ public:
     // --- Hardware Profile Configuration ---
     void set_device_profile(const Ref<GazeDeviceProfile>& p_profile);
     Ref<GazeDeviceProfile> get_device_profile() const;
-
-    void set_camera_offsets(Vector3 p_offset, double p_tilt);
-    Vector3 get_camera_offset() const;
-    double get_camera_tilt() const;
+    bool load_device_profile_from_settings();
 
     void set_camera_vision_rid(RID p_vision_camera);
     RID get_camera_vision_rid() const;

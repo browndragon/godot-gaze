@@ -6,7 +6,8 @@
 
 #include "../core/camera_interface.hpp"
 #include "../core/math_defs.hpp"
-#include "ort_gaze_model.hpp"
+#include "../core/opencv_space_conversions.hpp"
+#include "platform_ort.hpp"
 #include <onnxruntime_cxx_api.h>
 #include <memory>
 #include <vector>

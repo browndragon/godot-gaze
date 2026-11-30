@@ -225,11 +225,9 @@ func run_benchmark():
 	var cam_rid = vs.camera_create()
 	vs.camera_set_device_id(cam_rid, -1)
 	vs.camera_set_resolution(cam_rid, 1440, 960)
-	var default_focal = 1440.0 / (2.0 * tan(deg_to_rad(65.0) * 0.5))
-	vs.camera_set_focal_length(cam_rid, default_focal)
+	vs.camera_set_focal_length(cam_rid, -1.0)
 	vs.camera_start(cam_rid)
 
-	gs.set_camera_offsets(Vector3(0.0, 0.0, 0.0), 0.0)
 	gs.set_camera_vision_rid(cam_rid)
 	gs.set_smoother(null)
 	gs.set_crop_requested(true)
@@ -319,19 +317,11 @@ func run_benchmark():
 		var cam_geom = meta.get("cam_geom", CAM_GEOM_1440)
 		var sensor_rot_deg = meta.get("sensor_orientation_deg", 0.0)
 
-		# Sensor orientation compensation: rotate sideways camera captures
-		if sensor_rot_deg == -90.0:
-			img.rotate_90(COUNTERCLOCKWISE)
-		elif sensor_rot_deg == 90.0:
-			img.rotate_90(CLOCKWISE)
-		elif sensor_rot_deg == 180.0:
-			img.rotate_180()
-
-		var cur_w = img.get_width()
-		var cur_h = img.get_height()
-		var frame_focal = float(cur_w) / (2.0 * tan(deg_to_rad(cam_geom.hfov_deg) * 0.5))
-		vs.camera_set_resolution(cam_rid, cur_w, cur_h)
-		vs.camera_set_focal_length(cam_rid, frame_focal)
+		var raw_w = img.get_width()
+		var raw_h = img.get_height()
+		vs.camera_set_resolution(cam_rid, raw_w, raw_h)
+		# Clear VisionServer focal override so GazeDeviceProfile computes focal length from native raw width
+		vs.camera_set_focal_length(cam_rid, -1.0)
 
 		var cur_screen_pt = meta.get("screen_pt", Vector2(SCREEN_WIDTH_PT, SCREEN_HEIGHT_PT))
 		var cur_screen_mm = meta.get("screen_mm", Vector2(SCREEN_WIDTH_MM, SCREEN_HEIGHT_MM))
@@ -340,8 +330,10 @@ func run_benchmark():
 		profile.set_logical_size_px(Vector2i(int(cur_screen_pt.x), int(cur_screen_pt.y)))
 		profile.set_physical_size_mm(cur_screen_mm)
 		profile.set_camera_offset_mm(cur_cam_offset_mm)
-		profile.set_camera_roll_deg(0.0)
+		profile.set_camera_hfov_deg(cam_geom.hfov_deg)
+		profile.set_camera_roll_deg(sensor_rot_deg)
 		gs.set_device_profile(profile)
+		var frame_focal = profile.get_focal_length_px(float(raw_w))
 
 		var gds = Engine.get_singleton("GazeDisplayServer")
 		if gds and gds.has_method("set_screen_size_pixels"):
@@ -620,11 +612,18 @@ func run_benchmark():
 		var prev_nose_screen_pt = (disp_center_pt + prev_nose_pt) if is_valid_pt(prev_nose_pt) else Vector2(-9999.0, -9999.0)
 		var prev_eye_screen_pt = (disp_center_pt + prev_eye_pt) if is_valid_pt(prev_eye_pt) else Vector2(-9999.0, -9999.0)
 
-		# Render Diagnostic Overlays
+		# Render Diagnostic Overlays (rotate display copy for visual alignment with Stage-0 oriented outputs)
+		var panel_img = img.duplicate()
+		if sensor_rot_deg == -90.0:
+			panel_img.rotate_90(COUNTERCLOCKWISE)
+		elif sensor_rot_deg == 90.0:
+			panel_img.rotate_90(CLOCKWISE)
+		elif sensor_rot_deg == 180.0:
+			panel_img.rotate_180()
 		var diag_overlay_rel_path = "benchmark_overlays/" + base_fn + "_diagnostic.png"
-		var left_panel = render_camera_panel(img, head_trans, head_xform, eye_orig, gaze_dir, lm_pts, face_detected, meta.get("roll_hint_deg", 0.0), frame_focal, left_crop, right_crop)
+		var left_panel = render_camera_panel(panel_img, head_trans, head_xform, eye_orig, gaze_dir, lm_pts, face_detected, meta.get("roll_hint_deg", 0.0), frame_focal, left_crop, right_crop)
 		var right_panel = render_display_panel(
-			img, img_file, cur_screen_pt, cur_screen_mm, cur_cam_offset_mm,
+			panel_img, img_file, cur_screen_pt, cur_screen_mm, cur_cam_offset_mm,
 			nose_target, gaze_target,
 			target_nose_screen_pt, target_eye_screen_pt,
 			nose_screen_pt, eye_screen_pt,

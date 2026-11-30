@@ -5,10 +5,8 @@
 #include "ort_yunet_detector.hpp"
 #include "platform_ort.hpp"
 #include "../core/cpu_image_warper.hpp"
-#include "../core/pnp_solver.hpp"
 #include "../core/log.hpp"
 #include "../core/face_model_geometry.hpp"
-#include "ort_gaze_model.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -424,30 +422,6 @@ namespace Gaze
             out_result.nose_tip_px = ldm[2];
             out_result.mouth_right_px = ldm[3];
             out_result.mouth_left_px = ldm[4];
-
-            std::vector<OpenCVFaceVector3> model_pts = FaceModelGeometry::get_5pt_model_points();
-            std::vector<SpacedVector2<Space::GodotCameraWorkingImagePixels>> img_pts = {
-                SpacedVector2<Space::GodotCameraWorkingImagePixels>(out_result.nose_tip_px.x, out_result.nose_tip_px.y),
-                SpacedVector2<Space::GodotCameraWorkingImagePixels>(out_result.right_eye_px.x, out_result.right_eye_px.y),
-                SpacedVector2<Space::GodotCameraWorkingImagePixels>(out_result.left_eye_px.x, out_result.left_eye_px.y),
-                SpacedVector2<Space::GodotCameraWorkingImagePixels>(out_result.mouth_right_px.x, out_result.mouth_right_px.y),
-                SpacedVector2<Space::GodotCameraWorkingImagePixels>(out_result.mouth_left_px.x, out_result.mouth_left_px.y)
-            };
-
-            double focal = std::max(width, height) * 1.5;
-            double cx = width / 2.0;
-            double cy = height / 2.0;
-
-            OpenCVCameraVector3 rvec(0, 0, 0);
-            OpenCVCameraVector3 tvec(0, 0, 600.0);
-            SQPnPSolver::solve_rvec(model_pts, img_pts, focal, focal, cx, cy, rvec, tvec);
-
-            out_result.head_pose.pitch_rad = static_cast<float>(rvec.x);
-            out_result.head_pose.yaw_rad = static_cast<float>(rvec.y);
-            out_result.head_pose.roll_rad = static_cast<float>(rvec.z);
-            out_result.head_pose.trans_x_mm = static_cast<float>(tvec.x);
-            out_result.head_pose.trans_y_mm = static_cast<float>(tvec.y);
-            out_result.head_pose.trans_z_mm = static_cast<float>(tvec.z);
 
             return true;
         }

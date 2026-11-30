@@ -30,12 +30,14 @@ struct StageTimings {
 
 struct GazeFrameData {
     std::vector<uint8_t> camera_raw_bgr;
+    std::vector<uint8_t> internal_sensor_oriented_bgr; // Pre-allocated scratch space for Stage 0 orthogonal sensor orientation
     std::vector<uint8_t> internal_rotated_frame_bgr; // Pre-allocated scratch space for working hint-rolled buffer
     int camera_width = 0;
     int camera_height = 0;
     double timestamp = 0.0;
     double camera_focal_length_px = -1.0;
     double camera_fov_degrees = DEFAULT_CAMERA_FOV_DEGREES;
+    double camera_roll_deg = 0.0; // Fixed orthogonal sensor mount roll (0/90/180/270) applied before live roll_hint_rad
 
     float roll_hint_rad = 0.0f;
     bool auto_roll_enabled = true;

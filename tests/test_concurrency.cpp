@@ -197,3 +197,51 @@ TEST_CASE("Pool multi-threaded checkout and release stress") {
 
     CHECK(successful_passes.load() > 50);
 }
+
+TEST_CASE("AtomicMailbox put returns evicted slot on overwrite") {
+    AtomicMailbox<int*> mailbox;
+    int a = 1, b = 2, c = 3;
+
+    CHECK_FALSE(mailbox.put(&a).has_value());
+
+    auto evicted_b = mailbox.put(&b);
+    REQUIRE(evicted_b.has_value());
+    CHECK(*evicted_b == &a);
+
+    auto evicted_c = mailbox.put(&c);
+    REQUIRE(evicted_c.has_value());
+    CHECK(*evicted_c == &b);
+
+    int* latest = nullptr;
+    REQUIRE(mailbox.take(latest));
+    CHECK(latest == &c);
+    CHECK_FALSE(mailbox.put(&a).has_value());
+}
+
+TEST_CASE("Pool release validates ownership and double-release") {
+    struct Slot {
+        int value = 0;
+    };
+
+    Pool<Slot, 2> pool;
+    Slot* s1 = pool.take();
+    Slot* s2 = pool.take();
+    REQUIRE(s1 != nullptr);
+    REQUIRE(s2 != nullptr);
+
+    Slot foreign;
+    CHECK_FALSE(pool.release(nullptr));
+    CHECK_FALSE(pool.release(&foreign));
+
+    // Busy slots must remain unavailable after invalid release attempts
+    CHECK(pool.take() == nullptr);
+
+    CHECK(pool.release(s1));
+    // Double release must return false cleanly
+    CHECK_FALSE(pool.release(s1));
+
+    Slot* s3 = pool.take();
+    CHECK(s3 == s1);
+    CHECK(pool.release(s3));
+    CHECK(pool.release(s2));
+}

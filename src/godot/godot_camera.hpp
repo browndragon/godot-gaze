@@ -27,6 +27,10 @@ private:
     int target_width = 640;
     int target_height = 480;
     double latest_readback_ms = 0.0;
+    bool enabled_monitoring_feeds = false;
+    int null_image_count = 0;
+    int empty_image_count = 0;
+    bool logged_first_frame = false;
 
 public:
     GodotCamera(int device = 0);

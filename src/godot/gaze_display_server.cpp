@@ -204,20 +204,16 @@ Vector2 GazeDisplayServer::mouse_get_position() const {
         }
     }
     Gaze::GazeMousePoint pt = NATIVE_GET_MOUSE_POSITION();
-    if (pt.x != 0.0 || pt.y != 0.0) {
+    if (pt.valid) {
         return Vector2(pt.x, pt.y);
     }
-    // Fallback if native returns (0,0) (e.g. headless or before cursor moves)
+    // Fallback if native backend has no valid cursor query (e.g. unsupported/headless)
     DisplayServer *ds = nullptr;
     if (Engine::get_singleton()->has_singleton("DisplayServer")) {
         ds = DisplayServer::get_singleton();
     }
     if (ds && ds->get_name() != "headless") {
         Vector2i p = ds->mouse_get_position();
-        double scale = get_screen_scale();
-        if (scale > 0.0 && ds->get_name() == "macOS") {
-            return Vector2(p.x / scale, p.y / scale);
-        }
         return Vector2(p.x, p.y);
     }
     return Vector2(pt.x, pt.y);

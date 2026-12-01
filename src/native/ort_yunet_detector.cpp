@@ -14,48 +14,6 @@
 
 namespace Gaze
 {
-    static void bilinear_resize_direct(
-        const unsigned char *src, int src_w, int src_h,
-        unsigned char *dst, int dst_w, int dst_h)
-    {
-        if (dst_w <= 0 || dst_h <= 0 || src_w <= 0 || src_h <= 0) return;
-
-        float scale_x = static_cast<float>(src_w) / dst_w;
-        float scale_y = static_cast<float>(src_h) / dst_h;
-
-        for (int y = 0; y < dst_h; ++y)
-        {
-            float src_y = (y + 0.5f) * scale_y - 0.5f;
-            src_y = std::max(0.0f, std::min(src_y, static_cast<float>(src_h - 1)));
-            int y0 = static_cast<int>(std::floor(src_y));
-            int y1 = std::min(y0 + 1, src_h - 1);
-            float dy = src_y - y0;
-            for (int x = 0; x < dst_w; ++x)
-            {
-                float src_x = (x + 0.5f) * scale_x - 0.5f;
-                src_x = std::max(0.0f, std::min(src_x, static_cast<float>(src_w - 1)));
-                int x0 = static_cast<int>(std::floor(src_x));
-                int x1 = std::min(x0 + 1, src_w - 1);
-                float dx = src_x - x0;
-                for (int c = 0; c < 3; ++c)
-                {
-                    float corners[4] = {
-                        static_cast<float>(src[(y0 * src_w + x0) * 3 + c]),
-                        static_cast<float>(src[(y0 * src_w + x1) * 3 + c]),
-                        static_cast<float>(src[(y1 * src_w + x0) * 3 + c]),
-                        static_cast<float>(src[(y1 * src_w + x1) * 3 + c])
-                    };
-                    float val = (1.0f - dx) * (1.0f - dy) * corners[0] +
-                                dx * (1.0f - dy) * corners[1] +
-                                (1.0f - dx) * dy * corners[2] +
-                                dx * dy * corners[3];
-                    dst[(y * dst_w + x) * 3 + c] =
-                        static_cast<unsigned char>(std::max(0.0f, std::min(255.0f, val)));
-                }
-            }
-        }
-    }
-
     static std::vector<int> nms(const std::vector<GazeRect> &bboxes, const std::vector<float> &scores, float nms_thresh)
     {
         std::vector<int> indices(scores.size());

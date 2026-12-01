@@ -430,7 +430,6 @@ func run_tests():
 	# =================== E2E TEST: FEATURE F3 (CI/CD Release Validation) ===================
 	print("=================== E2E TEST: FEATURE F3 (CI/CD Release Validation) ===================")
 	var expected_settings = [
-		"gaze/general/autostart",
 		"gaze/pointing/emulate_gaze_from_mouse",
 		"gaze/pointing/emulate_mouse_from_gaze",
 		"gaze/pointing/default_clamping",
@@ -440,11 +439,9 @@ func run_tests():
 		"gaze/pointing/mouse_stillness_duration_sec",
 		"gaze/pointing/mouse_stillness_threshold_px",
 		"gaze/models/search_paths",
-		"gaze/models/yunet_prefix",
+		"gaze/models/face_detector_prefix",
 		"gaze/models/gaze_prefix",
-		"gaze/calibration/device_profile_path",
-
-		"gaze/debug/overlay_scene_path"
+		"gaze/calibration/device_profile_path"
 	]
 	
 	for setting in expected_settings:

@@ -15,6 +15,7 @@ run/main_scene="uid://xb3475hljvun"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 run/main_scene.android_test="res://addons/godot-gaze/tests/headless_test.tscn"
+run/main_scene.web_test="res://addons/godot-gaze/tests/headless_test.tscn"
 
 [display]
 

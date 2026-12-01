@@ -55,7 +55,13 @@ Real-time, on-device eye-gaze and 6-DoF head-pose tracking GDExtension for **God
 
 ### 1. Lifecycle Management with `GazeTracker`
 
-By default, `gaze/general/autostart` is `true`, so tracking starts automatically on startup. For explicit scene-scoped tracking (or if you disable `autostart`), attach a `GazeTracker` node or call `GazeTracker.track_node(self)`. When all active `GazeTracker` nodes have `enabled = false` or exit the tree, `GazeServer` releases the camera automatically.
+Gaze tracking does **not** autostart on boot (allowing your application to run OS camera permission prompts or opt-in flows before opening the camera). To activate the camera and receive `InputEventGaze` / `InputEventGazeMissing` events, do one of the following:
+
+- Attach a `GazeTracker` node to your scene (with `enabled = true`),
+- Call `GazeTracker.track_node(self)` from a node's `_ready()`, or
+- Call `GazeServer.start_tracking()` directly (paired with `GazeServer.stop_tracking()`).
+
+`GazeServer` reference-counts active trackers: when the first tracker activates (`0 -> 1`), the camera and inference pipeline start; when all active `GazeTracker` nodes have `enabled = false` or exit the tree, `GazeServer` releases the camera automatically.
 
 ```gdscript
 extends Control
@@ -93,7 +99,7 @@ func _input(event: InputEvent) -> void:
 
         # 3D transforms in camera-space millimeters
         var _head_xform: Transform3D = event.head_transform
-        var _gaze_xform: Transform3D = event.gaze_transform
+        var _eye_xform: Transform3D = event.eye_transform
 
     elif event is InputEventGazeMissing:
         reticle.visible = false
@@ -159,7 +165,7 @@ You can also step manually with `dwell.process_callback = FillAccumulator.PROCES
 
 ## Mouse & Gaze Coexistence
 
-- **Gaze -> Mouse (`gaze/pointing/emulate_mouse_from_gaze`, default `true`)**: Drives Godot's pointer position from gaze when the physical mouse is idle, with optional dwell clicks (`gaze/pointing/mouse_emulation_dwell_sec`, default `1.5`s). Moving the physical mouse outside the anchor bubble (`gaze/pointing/mouse_stillness_threshold_px`, default `3.0` px) immediately returns pointer authority to the mouse; remaining still for `gaze/pointing/mouse_stillness_duration_sec` (`1.5`s) blends control back to gaze over `gaze/pointing/mouse_emulation_transition_sec` (`0.3`s).
+- **Gaze -> Mouse (`gaze/pointing/emulate_mouse_from_gaze`, default `true`)**: Drives Godot's pointer position and blink clicks from gaze when the physical mouse is idle. Moving the physical mouse outside the anchor bubble (`gaze/pointing/mouse_stillness_threshold_px`, default `3.0` px) immediately returns pointer authority to the mouse; remaining still for `gaze/pointing/mouse_stillness_duration_sec` (`1.5`s) blends control back to gaze over `gaze/pointing/mouse_emulation_transition_sec` (`0.3`s).
 - **Mouse -> Gaze (`gaze/pointing/emulate_gaze_from_mouse`, default `true`)**: When no face/webcam feed is tracking, mouse movement synthesizes `InputEventGaze` events so you can develop and test gaze interactions with a regular mouse. Inspect runtime authority with `GazeServer.is_physical_mouse_still()`, `GazeServer.is_physical_mouse_active()`, and `GazeServer.is_mouse_emulated()`.
 
 ---
@@ -193,31 +199,31 @@ Register your factory resource via **Project Settings -> `gaze/events/event_fact
 
 ### Device Profiles & Interactive Calibration Wizard
 
-Accurate projection relies on physical display pitch, resolution, and camera offset/tilt represented by `GazeDeviceProfile` (default storage path: `user://calibrations/device_profile.cfg` via `gaze/calibration/device_profile_path`).
+Accurate projection relies on physical display pitch, resolution, camera offset, and camera mounting roll represented by `GazeDeviceProfile` (default storage path: `user://calibrations/device_profile.tres` via `gaze/calibration/device_profile_path`).
 
 - **Built-in Wizard Scene**: Instantiate `res://addons/godot-gaze/calibration/gaze_calibration_wizard.tscn` (`GazeCalibrationWizard`), connect `wizard_completed(profile)` / `wizard_canceled()`, and call `start_wizard()`.
 - **Programmatic Configuration**:
   ```gdscript
   var profile := GazeDeviceProfile.create_system_guess()
   profile.camera_offset_mm = Vector3(0.0, 12.0, 0.0)
-  profile.camera_tilt_deg = -4.0
+  profile.camera_roll_deg = 0.0
   GazeServer.set_device_profile(profile)
-  profile.save_to_file("user://calibrations/device_profile.cfg")
+  ResourceSaver.save(profile, "user://calibrations/device_profile.tres")
   ```
+  On startup, `GazeServer.load_device_profile_from_settings()` reloads the saved `.tres` profile if present.
 
 ### Camera & Landmark Overlay (`debug_cam_feed.tscn`)
 
-Instance `res://addons/godot-gaze/debug_cam_feed.tscn` (`DebugCamFeed`, configured by `gaze/debug/overlay_scene_path`) in your scene to visualize the live BGR camera preview, face bounding box, 35 facial landmarks, eye crops, and stage timings (`GazeServer.get_pipeline_stage_timings()`).
+Instance `res://addons/godot-gaze/debug_cam_feed.tscn` (`DebugCamFeed`) in your scene to visualize the live BGR camera preview, face bounding box, 35 facial landmarks, eye crops, and stage timings (`GazeServer.get_pipeline_stage_timings()`).
 
 ---
 
 ## Headless Testing & CI (`MockVisionServer`)
 
-The vision driver automatically switches to `MockVisionServer` when any of the following is true:
-- Godot is running headless (`DisplayServer` name is `"headless"`), e.g., `--headless` unit tests.
-- `--mock-camera` or `--mock-vision` is passed on the command line.
-- Environment variable `GAZE_VISION_DRIVER=mock` is set.
-- Project setting `gaze/vision/driver` is set to `"mock"`.
+Vision driver selection follows strict precedence:
+1. Command-line flags: `--mock-camera` or `--native-camera`
+2. Environment variable: `GAZE_VISION_DRIVER` (`"mock"` or `"native"`)
+3. Automatic headless default: `MockVisionServer` when `DisplayServer` is `"headless"` (e.g., `--headless` unit tests); native `VisionServer` otherwise.
 
 In tests, you can inject synthetic tracking state directly into `GazeServer`:
 
@@ -236,38 +242,27 @@ All settings are registered under the `gaze/` namespace in **Project -> Project 
 
 | Setting Key | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `gaze/general/autostart` | `bool` | `true` | Automatically start gaze tracking when the engine boots. |
 | `gaze/pointing/emulate_gaze_from_mouse` | `bool` | `true` | Synthesize `InputEventGaze` from mouse events when tracking is inactive/missing. |
 | `gaze/pointing/emulate_mouse_from_gaze` | `bool` | `true` | Drive Godot's mouse pointer from gaze when the physical mouse is still. |
 | `gaze/pointing/default_clamping` | `bool` | `true` | Default behavior for `InputEventGaze.CLAMPING_DEFAULT`. |
+| `gaze/pointing/smoother_min_cutoff` | `float` | `0.1` | 1-Euro filter minimum cutoff frequency (Hz) for gaze smoothing. |
+| `gaze/pointing/smoother_beta` | `float` | `0.005` | 1-Euro filter speed coefficient (`beta`) for gaze smoothing. |
+| `gaze/pointing/smoother_d_cutoff` | `float` | `1.0` | 1-Euro filter derivative cutoff frequency (Hz). |
 | `gaze/pointing/mouse_stillness_duration_sec` | `float` | `1.5` | Seconds the physical mouse must stay still before gaze regains pointer control. |
 | `gaze/pointing/mouse_stillness_threshold_px` | `float` | `3.0` | Anchor bubble radius (px) above which physical mouse motion claims control. |
-| `gaze/pointing/mouse_emulation_dwell_sec` | `float` | `1.5` | Dwell duration (s) for synthesized gaze-to-mouse clicks. |
 | `gaze/pointing/mouse_emulation_transition_sec` | `float` | `0.3` | Blend duration (s) when returning pointer authority to gaze. |
 | `gaze/models/search_paths` | `String` | `"res://models,res://addons/godot-gaze/models"` | Comma-separated model search directories. |
 | `gaze/models/face_detector_prefix` | `String` | `"face_detection_yunet_2023mar"` | Filename prefix for face detector model. |
-| `gaze/models/yunet_prefix` | `String` | `"face_detection_yunet_2023mar"` | Legacy YuNet prefix key (mirrors `face_detector_prefix`). |
-| `gaze/models/landmarks_prefix` | `String` | `"facial-landmarks-35-adas-0002"` | Filename prefix for 35-point facial landmarker model. |
-| `gaze/models/gaze_prefix` | `String` | `"gaze-estimation-adas-0002"` | Filename prefix for gaze estimation model. |
 | `gaze/models/eye_openness_prefix` | `String` | `"open_closed_eye"` | Filename prefix for eye openness classifier model. |
-| `gaze/models/acceptable_suffixes` | `PackedStringArray` | `[".ort", ".xml"]` | Allowed model file extensions during resolution. |
-| `gaze/config/pitch_t_gain` | `float` | `0.0` | Head-pitch compensation gain for gaze estimation. |
-| `gaze/config/yaw_t_gain` | `float` | `0.0` | Head-yaw compensation gain for gaze estimation. |
-| `gaze/config/nose_y` | `float` | `-0.5` | Nose anchor Y ratio for head-pose estimation. |
-| `gaze/config/nose_z` | `float` | `-52.0` | Nose anchor Z offset (mm). |
-| `gaze/config/ipd_mm` | `float` | `63.0` | Default interpupillary distance (mm). |
+| `gaze/models/gaze_prefix` | `String` | `"gaze-estimation-adas-0002"` | Filename prefix for gaze estimation model. |
+| `gaze/models/landmarks_prefix` | `String` | `"facial-landmarks-35-adas-0002"` | Filename prefix for 35-point facial landmarker model. |
+| `gaze/models/acceptable_suffixes` | `PackedStringArray` | `[".ort"]` | Allowed model file extensions during resolution. |
 | `gaze/config/debug_image_throttle_interval` | `int` | `1` | Frame throttle interval for debug preview texture updates. |
 | `gaze/config/desired_camera_width` | `int` | `640` | Requested hardware capture width (px). |
 | `gaze/config/desired_camera_height` | `int` | `480` | Requested hardware capture height (px). |
-| `gaze/config/force_cpu` | `bool` | `false` | Force CPU ONNX Runtime execution provider instead of CoreML/NNAPI/DirectML. |
-| `gaze/calibration/device_profile_path` | `String` | `"user://calibrations/device_profile.cfg"` | Default file path for saved `GazeDeviceProfile` resources. |
-| `gaze/debug/overlay_scene_path` | `String` | `"res://addons/godot-gaze/debug_cam_feed.tscn"` | Scene path used by the debug camera overlay. |
-| `gaze/blink/openness_threshold` | `float` | `0.50` | Openness probability threshold (`[0.0, 1.0]`). |
-| `gaze/blink/allow_single_eye` | `bool` | `true` | Allow single-eye winks when classifying blink state. |
-| `gaze/blink/min_duration` | `float` | `0.05` | Minimum blink duration (seconds). |
+| `gaze/calibration/device_profile_path` | `String` | `"user://calibrations/device_profile.tres"` | Default file path for saved `GazeDeviceProfile` resources. |
 | `gaze/debug/verbosity` | `int` | `1` | Logging verbosity level. |
 | `gaze/events/event_factory_path` | `String` | `""` | Optional path to a custom `GazeEventFactory` `.tres`/`.gd` resource. |
-| `gaze/vision/driver` | `String` | `"native"` | Vision backend (`"native"` or `"mock"`). |
 
 ---
 

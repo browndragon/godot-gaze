@@ -27,7 +27,6 @@
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #ifdef WEB_ENABLED
-#include <emscripten.h>
 #include "../web/web_binding_state.hpp"
 #endif
 #include <godot_cpp/classes/input.hpp>
@@ -49,15 +48,6 @@ static GazeDisplayServer* gaze_display_server_singleton = nullptr;
 static void register_gaze_project_settings() {
     ProjectSettings *ps = ProjectSettings::get_singleton();
     if (ps) {
-        if (!ps->has_setting("gaze/general/autostart")) {
-            ps->set_setting("gaze/general/autostart", true);
-        }
-        Dictionary prop_autostart;
-        prop_autostart["name"] = "gaze/general/autostart";
-        prop_autostart["type"] = Variant::BOOL;
-        ps->add_property_info(prop_autostart);
-        ps->set_initial_value("gaze/general/autostart", true);
-
         if (!ps->has_setting("gaze/pointing/emulate_gaze_from_mouse")) {
             ps->set_setting("gaze/pointing/emulate_gaze_from_mouse", true);
         }
@@ -86,31 +76,31 @@ static void register_gaze_project_settings() {
         ps->set_initial_value("gaze/pointing/default_clamping", true);
 
         if (!ps->has_setting("gaze/pointing/smoother_min_cutoff")) {
-            ps->set_setting("gaze/pointing/smoother_min_cutoff", 0.1);
+            ps->set_setting("gaze/pointing/smoother_min_cutoff", OneEuroSmoother::DEFAULT_MIN_CUTOFF);
         }
         Dictionary prop_sm_min_cutoff;
         prop_sm_min_cutoff["name"] = "gaze/pointing/smoother_min_cutoff";
         prop_sm_min_cutoff["type"] = Variant::FLOAT;
         ps->add_property_info(prop_sm_min_cutoff);
-        ps->set_initial_value("gaze/pointing/smoother_min_cutoff", 0.1);
+        ps->set_initial_value("gaze/pointing/smoother_min_cutoff", OneEuroSmoother::DEFAULT_MIN_CUTOFF);
 
         if (!ps->has_setting("gaze/pointing/smoother_beta")) {
-            ps->set_setting("gaze/pointing/smoother_beta", 0.005);
+            ps->set_setting("gaze/pointing/smoother_beta", OneEuroSmoother::DEFAULT_BETA);
         }
         Dictionary prop_sm_beta;
         prop_sm_beta["name"] = "gaze/pointing/smoother_beta";
         prop_sm_beta["type"] = Variant::FLOAT;
         ps->add_property_info(prop_sm_beta);
-        ps->set_initial_value("gaze/pointing/smoother_beta", 0.005);
+        ps->set_initial_value("gaze/pointing/smoother_beta", OneEuroSmoother::DEFAULT_BETA);
 
         if (!ps->has_setting("gaze/pointing/smoother_d_cutoff")) {
-            ps->set_setting("gaze/pointing/smoother_d_cutoff", 1.0);
+            ps->set_setting("gaze/pointing/smoother_d_cutoff", OneEuroSmoother::DEFAULT_D_CUTOFF);
         }
         Dictionary prop_sm_d_cutoff;
         prop_sm_d_cutoff["name"] = "gaze/pointing/smoother_d_cutoff";
         prop_sm_d_cutoff["type"] = Variant::FLOAT;
         ps->add_property_info(prop_sm_d_cutoff);
-        ps->set_initial_value("gaze/pointing/smoother_d_cutoff", 1.0);
+        ps->set_initial_value("gaze/pointing/smoother_d_cutoff", OneEuroSmoother::DEFAULT_D_CUTOFF);
 
         if (!ps->has_setting("gaze/pointing/mouse_stillness_duration_sec")) {
             ps->set_setting("gaze/pointing/mouse_stillness_duration_sec", 1.5);
@@ -130,16 +120,6 @@ static void register_gaze_project_settings() {
         ps->add_property_info(prop_still_thresh);
         ps->set_initial_value("gaze/pointing/mouse_stillness_threshold_px", 3.0);
 
-        if (!ps->has_setting("gaze/pointing/mouse_emulation_dwell_sec")) {
-            ps->set_setting("gaze/pointing/mouse_emulation_dwell_sec", 1.5);
-        }
-        Dictionary prop_dwell;
-        prop_dwell["name"] = "gaze/pointing/mouse_emulation_dwell_sec";
-        prop_dwell["type"] = Variant::FLOAT;
-        ps->add_property_info(prop_dwell);
-        ps->set_initial_value("gaze/pointing/mouse_emulation_dwell_sec", 1.5);
-
-
         if (!ps->has_setting("gaze/pointing/mouse_emulation_transition_sec")) {
             ps->set_setting("gaze/pointing/mouse_emulation_transition_sec", 0.3);
         }
@@ -157,15 +137,6 @@ static void register_gaze_project_settings() {
         prop_search_paths["type"] = Variant::STRING;
         ps->add_property_info(prop_search_paths);
         ps->set_initial_value("gaze/models/search_paths", "res://models,res://addons/godot-gaze/models");
-
-        if (!ps->has_setting("gaze/models/yunet_prefix")) {
-            ps->set_setting("gaze/models/yunet_prefix", "face_detection_yunet_2023mar");
-        }
-        Dictionary prop_yunet;
-        prop_yunet["name"] = "gaze/models/yunet_prefix";
-        prop_yunet["type"] = Variant::STRING;
-        ps->add_property_info(prop_yunet);
-        ps->set_initial_value("gaze/models/yunet_prefix", "face_detection_yunet_2023mar");
 
         if (!ps->has_setting("gaze/models/face_detector_prefix")) {
             ps->set_setting("gaze/models/face_detector_prefix", "face_detection_yunet_2023mar");
@@ -206,7 +177,6 @@ static void register_gaze_project_settings() {
         if (!ps->has_setting("gaze/models/acceptable_suffixes")) {
             PackedStringArray suffixes;
             suffixes.push_back(".ort");
-            suffixes.push_back(".xml");
             ps->set_setting("gaze/models/acceptable_suffixes", suffixes);
         }
         Dictionary prop_suffixes;
@@ -215,20 +185,9 @@ static void register_gaze_project_settings() {
         ps->add_property_info(prop_suffixes);
         PackedStringArray suffixes_init;
         suffixes_init.push_back(".ort");
-        suffixes_init.push_back(".xml");
         ps->set_initial_value("gaze/models/acceptable_suffixes", suffixes_init);
 
         // Gaze Pipeline configurations
-        auto reg_double = [ps](const String& name, double val) {
-            if (!ps->has_setting(name)) {
-                ps->set_setting(name, val);
-            }
-            Dictionary prop;
-            prop["name"] = name;
-            prop["type"] = Variant::FLOAT;
-            ps->add_property_info(prop);
-            ps->set_initial_value(name, val);
-        };
         auto reg_int = [ps](const String& name, int val) {
             if (!ps->has_setting(name)) {
                 ps->set_setting(name, val);
@@ -240,14 +199,7 @@ static void register_gaze_project_settings() {
             ps->set_initial_value(name, val);
         };
 
-        reg_double("gaze/config/pitch_t_gain", 0.0);
-        reg_double("gaze/config/yaw_t_gain", 0.0);
-        reg_double("gaze/config/nose_y", -0.5);
-        reg_double("gaze/config/nose_z", -52.0);
-        reg_double("gaze/config/ipd_mm", 63.0);
- 
         reg_int("gaze/config/debug_image_throttle_interval", 1);
- 
         reg_int("gaze/config/desired_camera_width", 640);
         reg_int("gaze/config/desired_camera_height", 480);
 
@@ -259,27 +211,6 @@ static void register_gaze_project_settings() {
         prop_device["type"] = Variant::STRING;
         ps->add_property_info(prop_device);
         ps->set_initial_value("gaze/calibration/device_profile_path", "user://calibrations/device_profile.tres");
-
-        if (!ps->has_setting("gaze/debug/overlay_scene_path")) {
-            ps->set_setting("gaze/debug/overlay_scene_path", "res://addons/godot-gaze/debug_cam_feed.tscn");
-        }
-        Dictionary prop_overlay;
-        prop_overlay["name"] = "gaze/debug/overlay_scene_path";
-        prop_overlay["type"] = Variant::STRING;
-        ps->add_property_info(prop_overlay);
-        ps->set_initial_value("gaze/debug/overlay_scene_path", "res://addons/godot-gaze/debug_cam_feed.tscn");
-
-        reg_double("gaze/blink/openness_threshold", 0.50);
-        if (!ps->has_setting("gaze/blink/allow_single_eye")) {
-            ps->set_setting("gaze/blink/allow_single_eye", true);
-        }
-        Dictionary prop_allow_single;
-        prop_allow_single["name"] = "gaze/blink/allow_single_eye";
-        prop_allow_single["type"] = Variant::BOOL;
-        ps->add_property_info(prop_allow_single);
-        ps->set_initial_value("gaze/blink/allow_single_eye", true);
-
-        reg_double("gaze/blink/min_duration", 0.05);
 
         if (!ps->has_setting("gaze/debug/verbosity")) {
             ps->set_setting("gaze/debug/verbosity", 1);
@@ -298,15 +229,6 @@ static void register_gaze_project_settings() {
         prop_factory_path["type"] = Variant::STRING;
         ps->add_property_info(prop_factory_path);
         ps->set_initial_value("gaze/events/event_factory_path", "");
-
-        if (!ps->has_setting("gaze/vision/driver")) {
-            ps->set_setting("gaze/vision/driver", "native");
-        }
-        Dictionary prop_driver;
-        prop_driver["name"] = "gaze/vision/driver";
-        prop_driver["type"] = Variant::STRING;
-        ps->add_property_info(prop_driver);
-        ps->set_initial_value("gaze/vision/driver", "native");
 
         int verbosity = ps->get_setting("gaze/debug/verbosity");
         Gaze::set_log_verbosity(verbosity);
@@ -329,54 +251,46 @@ void setup_gaze_singletons() {
 
     bool use_mock_display = false;
     bool use_mock_vision = is_headless;
-    bool explicit_native = false;
-    bool explicit_mock = false;
+    bool explicit_cli_native = false;
+    bool explicit_cli_mock = false;
+    bool explicit_env_native = false;
+    bool explicit_env_mock = false;
 
-    // Parse custom command line flags and environment variables
+    // Canonical vision driver precedence: CLI (--mock-camera / --native-camera) > GAZE_VISION_DRIVER > headless auto-default
     OS *os = OS::get_singleton();
     if (os) {
         PackedStringArray args = os->get_cmdline_args();
         for (int i = 0; i < args.size(); ++i) {
             if (args[i] == "--mock-gaze-display") {
                 use_mock_display = true;
-            } else if (args[i] == "--mock-camera" || args[i] == "--mock-vision" || args[i] == "--mock-vision-server") {
-                explicit_mock = true;
-            } else if (args[i] == "--native-camera" || args[i] == "--real-camera") {
-                explicit_native = true;
+            } else if (args[i] == "--mock-camera") {
+                explicit_cli_mock = true;
+            } else if (args[i] == "--native-camera") {
+                explicit_cli_native = true;
             }
         }
 
         if (os->has_environment("GAZE_VISION_DRIVER")) {
             String env_driver = os->get_environment("GAZE_VISION_DRIVER");
             if (env_driver == "mock") {
-                explicit_mock = true;
+                explicit_env_mock = true;
             } else if (env_driver == "native") {
-                explicit_native = true;
-            }
-        } else if (os->has_environment("GODOT_GAZE_VISION_DRIVER")) {
-            String env_driver = os->get_environment("GODOT_GAZE_VISION_DRIVER");
-            if (env_driver == "mock") {
-                explicit_mock = true;
-            } else if (env_driver == "native") {
-                explicit_native = true;
+                explicit_env_native = true;
+            } else if (!env_driver.is_empty()) {
+                ERR_PRINT("Invalid GAZE_VISION_DRIVER='" + env_driver + "'; expected 'mock' or 'native'.");
             }
         }
     }
 
-    ProjectSettings *ps = ProjectSettings::get_singleton();
-    if (ps && ps->has_setting("gaze/vision/driver")) {
-        String driver = ps->get_setting("gaze/vision/driver");
-        if (driver == "mock") {
-            use_mock_vision = true;
-        } else if (driver == "native" && !is_headless) {
-            use_mock_vision = false;
-        }
-    }
-
-    if (explicit_mock) {
+    if (explicit_env_mock) {
         use_mock_vision = true;
+    } else if (explicit_env_native) {
+        use_mock_vision = false;
     }
-    if (explicit_native) {
+
+    if (explicit_cli_mock) {
+        use_mock_vision = true;
+    } else if (explicit_cli_native) {
         use_mock_vision = false;
     }
 
@@ -395,47 +309,9 @@ void setup_gaze_singletons() {
         Gaze::log_info("VisionServer_Init_Strategy", "type", "VisionServer");
     }
     Engine::get_singleton()->register_singleton("VisionServer", vision_server_singleton);
-    Engine::get_singleton()->register_singleton("GazeVisionServer", vision_server_singleton);
 
     gaze_server_singleton = memnew(GazeServer);
     Engine::get_singleton()->register_singleton("GazeServer", gaze_server_singleton);
-}
-
-static void on_startup_callback() {
-    if (!singletons_initialized) {
-        setup_gaze_singletons();
-        return;
-    }
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        DisplayServer *ds = DisplayServer::get_singleton();
-        if (ds && ds->get_name() == "headless") {
-            if (vision_server_singleton && vision_server_singleton->get_class() != "MockVisionServer") {
-                bool explicit_native = false;
-                OS *os = OS::get_singleton();
-                if (os) {
-                    PackedStringArray args = os->get_cmdline_args();
-                    for (int i = 0; i < args.size(); ++i) {
-                        if (args[i] == "--native-camera" || args[i] == "--real-camera") {
-                            explicit_native = true;
-                            break;
-                        }
-                    }
-                    if (os->has_environment("GAZE_VISION_DRIVER") && os->get_environment("GAZE_VISION_DRIVER") == "native") {
-                        explicit_native = true;
-                    }
-                }
-                if (!explicit_native) {
-                    Gaze::log_info("VisionServer_Init_Strategy", "type", "MockVisionServer (dynamic headless fallback)");
-                    Engine::get_singleton()->unregister_singleton("VisionServer");
-                    Engine::get_singleton()->unregister_singleton("GazeVisionServer");
-                    memdelete(vision_server_singleton);
-                    vision_server_singleton = memnew(MockVisionServer);
-                    Engine::get_singleton()->register_singleton("VisionServer", vision_server_singleton);
-                    Engine::get_singleton()->register_singleton("GazeVisionServer", vision_server_singleton);
-                }
-            }
-        }
-    }
 }
 
 void initialize_gaze_module(ModuleInitializationLevel p_level) {
@@ -504,19 +380,6 @@ void initialize_gaze_module(ModuleInitializationLevel p_level) {
 #endif
 
     setup_gaze_singletons();
-
-    ProjectSettings *ps = ProjectSettings::get_singleton();
-    // On Web, if run-tests=true is passed via URL search parameters, override the boot scene dynamically
-    if (ps) {
-        bool should_run_tests = false;
-#ifdef WEB_ENABLED
-        should_run_tests = emscripten_run_script_int("window.location.search.includes('run-tests=true') ? 1 : 0") != 0;
-#endif
-        if (should_run_tests) {
-            Gaze::log_info("GodotGaze_E2ETestOverride", "msg", "E2E test run requested in URL, dynamically overriding main scene to headless_test.tscn...");
-            ps->set_setting("application/run/main_scene", "res://addons/godot-gaze/tests/headless_test.tscn");
-        }
-    }
 }
 
 void uninitialize_gaze_module(ModuleInitializationLevel p_level) {
@@ -537,7 +400,6 @@ void uninitialize_gaze_module(ModuleInitializationLevel p_level) {
 
         if (VisionServer::get_singleton()) {
             Engine::get_singleton()->unregister_singleton("VisionServer");
-            Engine::get_singleton()->unregister_singleton("GazeVisionServer");
             memdelete(VisionServer::get_singleton());
             vision_server_singleton = nullptr;
         }
@@ -573,9 +435,6 @@ GDExtensionBool GDE_EXPORT gaze_library_init(
     init_obj.register_initializer(initialize_gaze_module);
     init_obj.register_terminator(uninitialize_gaze_module);
     init_obj.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SERVERS);
-#if GODOT_VERSION_MINOR >= 5
-    init_obj.register_startup_callback(on_startup_callback);
-#endif
 
     return init_obj.init();
 }

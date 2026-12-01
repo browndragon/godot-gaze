@@ -1252,7 +1252,8 @@ TEST_CASE("Testing GazeTrackingPipeline Concurrency and Multi-Frame Queue Stress
 
     // 3. Set a sample config and start the worker thread
     PipelineConfig config;
-    config.ipd_mm = 63.0;
+    config.desired_camera_width = 640;
+    config.desired_camera_height = 480;
     pipeline.set_config(config);
 
     pipeline.start();
@@ -1355,10 +1356,12 @@ TEST_CASE("Testing GazeTrackingPipeline Thread-Safety and Race Conditions")
     std::thread config_thread([&]()
                               {
         PipelineConfig c;
-        c.ipd_mm = 63.0;
+        c.desired_camera_width = 640;
         int count = 0;
         while (run_test) {
-            c.ipd_mm = 60.0 + (count++ % 10);
+            c.desired_camera_width = 640 + (count % 10);
+            c.debug_image_throttle_interval = 1 + (count % 4);
+            count++;
             pipeline.set_config(c);
             std::this_thread::sleep_for(std::chrono::microseconds(5));
         } });

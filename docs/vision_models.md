@@ -134,4 +134,4 @@ In planar NCHW layout, all Blue pixel floats are contiguous in memory, followed 
   4. Packs into planar NCHW float tensor $[1, 3, 32, 32]$ in BGR order.
 * **Output**:
   - Extracts index `1` (`out_data[1]`, clamped to $[0.0, 1.0]$) as scalar openness probability $P(\text{open}) \in [0.0, 1.0]$.
-  - Default blink threshold is configured via `gaze/blink/openness_threshold` (`0.50`), with calibration/validation tests enforcing clear signal separation ($\ge 0.70$ open, $\le 0.20$ closed).
+  - `BlinkStateMachine` applies hysteresis (`open_threshold = 0.35`, `close_threshold = 0.25`) to track open/closed eye transitions, with calibration/validation tests enforcing clear signal separation ($\ge 0.70$ open, $\le 0.20$ closed).

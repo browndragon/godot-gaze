@@ -1,8 +1,4 @@
 #include "mouse_gaze_emulation.hpp"
-#include <godot_cpp/classes/engine.hpp>
-#include <godot_cpp/classes/input.hpp>
-#include <godot_cpp/classes/scene_tree.hpp>
-#include <godot_cpp/classes/window.hpp>
 #include <godot_cpp/core/math.hpp>
 #include <algorithm>
 
@@ -14,7 +10,6 @@ MouseGazeEmulation::MouseGazeEmulation() {
 }
 
 void MouseGazeEmulation::reset() {
-    dwell_timer = 0.0f;
     blend_progress = 0.0f;
     has_last_mouse_pos = false;
     has_last_window_state = false;
@@ -51,7 +46,6 @@ void MouseGazeEmulation::update(
     GazeDisplayServer* p_gds
 ) {
     if (!p_emulate_gaze_from_mouse && !p_emulate_mouse_from_gaze) {
-        dwell_timer = 0.0f;
         blend_progress = 0.0f;
         arbitrator.reset();
         return;
@@ -63,7 +57,7 @@ void MouseGazeEmulation::update(
 
     bool mouse_clicked = p_gds ? (p_gds->mouse_get_button_state() != 0) : false;
 
-    uint64_t now_usec = Time::get_singleton()->get_ticks_usec();
+    uint64_t now_usec = Time::get_singleton() ? Time::get_singleton()->get_ticks_usec() : 0;
 
     arbitrator.update(
         p_delta_sec,
@@ -77,9 +71,6 @@ void MouseGazeEmulation::update(
     last_window_pos = window_pos;
     has_last_mouse_pos = true;
     has_last_window_state = true;
-
-    // Maintain backwards-compatible dwell_timer
-    dwell_timer = (arbitrator.is_mouse_active()) ? (arbitrator.get_stillness_duration() - arbitrator.get_stillness_timer()) : 0.0f;
 
     // G <- M blend progress update:
     if (!p_emulate_gaze_from_mouse) {
@@ -99,16 +90,11 @@ void MouseGazeEmulation::update(
     }
 }
 
-
-Ref<InputEventGazeBase> MouseGazeEmulation::synthesize_event(
+MouseGazeEmulation::EmulatedEventPayload MouseGazeEmulation::compute_emulated_payload(
     GazeDisplayServer* p_gds,
-    const Ref<GazeDeviceProfile>& p_profile,
-    const Ref<GazeEventFactory>& p_event_factory,
-    uint64_t &r_frame_id,
-    uint64_t &r_last_event_time_usec,
-    Vector2 &r_last_gaze_pos,
-    Vector2 &r_last_screen_pos
-) {
+    const Ref<GazeDeviceProfile>& p_profile
+) const {
+    EmulatedEventPayload out;
     Vector2 screen_mouse_pos = p_gds ? p_gds->mouse_get_position() : Vector2(0, 0);
     Vector2 window_pos = p_gds ? Vector2(p_gds->get_window_rect_pixels().position) : Vector2(0, 0);
     Vector2 mouse_pos = screen_mouse_pos - window_pos;
@@ -127,66 +113,32 @@ Ref<InputEventGazeBase> MouseGazeEmulation::synthesize_event(
     Transform3D mouse_gaze_xform(Basis::looking_at(gaze_dir_cam, Vector3(0, 1, 0)), eye_origin_cam);
 
     float ease_factor = get_eased_blend_factor();
-
     Vector2 mouse_canvas = p_gds ? p_gds->window_px_to_canvas(mouse_pos) : mouse_pos;
 
-    Vector2 blended_canvas_pos = mouse_canvas;
-    Transform3D blended_head = mouse_head_xform;
-    Transform3D blended_gaze = mouse_gaze_xform;
-    float blended_left_open = 1.0f;
-    float blended_right_open = 1.0f;
+    out.canvas_pos = mouse_canvas;
+    out.screen_pos = screen_mouse_pos;
+    out.head_transform = mouse_head_xform;
+    out.eye_transform = mouse_gaze_xform;
+    out.left_openness = 1.0f;
+    out.right_openness = 1.0f;
 
     if (has_camera_data) {
         if (last_cam_gaze_pos.is_finite()) {
-            blended_canvas_pos = last_cam_gaze_pos.lerp(mouse_canvas, ease_factor);
+            out.canvas_pos = last_cam_gaze_pos.lerp(mouse_canvas, ease_factor);
         }
-        // Preserve user's real 3D head position and rotation from camera
-        blended_head = last_cam_head_xform;
-        // Preserve user's real eye openness (blinks and winks)
-        blended_left_open = last_cam_left_open;
-        blended_right_open = last_cam_right_open;
+        out.head_transform = last_cam_head_xform;
+        out.left_openness = last_cam_left_open;
+        out.right_openness = last_cam_right_open;
 
-        // Compute gaze ray directed from user's real camera eye origin towards screen target
-        Vector3 eye_origin_cam = last_cam_head_xform.origin;
-        Vector3 gaze_dir_cam = (target_cam - eye_origin_cam).normalized();
-        Transform3D target_mouse_gaze(Basis::looking_at(gaze_dir_cam, Vector3(0, 1, 0)), eye_origin_cam);
-        blended_gaze = last_cam_gaze_xform.interpolate_with(target_mouse_gaze, ease_factor);
+        Vector3 cam_eye_origin = last_cam_head_xform.origin;
+        Vector3 cam_gaze_dir = (target_cam - cam_eye_origin).normalized();
+        Transform3D target_mouse_gaze(Basis::looking_at(cam_gaze_dir, Vector3(0, 1, 0)), cam_eye_origin);
+        out.eye_transform = last_cam_gaze_xform.interpolate_with(target_mouse_gaze, ease_factor);
     }
 
-    Ref<InputEventGaze> event;
-    if (p_event_factory.is_valid()) {
-        Ref<InputEventGazeBase> created;
-        if (p_event_factory->get_script().get_type() != Variant::NIL) {
-            created = p_event_factory->call("create_gaze_event");
-        } else {
-            created = p_event_factory->create_gaze_event();
-        }
-        if (created.is_valid()) {
-            event = Object::cast_to<InputEventGaze>(created.ptr());
-        }
-    }
-    if (event.is_null()) {
-        event.instantiate();
-    }
-
-    uint64_t now_usec = Time::get_singleton()->get_ticks_usec();
-    r_last_event_time_usec = now_usec;
-
-    Vector2 screen_pos = screen_mouse_pos;
-
-    r_last_gaze_pos = blended_canvas_pos;
-    r_last_screen_pos = screen_pos;
-
-    event->set_frame_id(++r_frame_id);
-    event->set_timestamp_usec(now_usec);
-    event->set_eye_gaze(blended_canvas_pos);
-    event->set_nose_gaze(blended_canvas_pos);
-    event->set_left_eye_openness(blended_left_open);
-    event->set_right_eye_openness(blended_right_open);
-    event->set_head_transform(blended_head);
-    event->set_eye_transform(blended_gaze);
-
-    return event;
+    out.now_usec = Time::get_singleton() ? Time::get_singleton()->get_ticks_usec() : 0;
+    out.valid = true;
+    return out;
 }
 
 } // namespace godot

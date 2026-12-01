@@ -19,7 +19,7 @@ flowchart TD
     end
 
     subgraph L3["Layer 3: Godot GDExtension Servers & Platform Backends"]
-        GS["GazeServer Singleton<br/>(RID State Ownership & Concurrency)"]
+        GS["GazeServer Singleton<br/>(Coordinates GazeTrackingState, GazePipelineRunner, GazePointerController)"]
         VS["VisionServer Singleton<br/>(Frame Ingestion & Textures)"]
         GDS["GazeDisplayServer<br/>(Logical Pixel Platform Abstraction)"]
         MGE["MouseGazeEmulation<br/>(Pointer Stillness Arbitration)"]
@@ -68,10 +68,9 @@ flowchart TD
    - For detailed neural model specifications, tensor formats, and provenances, see [Vision Models & Camera Ingestion Specification](vision_models.md).
 
 3. **Layer 3 (Platforms & Servers - `src/godot/`, `src/windows/`, `src/web/`):**
-   - Implements Godot's RID (Resource Identifier) server architecture (`GazeServer`, `VisionServer`).
+   - Implements Godot's server architecture (`GazeServer`, `VisionServer`) with `GazeServer` decomposed into focused collaborators (`GazeTrackingState`, `GazePipelineRunner`, `GazePointerController`) using non-recursive `std::mutex` guards and unlocked callbacks.
    - Manages platform camera feeds (Windows Media Foundation, Godot CameraFeed, Web `getUserMedia`).
    - Normalizes hardware capture frames to packed BGR8 working buffers (see [Vision Models & Camera Ingestion Specification](vision_models.md#1-camera-ingestion-architecture--color-formats)).
-   - Enforces Pimpl (`GazeServerImpl`) encapsulation to insulate Godot bindings from native allocations.
 
 4. **Layer 4 (High-Level Nodes & Events - `src/godot/` & downstream scenes):**
    - `GazeTracker` declarative node and `GazeTracker.track_node()` lifecycle manager.
@@ -99,8 +98,8 @@ sequenceDiagram
     MainThread->>MainThread: Update Spatial RIDs & Screen Projections
 ```
 
-- **Lock-Free Pipeline Execution:** The background inference worker thread communicates with Godot exclusively via `AtomicMailbox<GazeFrameData*>`. The worker loop never locks `GazeServer::state_mutex`.
-- **Main Thread Mutex Safety:** `GazeServer::state_mutex` exists solely to synchronize concurrent or recursive GDScript/C++ calls against internal RID registry dictionaries.
+- **Lock-Free Pipeline Execution:** The background inference worker thread communicates with Godot exclusively via `AtomicMailbox<GazeFrameData*>`. The worker loop never acquires any `GazeServer` component mutex.
+- **Component Mutex Safety:** `GazeTrackingState`, `GazePipelineRunner`, and `GazePointerController` each guard their internal state with a non-recursive `std::mutex`, never nest locks, and release all locks before dispatching Godot signals, `GazeEventFactory` calls, `Input::parse_input_event()`, `GazeDisplayServer::parse_mouse_*()`, or `ResourceLoader::load()`.
 
 ---
 
@@ -179,8 +178,7 @@ flowchart TD
     - Property `eye_gaze: Vector2`: Reads/writes raw canvas eye-gaze position using default clamping.
   - **3D Spatial Transforms**:
     - `head_transform: Transform3D`: 3D head pose origin and orientation in camera millimeters.
-    - `eye_transform: Transform3D`: 3D inter-eye midpoint transform in camera millimeters.
-    - `gaze_transform: Transform3D`: 3D gaze ray origin and orientation in camera millimeters.
+    - `eye_transform: Transform3D`: 3D gaze ray origin and orientation in camera millimeters.
   - **Clamping (`ClampingMode`)**:
     - `CLAMPING_FREE` (`0`), `CLAMPING_CLAMPED` (`1`), `CLAMPING_DEFAULT` (`2`, inherits `gaze/pointing/default_clamping`). Non-finite (`NAN`) coordinates remain non-finite regardless of clamping mode.
 - **`InputEventGazeMissing`**:

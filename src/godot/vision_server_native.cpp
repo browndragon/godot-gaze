@@ -22,10 +22,9 @@ bool VisionServer::camera_start(RID p_camera) {
 
     if (data->is_active) return true;
 
-    // Device ID -1 represents virtual/fake camera (managed by MockVisionServer)
-    if (data->device_id == -1) {
-        data->is_active = true;
-        return true;
+    if (data->device_id < 0) {
+        Gaze::log_error("VisionServer_InvalidDeviceId", "device_id", data->device_id);
+        return false;
     }
 
     if (!data->camera) {

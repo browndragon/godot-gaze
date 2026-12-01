@@ -4,15 +4,6 @@
 	<description></description>
 	<tutorials></tutorials>
 	<methods>
-		<method name="set_dwell_time">
-			<return type="void"></return>
-			<param index="0" name="p_sec" type="float"></param>
-			<description></description>
-		</method>
-		<method name="get_dwell_time">
-			<return type="float"></return>
-			<description></description>
-		</method>
 		<method name="set_stillness_duration">
 			<return type="void"></return>
 			<param index="0" name="p_sec" type="float"></param>
@@ -37,15 +28,6 @@
 			<description></description>
 		</method>
 		<method name="get_transition_duration">
-			<return type="float"></return>
-			<description></description>
-		</method>
-		<method name="set_motion_threshold">
-			<return type="void"></return>
-			<param index="0" name="p_px" type="float"></param>
-			<description></description>
-		</method>
-		<method name="get_motion_threshold">
 			<return type="float"></return>
 			<description></description>
 		</method>
@@ -88,10 +70,6 @@
 			<return type="bool"></return>
 			<description></description>
 		</method>
-		<method name="get_dwell_timer">
-			<return type="float"></return>
-			<description></description>
-		</method>
 		<method name="get_blend_progress">
 			<return type="float"></return>
 			<description></description>
@@ -100,15 +78,10 @@
 			<return type="float"></return>
 			<description></description>
 		</method>
-		<method name="synthesize_event">
-			<return type="Ref&lt; InputEventGazeBase &gt;"></return>
+		<method name="compute_emulated_payload">
+			<return type="MouseGazeEmulation::EmulatedEventPayload"></return>
 			<param index="0" name="p_gds" type="GazeDisplayServer *"></param>
 			<param index="1" name="p_profile" type="const Ref&lt; GazeDeviceProfile &gt; &amp;"></param>
-			<param index="2" name="p_event_factory" type="const Ref&lt; GazeEventFactory &gt; &amp;"></param>
-			<param index="3" name="r_frame_id" type="uint64_t &amp;"></param>
-			<param index="4" name="r_last_event_time_usec" type="uint64_t &amp;"></param>
-			<param index="5" name="r_last_gaze_pos" type="Vector2 &amp;"></param>
-			<param index="6" name="r_last_screen_pos" type="Vector2 &amp;"></param>
 			<description></description>
 		</method>
 		<method name="reset">

@@ -139,7 +139,7 @@ FINAL_ARGS+=("--path" "$PROJECT_PATH")
 # 2. Headless mode
 if [[ "$HEADLESS" == "true" ]]; then
     FINAL_ARGS+=("--headless")
-    if [[ ! " ${GODOT_ARGS[*]:-} " =~ " --native-camera " && ! " ${GODOT_ARGS[*]:-} " =~ " --real-camera " ]]; then
+    if [[ ! " ${GODOT_ARGS[*]:-} " =~ " --native-camera " ]]; then
         export GAZE_VISION_DRIVER=mock
     fi
 fi

@@ -37,7 +37,6 @@ namespace Gaze
 
         ORTGazeModel(const std::string &gaze_ort_path);
         ORTGazeModel(const std::vector<uint8_t> &ort_buffer);
-        ORTGazeModel(const std::vector<uint8_t> &xml_buffer, const std::vector<uint8_t> &bin_buffer); // Compatibility fallback
         virtual ~ORTGazeModel() = default;
 
         virtual bool initialize() override;

@@ -28,7 +28,6 @@ inline String resolve_model_path(const String &p_path) {
         suffixes = ps->get_setting("gaze/models/acceptable_suffixes");
     } else {
         suffixes.push_back(".ort");
-        suffixes.push_back(".xml");
     }
 
     // Get the base prefix by stripping any trailing extension if present.

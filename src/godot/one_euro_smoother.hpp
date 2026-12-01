@@ -24,10 +24,15 @@ namespace godot
     {
         GDCLASS(OneEuroSmoother, Smoother);
 
+    public:
+        static constexpr double DEFAULT_MIN_CUTOFF = 0.1;
+        static constexpr double DEFAULT_BETA = 0.005;
+        static constexpr double DEFAULT_D_CUTOFF = 1.0;
+
     private:
-        double min_cutoff = 0.25;
-        double beta = 0.05;
-        double d_cutoff = 1.0;
+        double min_cutoff = DEFAULT_MIN_CUTOFF;
+        double beta = DEFAULT_BETA;
+        double d_cutoff = DEFAULT_D_CUTOFF;
 
     protected:
         static void _bind_methods();

@@ -139,7 +139,7 @@ func _init():
 
 	# 4a. Centered Window Test
 	var center_pos = Vector2i((int(screen_size.x) - window_size.x) / 2, (int(screen_size.y) - window_size.y) / 2)
-	DisplayServer.window_set_position(center_pos * test_scale)
+	DisplayServer.window_set_position(center_pos)
 	await create_timer(0.3).timeout
 
 	# 1. Camera optical axis ray (parallel to camera Z axis, hits screen center with virtual center projection anchor)
@@ -201,7 +201,7 @@ func _init():
 
 	for corner_name in test_positions:
 		var target_pos = test_positions[corner_name]
-		DisplayServer.window_set_position(target_pos * test_scale)
+		DisplayServer.window_set_position(target_pos)
 		await create_timer(0.3).timeout
 		var actual_pos = gds.get_window_rect_pixels().position if gds else DisplayServer.window_get_position()
 		var proj_corner = gs.project_ray_to_viewport(Vector3(0, 0, -500.0), Vector3(0, 0, 1.0))
@@ -350,7 +350,7 @@ func _init():
 			for f in feeds:
 				if f:
 					print(" -> Feed ID: ", f.get_id(), " Name: ", f.get_name(), " Active: ", f.is_active(), " Datatype: ", f.get_datatype(), " Position: ", f.get_position())
-		gs.camera_set_preview_requested(true)
+		gs.set_camera_preview_requested(true)
 		
 		# Poll frames for 1 second
 		for i in range(20):

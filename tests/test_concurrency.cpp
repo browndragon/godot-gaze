@@ -244,4 +244,9 @@ TEST_CASE("Pool release validates ownership and double-release") {
     CHECK(s3 == s1);
     CHECK(pool.release(s3));
     CHECK(pool.release(s2));
+
+    // Direct slot index lookup via canonical get()
+    CHECK(pool.get(0) == s1);
+    CHECK(pool.get(1) == s2);
+    CHECK(pool.get(2) == nullptr);
 }

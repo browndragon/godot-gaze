@@ -12,10 +12,9 @@ bool VisionServer::camera_start(RID p_camera) {
 
     if (data->is_active) return true;
 
-    // Handle mock camera
-    if (data->device_id == -1) {
-        data->is_active = true;
-        return true;
+    if (data->device_id < 0) {
+        Gaze::log_error("VisionServer_InvalidDeviceId", "device_id", data->device_id);
+        return false;
     }
 
     JavaScriptBridge *js = JavaScriptBridge::get_singleton();
@@ -56,11 +55,9 @@ void VisionServer::camera_stop(RID p_camera) {
 
     if (!data->is_active) return;
 
-    if (data->device_id != -1) {
-        JavaScriptBridge *js = JavaScriptBridge::get_singleton();
-        if (js) {
-            js->eval("if (window.gazeTracker) { window.gazeTracker.stopTracking(); }");
-        }
+    JavaScriptBridge *js = JavaScriptBridge::get_singleton();
+    if (js) {
+        js->eval("if (window.gazeTracker) { window.gazeTracker.stopTracking(); }");
     }
 
     data->is_active = false;

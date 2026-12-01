@@ -109,10 +109,6 @@
 			<return type="Vector3"></return>
 			<description></description>
 		</method>
-		<method name="get_head_pose_origin_mm">
-			<return type="Vector3"></return>
-			<description></description>
-		</method>
 		<method name="get_head_pose_euler_deg">
 			<return type="Vector3"></return>
 			<description></description>
@@ -132,14 +128,6 @@
 			<description></description>
 		</method>
 		<method name="get_face_landmarks_2d">
-			<return type="PackedVector2Array"></return>
-			<description></description>
-		</method>
-		<method name="get_face_landmarks">
-			<return type="PackedVector2Array"></return>
-			<description></description>
-		</method>
-		<method name="get_debug_landmarks">
 			<return type="PackedVector2Array"></return>
 			<description></description>
 		</method>
@@ -221,21 +209,6 @@
 			<description></description>
 		</method>
 		<method name="get_gaze_screen_mm">
-			<return type="Vector2"></return>
-			<param index="0" name="p_smoothed" type="bool"></param>
-			<description></description>
-		</method>
-		<method name="get_gaze_screen">
-			<return type="Vector2"></return>
-			<param index="0" name="p_smoothed" type="bool"></param>
-			<description></description>
-		</method>
-		<method name="get_projected_gaze">
-			<return type="Vector2"></return>
-			<param index="0" name="p_smoothed" type="bool"></param>
-			<description></description>
-		</method>
-		<method name="get_projected_gaze_mm">
 			<return type="Vector2"></return>
 			<param index="0" name="p_smoothed" type="bool"></param>
 			<description></description>
@@ -533,24 +506,6 @@ float Threshold radius in pixels.</description>
 Vector2 Viewport size in pixels.
 
 Vector2 Viewport size in pixels.</description>
-		</method>
-		<method name="set_mouse_emulation_dwell_sec">
-			<return type="void"></return>
-			<param index="0" name="p_sec" type="float"></param>
-			<description>Sets the dwell time in seconds for mouse interaction override before smoothly returning to camera gaze.
-
-p_sec
-Dwell time in seconds.
-
-Dwell time in seconds.</description>
-		</method>
-		<method name="get_mouse_emulation_dwell_sec">
-			<return type="float"></return>
-			<description>Retrieves the mouse emulation dwell time in seconds.
-
-float Dwell time in seconds.
-
-float Dwell time in seconds.</description>
 		</method>
 		<method name="set_mouse_emulation_transition_sec">
 			<return type="void"></return>

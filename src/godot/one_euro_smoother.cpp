@@ -12,7 +12,12 @@ void OneEuroFilterState::_bind_methods() {
 }
 
 OneEuroFilterState::OneEuroFilterState() {
-    impl = new OneEuroFilter(60.0, 1.0, 0.01, 1.0);
+    impl = new OneEuroFilter(
+        60.0,
+        OneEuroSmoother::DEFAULT_MIN_CUTOFF,
+        OneEuroSmoother::DEFAULT_BETA,
+        OneEuroSmoother::DEFAULT_D_CUTOFF
+    );
 }
 
 OneEuroFilterState::~OneEuroFilterState() {

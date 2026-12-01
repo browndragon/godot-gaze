@@ -18,11 +18,6 @@ ORTGazeModel::ORTGazeModel(const std::vector<uint8_t>& ort_buffer)
       memory_info(Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU)) {
 }
 
-ORTGazeModel::ORTGazeModel(const std::vector<uint8_t>& xml_buffer, const std::vector<uint8_t>& bin_buffer)
-    : ORTGazeModel(xml_buffer) {
-    // OpenVINO fallback to ONNX conversion, we just use the first buffer (which should be .ort or .onnx)
-}
-
 bool ORTGazeModel::initialize() {
     try {
         get_ort_env();

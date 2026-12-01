@@ -30,19 +30,19 @@ func test_gaze_server_camera_preview_refcounting():
 	assert_false(gs.is_camera_preview_requested(), "Preview should be inactive initially")
 
 	# First consumer requests preview
-	gs.camera_set_preview_requested(true)
+	gs.set_camera_preview_requested(true)
 	assert_true(gs.is_camera_preview_requested(), "Preview should be active after 1st request")
 
 	# Second consumer requests preview
-	gs.camera_set_preview_requested(true)
+	gs.set_camera_preview_requested(true)
 	assert_true(gs.is_camera_preview_requested(), "Preview should stay active after 2nd request")
 
 	# First consumer releases preview -> still active because 1 consumer remains
-	gs.camera_set_preview_requested(false)
+	gs.set_camera_preview_requested(false)
 	assert_true(gs.is_camera_preview_requested(), "Preview should stay active after 1 release")
 
 	# Second consumer releases preview -> inactive
-	gs.camera_set_preview_requested(false)
+	gs.set_camera_preview_requested(false)
 	assert_false(gs.is_camera_preview_requested(), "Preview should be inactive after all consumers release")
 
 func test_gaze_server_device_profile_injection():
@@ -93,8 +93,8 @@ func test_gaze_server_domain_telemetry_apis():
 	assert_not_null(gs, "GazeServer singleton must exist")
 
 	# Landmarks should return a valid PackedVector2Array
-	var landmarks = gs.get_face_landmarks()
-	assert_not_null(landmarks, "get_face_landmarks should return a PackedVector2Array")
+	var landmarks = gs.get_face_landmarks_2d()
+	assert_not_null(landmarks, "get_face_landmarks_2d should return a PackedVector2Array")
 
 	# Eye crops should return an Array
 	var crops = gs.get_eye_crops()
@@ -109,28 +109,28 @@ func test_mouse_emulation_settings_and_api():
 	assert_not_null(gs, "GazeServer singleton must exist")
 	
 	# ProjectSetting checks
-	assert_true(ProjectSettings.has_setting("gaze/pointing/mouse_emulation_dwell_sec"), "gaze/pointing/mouse_emulation_dwell_sec must be registered")
+	assert_true(ProjectSettings.has_setting("gaze/pointing/mouse_stillness_duration_sec"), "gaze/pointing/mouse_stillness_duration_sec must be registered")
 	assert_true(ProjectSettings.has_setting("gaze/pointing/mouse_emulation_transition_sec"), "gaze/pointing/mouse_emulation_transition_sec must be registered")
 	
-	var default_dwell = ProjectSettings.get_setting("gaze/pointing/mouse_emulation_dwell_sec")
-	assert_almost_eq(default_dwell, 1.5, 0.01, "Default dwell setting should be 1.5 seconds")
+	var default_stillness = ProjectSettings.get_setting("gaze/pointing/mouse_stillness_duration_sec")
+	assert_almost_eq(default_stillness, 1.5, 0.01, "Default stillness duration setting should be 1.5 seconds")
 	
 	var default_trans = ProjectSettings.get_setting("gaze/pointing/mouse_emulation_transition_sec")
 	assert_almost_eq(default_trans, 0.3, 0.01, "Default transition setting should be 0.3 seconds")
 	
 	# Default runtime getter checks
-	assert_almost_eq(gs.get_mouse_emulation_dwell_sec(), 1.5, 0.01, "GazeServer default dwell should be 1.5 seconds")
+	assert_almost_eq(gs.get_mouse_stillness_duration(), 1.5, 0.01, "GazeServer default stillness duration should be 1.5 seconds")
 	assert_almost_eq(gs.get_mouse_emulation_transition_sec(), 0.3, 0.01, "GazeServer default transition should be 0.3 seconds")
 	
 	# Runtime modifications
-	gs.set_mouse_emulation_dwell_sec(3.5)
-	assert_almost_eq(gs.get_mouse_emulation_dwell_sec(), 3.5, 0.01, "GazeServer should reflect updated dwell")
+	gs.set_mouse_stillness_duration(3.5)
+	assert_almost_eq(gs.get_mouse_stillness_duration(), 3.5, 0.01, "GazeServer should reflect updated stillness duration")
 	
 	gs.set_mouse_emulation_transition_sec(0.5)
 	assert_almost_eq(gs.get_mouse_emulation_transition_sec(), 0.5, 0.01, "GazeServer should reflect updated transition")
 	
 	# Reset
-	gs.set_mouse_emulation_dwell_sec(1.5)
+	gs.set_mouse_stillness_duration(1.5)
 	gs.set_mouse_emulation_transition_sec(0.3)
 
 func test_mouse_emulation_state_and_head_pose_preservation():
@@ -629,6 +629,210 @@ func test_device_profile_hfov_focal_length_plumbing():
 	vs.camera_stop(cam_rid)
 	vs.camera_free(cam_rid)
 	gs.set_camera_vision_rid(orig_cam_rid)
+	gs.set_device_profile(orig_profile)
+	gs.reset()
+
+class ReentrantTestFactory extends GazeEventFactory:
+	var server: Object = null
+	var invocations: int = 0
+	var reentrant_profile_ok: bool = true
+
+	func create_gaze_event() -> InputEventGazeBase:
+		invocations += 1
+		if server:
+			var prof = server.get_device_profile()
+			server.set_device_profile(prof)
+			var _ht: Transform3D = server.get_head_transform()
+			var _fd: bool = server.is_face_detected()
+			if prof == null:
+				reentrant_profile_ok = false
+			return server.create_default_event()
+		return InputEventGaze.new()
+
+	func create_missing_event(reason: int) -> InputEventGazeBase:
+		if server:
+			return server.create_default_missing_event(reason)
+		var ev = InputEventGazeMissing.new()
+		ev.set_reason(reason)
+		return ev
+
+func test_5_3_zero_zombie_api_and_settings_audit():
+	assert_false(Engine.has_singleton("GazeVisionServer"), "Legacy GazeVisionServer singleton alias must be deleted")
+	assert_false(ClassDB.class_has_method("VisionServer", "inject_texture"), "Production VisionServer must not expose inject_texture")
+	assert_true(ClassDB.class_has_method("MockVisionServer", "inject_texture"), "MockVisionServer must expose inject_texture")
+	assert_false(ClassDB.class_has_method("InputEventGaze", "get_gaze_transform"), "Legacy InputEventGaze.get_gaze_transform must be deleted")
+	assert_false(ClassDB.class_has_method("InputEventGaze", "set_gaze_transform"), "Legacy InputEventGaze.set_gaze_transform must be deleted")
+
+	var removed_gs_methods = [
+		"set_mouse_emulation_dwell_sec",
+		"get_mouse_emulation_dwell_sec",
+		"camera_set_preview_requested",
+		"get_head_pose_origin_mm",
+		"get_face_landmarks",
+		"get_debug_landmarks",
+		"get_gaze_screen",
+		"get_projected_gaze",
+		"get_projected_gaze_mm",
+	]
+	for m in removed_gs_methods:
+		assert_false(ClassDB.class_has_method("GazeServer", m), "Legacy GazeServer method '%s' must be deleted" % m)
+
+	var removed_settings = [
+		"gaze/general/autostart",
+		"gaze/pointing/mouse_emulation_dwell_sec",
+		"gaze/models/yunet_prefix",
+		"gaze/vision/driver",
+		"gaze/debug/overlay_scene_path",
+		"gaze/blink/openness_threshold",
+		"gaze/blink/allow_single_eye",
+		"gaze/blink/min_duration",
+		"gaze/config/nose_y",
+		"gaze/config/nose_z",
+		"gaze/config/pitch_t_gain",
+		"gaze/config/yaw_t_gain",
+		"gaze/config/ipd_mm",
+	]
+	for k in removed_settings:
+		assert_false(ProjectSettings.has_setting(k), "Legacy/unread ProjectSetting '%s' must not be registered" % k)
+
+	assert_eq(
+		ProjectSettings.get_setting("gaze/models/acceptable_suffixes"),
+		PackedStringArray([".ort"]),
+		"Only .ort suffix must be accepted for native model loading"
+	)
+
+func test_5_3_one_euro_smoother_canonical_defaults():
+	var sm = OneEuroSmoother.new()
+	assert_not_null(sm)
+	assert_almost_eq(sm.min_cutoff, 0.1, 1e-6, "OneEuroSmoother.min_cutoff default must match ProjectSettings (0.1)")
+	assert_almost_eq(sm.beta, 0.005, 1e-6, "OneEuroSmoother.beta default must match ProjectSettings (0.005)")
+	assert_almost_eq(sm.d_cutoff, 1.0, 1e-6, "OneEuroSmoother.d_cutoff default must match ProjectSettings (1.0)")
+	assert_almost_eq(float(ProjectSettings.get_setting("gaze/pointing/smoother_min_cutoff")), 0.1, 1e-6)
+	assert_almost_eq(float(ProjectSettings.get_setting("gaze/pointing/smoother_beta")), 0.005, 1e-6)
+	assert_almost_eq(float(ProjectSettings.get_setting("gaze/pointing/smoother_d_cutoff")), 1.0, 1e-6)
+
+func test_5_3_production_vs_mock_vision_server_boundary():
+	var prod_vs = ClassDB.instantiate("VisionServer")
+	assert_not_null(prod_vs, "Standalone production VisionServer must instantiate for boundary test")
+	assert_false(prod_vs.has_method("inject_texture"), "Production VisionServer must not have inject_texture method")
+	var prod_rid = prod_vs.camera_create()
+	prod_vs.camera_set_device_id(prod_rid, -1)
+	assert_false(prod_vs.camera_start(prod_rid), "Production VisionServer.camera_start must fail fast on negative/virtual device_id")
+	prod_vs.camera_free(prod_rid)
+	prod_vs.free()
+
+	var gs = Engine.get_singleton("GazeServer")
+	var vs = Engine.get_singleton("VisionServer")
+	assert_true(vs.has_method("inject_texture"), "Active headless VisionServer singleton must be MockVisionServer with inject_texture")
+	var orig_cam_rid = gs.get_camera_vision_rid()
+
+	var img_path = "tests/resources/self_center.jpg"
+	if not FileAccess.file_exists(img_path):
+		img_path = "../tests/resources/self_center.jpg"
+	var img = Image.load_from_file(img_path)
+	assert_not_null(img, "self_center.jpg must load")
+	var tex = ImageTexture.create_from_image(img)
+
+	var cam_rid = vs.camera_create()
+	vs.camera_set_device_id(cam_rid, -1)
+	vs.camera_set_resolution(cam_rid, img.get_width(), img.get_height())
+	vs.camera_start(cam_rid)
+	gs.set_camera_vision_rid(cam_rid)
+	assert_true(gs.start_tracking(), "start_tracking must succeed for timestamp monotonicity test")
+	gs.start_processing()
+	gs.reset()
+
+	var timestamps: Array = []
+	var ts_cb = func(gf: GazeFrame):
+		timestamps.append(gf.timestamp)
+	gs.gaze_frame_ready.connect(ts_cb)
+
+	for _i in range(2):
+		vs.inject_texture(cam_rid, tex)
+		gs.trigger_process()
+		await gs.gaze_frame_ready
+
+	gs.gaze_frame_ready.disconnect(ts_cb)
+	assert_gte(timestamps.size(), 2, "Must receive at least two completed GazeFrame timestamps")
+	if timestamps.size() >= 2:
+		assert_gt(float(timestamps[0]), 0.0, "Injected frame timestamp must be positive")
+		assert_gt(float(timestamps[1]), float(timestamps[0]), "Consecutive MockVisionServer injections must produce strictly increasing monotonic timestamps")
+
+	gs.stop_processing()
+	gs.stop_tracking(true)
+	vs.camera_stop(cam_rid)
+	vs.camera_free(cam_rid)
+	gs.set_camera_vision_rid(orig_cam_rid)
+	gs.reset()
+
+func test_5_3_reentrant_signals_and_event_factory_no_deadlock():
+	var gs = Engine.get_singleton("GazeServer")
+	var vs = Engine.get_singleton("VisionServer")
+	var orig_cam_rid = gs.get_camera_vision_rid()
+	var orig_factory = gs.get_event_factory()
+	var orig_profile = gs.get_device_profile()
+
+	var img_path = "tests/resources/self_center.jpg"
+	if not FileAccess.file_exists(img_path):
+		img_path = "../tests/resources/self_center.jpg"
+	var img = Image.load_from_file(img_path)
+	assert_not_null(img, "self_center.jpg must load")
+	var tex = ImageTexture.create_from_image(img)
+
+	var custom_factory = ReentrantTestFactory.new()
+	custom_factory.server = gs
+	gs.set_event_factory(custom_factory)
+
+	var counts = {"began": 0, "ready": 0}
+	var began_cb = func(_gf: GazeFrame):
+		counts["began"] += 1
+		var _hp: Vector3 = gs.get_head_position()
+		var _sp: Vector2 = gs.get_gaze_screen_px(true)
+	var ready_cb = func(_gf: GazeFrame):
+		counts["ready"] += 1
+		var _hp: Vector3 = gs.get_head_position()
+		var _sp: Vector2 = gs.get_gaze_screen_px(false)
+		if counts["ready"] == 2:
+			gs.reset()
+
+	gs.gaze_frame_began.connect(began_cb)
+	gs.gaze_frame_ready.connect(ready_cb)
+
+	var cam_rid = vs.camera_create()
+	vs.camera_set_device_id(cam_rid, -1)
+	vs.camera_set_resolution(cam_rid, img.get_width(), img.get_height())
+	vs.camera_start(cam_rid)
+	gs.set_camera_vision_rid(cam_rid)
+	assert_true(gs.start_tracking(), "start_tracking must succeed for reentrancy test")
+	gs.start_processing()
+	gs.reset()
+
+	var frame_ids: Array = []
+	for _i in range(2):
+		vs.inject_texture(cam_rid, tex)
+		gs.trigger_process()
+		await gs.gaze_frame_ready
+		var ev = gs.get_most_recent_event()
+		if ev:
+			frame_ids.append(ev.get_frame_id())
+
+	gs.gaze_frame_began.disconnect(began_cb)
+	gs.gaze_frame_ready.disconnect(ready_cb)
+
+	assert_eq(counts["began"], 2, "gaze_frame_began callback must execute twice without deadlock")
+	assert_eq(counts["ready"], 2, "gaze_frame_ready callback must execute twice (including gs.reset()) without deadlock")
+	assert_gte(custom_factory.invocations, 2, "Reentrant GazeEventFactory must execute without deadlock")
+	assert_true(custom_factory.reentrant_profile_ok, "Reentrant GazeEventFactory must read non-null device_profile")
+	assert_eq(frame_ids.size(), 2, "Must record two events with advancing frame_ids")
+	if frame_ids.size() == 2:
+		assert_gt(int(frame_ids[1]), int(frame_ids[0]), "frame_id must strictly increase across consecutive frames")
+
+	gs.stop_processing()
+	gs.stop_tracking(true)
+	vs.camera_stop(cam_rid)
+	vs.camera_free(cam_rid)
+	gs.set_camera_vision_rid(orig_cam_rid)
+	gs.set_event_factory(orig_factory)
 	gs.set_device_profile(orig_profile)
 	gs.reset()
 

@@ -83,13 +83,6 @@ public:
         }
         return &items[idx].instance;
     }
-
-    /**
-     * @brief Direct index access to underlying instance (alias).
-     */
-    T* get_frame(size_t idx) {
-        return get(idx);
-    }
 };
 
 } // namespace Concurrency

@@ -1,12 +1,12 @@
 #ifndef WEB_ENABLED
 #include "godot_camera.hpp"
 #include "../core/log.hpp"
-#include <chrono>
 #include <limits>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
+#include <godot_cpp/classes/time.hpp>
 
 namespace Gaze {
 
@@ -139,8 +139,8 @@ bool GodotCamera::initialize() {
         camera_texture->set_which_feed(godot::CameraServer::FEED_RGBA_IMAGE);
     }
 
-    auto now = std::chrono::steady_clock::now();
-    start_time = std::chrono::duration<double>(now.time_since_epoch()).count();
+    uint64_t start_usec = godot::Time::get_singleton() ? godot::Time::get_singleton()->get_ticks_usec() : 0;
+    start_time = static_cast<double>(start_usec) / 1000000.0;
 
     log_info("GodotCamera_InitSuccess", "feed_id", feed->get_id(), "feed_name", feed->get_name().utf8().get_data());
     return true;
@@ -155,7 +155,8 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
     if (feed.is_null()) {
         return false;
     }
-    auto t_readback_start = std::chrono::steady_clock::now();
+    godot::Time* time_srv = godot::Time::get_singleton();
+    uint64_t t_readback_start_usec = time_srv ? time_srv->get_ticks_usec() : 0;
 
     godot::Ref<godot::Image> y_img;
     godot::Ref<godot::Image> cbcr_img;
@@ -258,9 +259,11 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
             }
         }
 
-        auto now = std::chrono::steady_clock::now();
-        double current_time = std::chrono::duration<double>(now.time_since_epoch()).count();
-        latest_readback_ms = std::chrono::duration<double, std::milli>(now - t_readback_start).count();
+        uint64_t now_usec = time_srv ? time_srv->get_ticks_usec() : 0;
+        double current_time = static_cast<double>(now_usec) / 1000000.0;
+        latest_readback_ms = (now_usec >= t_readback_start_usec)
+            ? static_cast<double>(now_usec - t_readback_start_usec) / 1000.0
+            : 0.0;
 
         out_frame.width = width;
         out_frame.height = height;
@@ -315,9 +318,11 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
             }
         }
 
-        auto now = std::chrono::steady_clock::now();
-        double current_time = std::chrono::duration<double>(now.time_since_epoch()).count();
-        latest_readback_ms = std::chrono::duration<double, std::milli>(now - t_readback_start).count();
+        uint64_t now_usec = time_srv ? time_srv->get_ticks_usec() : 0;
+        double current_time = static_cast<double>(now_usec) / 1000000.0;
+        latest_readback_ms = (now_usec >= t_readback_start_usec)
+            ? static_cast<double>(now_usec - t_readback_start_usec) / 1000.0
+            : 0.0;
 
         out_frame.width = width;
         out_frame.height = height;

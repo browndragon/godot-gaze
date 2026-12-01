@@ -16,13 +16,13 @@ namespace godot {
  * @class VisionServer
  * @brief Singleton server coordinating all platform camera configurations and image capture operations.
  *
- * VisionServer manages raw camera feeds (OpenCV or platform-specific drivers) using an RID-based resource model.
- * It provides double-buffered frame texture cache queries to GDScript client nodes and supports virtual camera injection.
+ * VisionServer manages hardware camera feeds (Godot CameraFeed, WMF, or Web) using an RID-based resource model.
+ * It provides double-buffered frame texture cache queries to GDScript client nodes.
  *
- * NOTE: The implementation of VisionServer is split across three platform layers:
- * - src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, RID registration, and virtual cameras.
- * - src/native/vision_server.cpp : Implements native OpenCV camera capture and frame grabbing.
- * - src/web/vision_server.cpp   : Implements Web HTML5 JS/Emscripten canvas capture callbacks.
+ * NOTE: The implementation of VisionServer is split across three layers:
+ * - src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, and RID registration.
+ * - src/godot/vision_server_native.cpp : Implements native camera capture and frame grabbing.
+ * - src/godot/vision_server_web.cpp   : Implements Web HTML5 JS/Emscripten canvas capture callbacks.
  */
 class VisionServer : public Object {
     GDCLASS(VisionServer, Object);
@@ -113,13 +113,6 @@ public:
     virtual double camera_get_fov(RID p_camera);
 
     /**
-     * @brief Manually inject a frame texture into the camera (supported on MockVisionServer).
-     * @param p_camera The camera RID.
-     * @param p_texture The frame texture to inject.
-     */
-    virtual void inject_texture(RID p_camera, const Ref<Texture2D> &p_texture);
-
-    /**
      * @brief Start frame capture capture on the camera.
      * @return True if started successfully, false otherwise.
      */
@@ -199,10 +192,7 @@ public:
      * @param p_camera The mock camera RID.
      * @param p_texture The frame texture to inject.
      */
-    void inject_texture(RID p_camera, const Ref<Texture2D> &p_texture) override;
+    void inject_texture(RID p_camera, const Ref<Texture2D> &p_texture);
 };
-
-using GazeVisionServer = VisionServer;
-using GazeVisionServerMock = MockVisionServer;
 
 } // namespace godot

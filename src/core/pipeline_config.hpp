@@ -2,26 +2,14 @@
  * @file pipeline_config.hpp
  * @brief Pipeline Configurations configuration struct (Layer 2)
  *
- * Defines parameters for facial landmarking and crop normalization, including
- * yaw/pitch translation compensation gains, custom nose landmarks, target IPD,
- * and downscaled detection image dimensions.
+ * Defines camera capture resolution hints and debug preview throttling intervals
+ * shared across native and web pipelines.
  */
 #pragma once
 
 namespace Gaze {
 
 struct PipelineConfig {
-    double pitch_t_gain = 0.0;
-    double yaw_t_gain = 0.0;
-
-    double nose_y = 0.0;
-    double nose_z = 0.0;
-    
-    // Default IPD in millimeters
-    double ipd_mm = 63.0;
-
-
-
     // Desired camera capture resolution (default 640x480)
     int desired_camera_width = 640;
     int desired_camera_height = 480;

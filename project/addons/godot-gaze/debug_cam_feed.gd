@@ -48,15 +48,15 @@ func _update_preview_state() -> void:
 	if should_preview != _active_preview_requested:
 		_active_preview_requested = should_preview
 		var gs = Engine.get_singleton("GazeServer")
-		if gs and gs.has_method("camera_set_preview_requested"):
-			gs.camera_set_preview_requested(should_preview)
+		if gs and gs.has_method("set_camera_preview_requested"):
+			gs.set_camera_preview_requested(should_preview)
 
 func _release_preview_state() -> void:
 	if _active_preview_requested:
 		_active_preview_requested = false
 		var gs = Engine.get_singleton("GazeServer")
-		if gs and gs.has_method("camera_set_preview_requested"):
-			gs.camera_set_preview_requested(false)
+		if gs and gs.has_method("set_camera_preview_requested"):
+			gs.set_camera_preview_requested(false)
 
 func _exit_tree():
 	_release_preview_state()
@@ -372,7 +372,7 @@ func _perform_drawing():
 			gd_draw_rect(screen_cam_rect, Color(1.0, 0.2, 0.2, 0.4), false, 2.0)
 		return
 	var xform = ev.head_transform
-	var landmarks_2d = gs.get_face_landmarks()
+	var landmarks_2d = gs.get_face_landmarks_2d()
 	var raw_gaze = -ev.eye_transform.basis.z
 
 	if abs(xform.origin.z) <= 0.01:

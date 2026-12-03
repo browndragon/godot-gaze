@@ -32,39 +32,76 @@ GazeDisplayMetrics gaze_web_get_display_metrics(int screen_index) {
 GazeWindowRect gaze_web_get_window_rect(int window_index) {
     GazeWindowRect rect;
 
-    rect.x = EM_ASM_INT({
-        var canvas = document.querySelector('canvas#canvas') || document.querySelector('canvas');
-        if (canvas) {
-            var r = canvas.getBoundingClientRect();
-            return Math.round(r.left);
-        }
-        return 0;
-    });
-    rect.y = EM_ASM_INT({
-        var canvas = document.querySelector('canvas#canvas') || document.querySelector('canvas');
-        if (canvas) {
-            var r = canvas.getBoundingClientRect();
-            return Math.round(r.top);
-        }
-        return 0;
-    });
-    rect.width = EM_ASM_INT({
-        var canvas = document.querySelector('canvas#canvas') || document.querySelector('canvas');
-        if (canvas) {
-            var r = canvas.getBoundingClientRect();
-            return Math.round(r.width);
-        }
-        return window.innerWidth || 1920;
-    });
-    rect.height = EM_ASM_INT({
-        var canvas = document.querySelector('canvas#canvas') || document.querySelector('canvas');
-        if (canvas) {
-            var r = canvas.getBoundingClientRect();
-            return Math.round(r.height);
-        }
-        return window.innerHeight || 1080;
-    });
+    int out[4] = {0, 0, 1920, 1080};
+    EM_ASM(
+        {
+            const i32 = (typeof HEAP32 !== "undefined") ? HEAP32 : Module.HEAP32;
+            const dst = ($0 >>> 2);
+            let r = null;
+            if (window.gazeBridge && window.gazeBridge.getCanvasScreenRect) {
+                r = window.gazeBridge.getCanvasScreenRect();
+            } else {
+                const canvas =
+                    document.getElementById("canvas") ||
+                    document.querySelector("canvas#canvas") ||
+                    document.querySelector("canvas");
+                let cr = null;
+                if (canvas) {
+                    cr = canvas.getBoundingClientRect();
+                } else {
+                    cr = {};
+                    cr.left = 0;
+                    cr.top = 0;
+                    cr.width = window.innerWidth || 0;
+                    cr.height = window.innerHeight || 0;
+                }
+                const isFullscreen = !!(
+                    document.fullscreenElement ||
+                    document.webkitFullscreenElement ||
+                    document.mozFullScreenElement ||
+                    document.msFullscreenElement ||
+                    (window.innerWidth &&
+                     window.screen &&
+                     window.innerWidth === window.screen.width &&
+                     window.innerHeight === window.screen.height)
+                );
+                r = {};
+                if (isFullscreen) {
+                    r.x = 0;
+                    r.y = 0;
+                    r.width = Math.round(cr.width || window.innerWidth || 0);
+                    r.height = Math.round(cr.height || window.innerHeight || 0);
+                } else {
+                    const sx = window.screenLeft !== undefined ? window.screenLeft : window.screenX;
+                    const sy = window.screenTop !== undefined ? window.screenTop : window.screenY;
+                    const winLeft = Number.isFinite(sx) ? sx : 0;
+                    const winTop = Number.isFinite(sy) ? sy : 0;
+                    const borderOffset =
+                        window.outerWidth && window.innerWidth
+                            ? Math.max(0, (window.outerWidth - window.innerWidth) / 2)
+                            : 0;
+                    const chromeOffset =
+                        window.outerHeight && window.innerHeight
+                            ? Math.max(0, window.outerHeight - window.innerHeight - borderOffset)
+                            : 0;
+                    r.x = Math.round(winLeft + borderOffset + cr.left);
+                    r.y = Math.round(winTop + chromeOffset + cr.top);
+                    r.width = Math.round(cr.width);
+                    r.height = Math.round(cr.height);
+                }
+            }
+            i32[dst + 0] = r ? (r.x | 0) : 0;
+            i32[dst + 1] = r ? (r.y | 0) : 0;
+            i32[dst + 2] = r ? (r.width | 0) : 0;
+            i32[dst + 3] = r ? (r.height | 0) : 0;
+        },
+        out
+    );
 
+    rect.x = out[0];
+    rect.y = out[1];
+    rect.width = out[2];
+    rect.height = out[3];
     return rect;
 }
 
@@ -111,7 +148,7 @@ GazeWindowRect gaze_web_get_window_rect(int window_index) {
 }
 
 GazeMousePoint gaze_web_get_mouse_position() {
-    return {0.0, 0.0};
+    return {0.0, 0.0, false};
 }
 
 int64_t gaze_web_get_mouse_button_state() {
@@ -120,5 +157,3 @@ int64_t gaze_web_get_mouse_button_state() {
 
 } // namespace Gaze
 #endif
-
-

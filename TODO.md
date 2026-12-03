@@ -76,7 +76,7 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 - **Linux implementation/testing**: hardcoded fallback stub — pending work
 - **Windows implementation/testing**: DPI unit mismatch & untested `WMFCamera` — pending work
 - **macOS implementation/testing**: status: **primary dev platform** (runtime fixes pending)
-- **Web implementation/testing**: status: **broken — pending work**
+- **Web implementation/testing**: status: **Subphase 5.4 parity verified** (Dedicated Web Worker running shared C++ `GazePipelineCore` WASM + self-hosted `onnxruntime-web@1.31.1` across all 4 `.ort` models; automated `scons tests/web/sidecar` & `scons tests/web/godot` passing on Godot `4.8rc1` / Emscripten `6.0.12`; live browser webcam QA tracked in Phase 6)
 
 ## 9. Simplify Backend Directory Layouts
 

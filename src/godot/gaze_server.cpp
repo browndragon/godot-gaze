@@ -4,6 +4,9 @@
 #include "register_types.hpp"
 #include "vision_server.hpp"
 #include "../core/face_model_geometry.hpp"
+#ifdef WEB_ENABLED
+#include "web_binding_state.hpp"
+#endif
 
 #include <godot_cpp/classes/canvas_item.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -545,6 +548,9 @@ Ref<Smoother> GazeServer::get_smoother() const {
 
 void GazeServer::set_crop_requested(bool p_requested) {
     tracking_state->set_crop_requested(p_requested);
+#ifdef WEB_ENABLED
+    pipeline_runner->set_web_crop_requested(p_requested);
+#endif
 }
 
 bool GazeServer::is_crop_requested() const {
@@ -575,6 +581,9 @@ void GazeServer::set_camera_preview_requested(bool p_requested) {
         vs->camera_set_preview_requested(cam_rid, p_requested);
     }
     tracking_state->set_crop_requested(p_requested);
+#ifdef WEB_ENABLED
+    pipeline_runner->set_web_crop_requested(p_requested);
+#endif
 }
 
 bool GazeServer::is_camera_preview_requested() const {
@@ -734,7 +743,6 @@ void GazeServer::trigger_process() {
         gds
     );
 
-#ifndef WEB_ENABLED
     while (Gaze::GazeFrameData *completed_data = pipeline_runner->pop_completed_result()) {
         if (!completed_data->userdata) {
             pipeline_runner->swap_active_read_data(completed_data);
@@ -817,7 +825,6 @@ void GazeServer::trigger_process() {
     if (pipeline_runner->submit_camera_frame(cam_rid, active_profile, auto_roll, roll_hint)) {
         emit_camera_frame_ready(cam_rid);
     }
-#endif
 
     if (pointer_controller->is_mouse_emulated() && input) {
         Ref<GazeDeviceProfile> profile = tracking_state->get_device_profile();
@@ -869,7 +876,24 @@ void GazeServer::trigger_process() {
 
 #ifdef WEB_ENABLED
 void GazeServer::feed_gaze_web_raw(const Array &args) {
-    // Web implementation handler
+    WebResultPayload payload;
+    if (!WebBindingState::extract_latest_result(payload) || !payload.has_packet) {
+        Gaze::log_error("GazeServer_FeedWebRaw_ExtractFailed");
+        return;
+    }
+
+    const uint8_t *left_ptr = payload.left_eye_bgr.empty() ? nullptr : payload.left_eye_bgr.data();
+    const uint8_t *right_ptr = payload.right_eye_bgr.empty() ? nullptr : payload.right_eye_bgr.data();
+    pipeline_runner->enqueue_web_result(payload.timestamp, payload.packet, left_ptr, right_ptr);
+
+    if (!payload.preview_rgb.empty() && payload.preview_w > 0 && payload.preview_h > 0) {
+        VisionServer *vs = VisionServer::get_singleton();
+        RID cam_rid = tracking_state->get_camera_vision_rid();
+        if (vs && cam_rid.is_valid()) {
+            vs->update_web_preview_rgb(cam_rid, payload.preview_rgb.data(), payload.preview_w, payload.preview_h);
+            emit_camera_frame_ready(cam_rid);
+        }
+    }
 }
 #endif
 

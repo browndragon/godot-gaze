@@ -27,7 +27,7 @@
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #ifdef WEB_ENABLED
-#include "../web/web_binding_state.hpp"
+#include "web_binding_state.hpp"
 #endif
 #include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -256,8 +256,11 @@ void setup_gaze_singletons() {
     bool explicit_env_native = false;
     bool explicit_env_mock = false;
 
-    // Canonical vision driver precedence: CLI (--mock-camera / --native-camera) > GAZE_VISION_DRIVER > headless auto-default
+    // Canonical vision driver precedence: CLI (--mock-camera / --native-camera) > GAZE_VISION_DRIVER > web_test / headless auto-default
     OS *os = OS::get_singleton();
+    if (os && os->has_feature("web_test")) {
+        use_mock_vision = true;
+    }
     if (os) {
         PackedStringArray args = os->get_cmdline_args();
         for (int i = 0; i < args.size(); ++i) {

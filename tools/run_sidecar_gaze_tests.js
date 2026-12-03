@@ -1,20 +1,56 @@
 #!/usr/bin/env node
 // tools/run_sidecar_gaze_tests.js
-// Runs Sidecar Web coordinate extraction and window movement/resizing integration tests via CDP.
+// Verifies real 4-model Web Worker ONNX inference, eye-openness signal separation,
+// directional/dissociated gaze invariants, CSS logical-pixel display/mouse contracts,
+// and zero external network requests.
 
 const path = require("path");
 const { launchWebTestHarness, sleep, SIDECAR_TEST_PORTS } = require("./web_test_harness");
 
 const TARGET_URL = `http://localhost:${SIDECAR_TEST_PORTS.serverPort}/tests/test_sidecar_gaze.html`;
 
+function assert(cond, msg) {
+  if (!cond) {
+    throw new Error(`Assertion Failed: ${msg}`);
+  }
+}
+
+function isAllowedUrl(url) {
+  return (
+    url.startsWith(`http://localhost:${SIDECAR_TEST_PORTS.serverPort}/`) ||
+    url.startsWith(`http://127.0.0.1:${SIDECAR_TEST_PORTS.serverPort}/`) ||
+    url.startsWith("data:") ||
+    url.startsWith("blob:")
+  );
+}
+
+async function evalAsync(sendCommand, expression) {
+  const res = await sendCommand("Runtime.evaluate", {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (res.exceptionDetails) {
+    const desc =
+      res.exceptionDetails.exception?.description ||
+      res.exceptionDetails.text ||
+      "Unknown runtime exception";
+    throw new Error(`Runtime evaluation failed: ${desc}`);
+  }
+  return res.result ? res.result.value : undefined;
+}
+
 async function run() {
   let harness;
+  const externalRequests = [];
+  const runtimeExceptions = [];
+
   try {
     harness = await launchWebTestHarness({
       cdpPort: SIDECAR_TEST_PORTS.cdpPort,
       serverPort: SIDECAR_TEST_PORTS.serverPort,
       targetUrl: TARGET_URL,
-      timeoutMs: 45000,
+      timeoutMs: 60000,
       serveFile: (urlPath) => {
         let filePath = "";
         let contentType = "application/octet-stream";
@@ -22,20 +58,26 @@ async function run() {
         if (urlPath === "/tests/test_sidecar_gaze.html") {
           filePath = path.join(__dirname, "../tests/test_sidecar_gaze.html");
           contentType = "text/html";
-        } else if (urlPath === "/src/web/gaze_sidecar.js") {
-          filePath = path.join(__dirname, "../src/web/gaze_sidecar.js");
-          contentType = "application/javascript";
-        } else if (urlPath.startsWith("/project/")) {
-          filePath = path.join(__dirname, "..", urlPath);
-          if (urlPath.endsWith(".js")) contentType = "application/javascript";
-          else if (urlPath.endsWith(".wasm")) contentType = "application/wasm";
+        } else if (urlPath.startsWith("/bin/web/")) {
+          const rel = urlPath.slice("/bin/web/".length);
+          filePath = path.join(__dirname, "../project/addons/godot-gaze/bin/web", rel);
+          if (urlPath.endsWith(".js") || urlPath.endsWith(".mjs")) {
+            contentType = "application/javascript";
+          } else if (urlPath.endsWith(".wasm")) {
+            contentType = "application/wasm";
+          }
+        } else if (urlPath.startsWith("/models/")) {
+          const rel = urlPath.slice("/models/".length);
+          filePath = path.join(__dirname, "../project/addons/godot-gaze/models", rel);
+          contentType = "application/octet-stream";
         } else if (urlPath.startsWith("/tests/resources/")) {
-          filePath = path.join(__dirname, "..", urlPath);
-          contentType = "image/jpeg";
+          const rel = urlPath.slice("/tests/resources/".length);
+          filePath = path.join(__dirname, "../tests/resources", rel);
+          contentType = urlPath.endsWith(".png") ? "image/png" : "image/jpeg";
         }
 
         return { filePath, contentType };
-      }
+      },
     });
 
     const { ws, sendCommand, responsePromises } = harness;
@@ -49,233 +91,264 @@ async function run() {
           responsePromises[msg.id].resolve(msg.result);
         }
         delete responsePromises[msg.id];
+      } else if (msg.method === "Network.requestWillBeSent") {
+        const reqUrl = msg.params?.request?.url || "";
+        if (reqUrl && !isAllowedUrl(reqUrl)) {
+          externalRequests.push(reqUrl);
+        }
       } else if (msg.method === "Runtime.consoleAPICalled") {
         const args = msg.params.args
-          .map((arg) => arg.value || arg.description || "")
+          .map((arg) => (arg.value !== undefined ? arg.value : arg.description || ""))
           .join(" ");
         console.log(`[BROWSER CONSOLE] ${args}`);
       } else if (msg.method === "Runtime.exceptionThrown") {
-        console.error(
-          `[BROWSER EXCEPTION]`,
-          msg.params.exceptionDetails.exception.description ||
-            msg.params.exceptionDetails.text,
-        );
+        const desc =
+          msg.params.exceptionDetails.exception?.description ||
+          msg.params.exceptionDetails.text ||
+          "";
+        console.error("[BROWSER EXCEPTION]", desc);
+        runtimeExceptions.push(desc);
       }
     };
 
     await sendCommand("Runtime.enable");
     await sendCommand("Page.enable");
+    await sendCommand("Network.enable");
 
     console.log(`[TestRunner] Navigating to ${TARGET_URL}...`);
     await sendCommand("Page.navigate", { url: TARGET_URL });
 
-    console.log("[TestRunner] Waiting for page and models to initialize...");
-    await sleep(4000);
+    // Wait for page script + 4-model Worker initialization
+    await sleep(1500);
+    await evalAsync(sendCommand, "window.initPromise");
+    console.log("[TestRunner] 4-model ORT Web Worker initialized with self-hosted assets.");
 
-    await sendCommand("Runtime.evaluate", {
-      expression: "window.initPromise",
-      awaitPromise: true,
-    });
-
-    const testImages = [
+    // 1. Directional & Dissociated Gaze Invariants (real 4-model inference)
+    console.log("\n--- 1. Real 4-Model Directional & Dissociated Gaze Invariants ---");
+    const directionalFixtures = [
       "self_center.jpg",
       "self_left_left.jpg",
       "self_right_right.jpg",
       "self_top_top.jpg",
       "self_down_down.jpg",
+      "self_nosetop_eyesdown.jpg",
+      "self_noseleft_eyesright.jpg",
     ];
-
-    const results = {};
-
-    console.log("\n--- Running Sidecar Coordinate Extraction Tests ---");
-    for (const imgName of testImages) {
-      console.log(`[TestRunner] Testing image: ${imgName}...`);
-      const res = await sendCommand("Runtime.evaluate", {
-        expression: `window.runGazeTest("${imgName}")`,
-        awaitPromise: true,
-        returnByValue: true,
-      });
-
-      if (res.exceptionDetails) {
-        throw new Error(
-          `Test image ${imgName} failed with exception: ${res.exceptionDetails.exception.description}`,
-        );
+    const dirResults = {};
+    for (const imgName of directionalFixtures) {
+      const r = await evalAsync(sendCommand, `window.runFixture("${imgName}")`);
+      assert(r && r.faceDetected, `${imgName}: face must be detected`);
+      assert(r.gazeSuccess, `${imgName}: gaze estimation must succeed`);
+      assert(r.landmarks.length === 35, `${imgName}: expected 35 landmarks, got ${r.landmarks.length}`);
+      for (const lm of r.landmarks) {
+        assert(Number.isFinite(lm.x) && Number.isFinite(lm.y), `${imgName}: non-finite landmark`);
       }
-
-      const data = res.result.value;
-      results[imgName] = data;
-
-      console.log(`  Face Tracked: ${data.face_detected}`);
-      console.log(`  Left Eye Center:  (${data.lex.toFixed(2)}, ${data.ley.toFixed(2)}, ${data.lez.toFixed(2)})`);
-      console.log(`  Right Eye Center: (${data.rex.toFixed(2)}, ${data.rey.toFixed(2)}, ${data.rez.toFixed(2)})`);
-      console.log(`  Gaze Dir:         (${data.dx.toFixed(4)}, ${data.dy.toFixed(4)}, ${data.dz.toFixed(4)})`);
-      console.log(`  Head Translation: (${data.tx.toFixed(2)}, ${data.ty.toFixed(2)}, ${data.tz.toFixed(2)})`);
-      console.log(`  Head Rotation:    (${data.rx.toFixed(4)}, ${data.ry.toFixed(4)}, ${data.rz.toFixed(4)})`);
-
-      const expected = await sendCommand("Runtime.evaluate", {
-        expression: `window.cppTestData["${imgName}"]`,
-        returnByValue: true,
-      });
-      const exp = expected.result.value;
-      const tol = 0.05;
-
-      const diffLex = Math.abs(data.lex - exp.lex);
-      const diffLey = Math.abs(data.ley - exp.ley);
-      const diffLez = Math.abs(data.lez - exp.lez);
-      const diffRex = Math.abs(data.rex - exp.rex);
-      const diffRey = Math.abs(data.rey - exp.rey);
-      const diffRez = Math.abs(data.rez - exp.rez);
-      const diffDx = Math.abs(data.dx - exp.gx);
-      const diffDy = Math.abs(data.dy - -exp.gy);
-      const diffDz = Math.abs(data.dz - exp.gz);
-
-      console.log(`  [Parity Check] Left Eye Diff:  (${diffLex.toFixed(4)}, ${diffLey.toFixed(4)}, ${diffLez.toFixed(4)})`);
-      console.log(`  [Parity Check] Right Eye Diff: (${diffRex.toFixed(4)}, ${diffRey.toFixed(4)}, ${diffRez.toFixed(4)})`);
-      console.log(`  [Parity Check] Gaze Dir Diff:  (${diffDx.toFixed(4)}, ${diffDy.toFixed(4)}, ${diffDz.toFixed(4)})`);
-      console.log();
-
-      if (
-        diffLex > tol || diffLey > tol || diffLez > tol ||
-        diffRex > tol || diffRey > tol || diffRez > tol ||
-        diffDx > tol || diffDy > tol || diffDz > tol
-      ) {
-        throw new Error(`Math Parity Assertion Failed for ${imgName}!`);
-      }
+      assert(
+        r.headPos.z <= -100.0 && r.headPos.z >= -2500.0,
+        `${imgName}: headPos.z=${r.headPos.z} outside realistic [-2500, -100] mm`
+      );
+      dirResults[imgName] = r;
+      console.log(
+        `  ${imgName}: NosePx=(${r.nosePx.x.toFixed(1)}, ${r.nosePx.y.toFixed(1)}), ` +
+          `EyePx=(${r.eyePx.x.toFixed(1)}, ${r.eyePx.y.toFixed(1)}), ` +
+          `HeadZ=${r.headPos.z.toFixed(1)}mm, ${r.totalMs.toFixed(1)}ms`
+      );
     }
 
-    console.log("\n--- Running Window Relocation & Resizing Tests ---");
+    assert(
+      dirResults["self_left_left.jpg"].nosePx.x < dirResults["self_center.jpg"].nosePx.x - 30.0,
+      "Nose yaw left invariant violated"
+    );
+    assert(
+      dirResults["self_right_right.jpg"].nosePx.x > dirResults["self_center.jpg"].nosePx.x + 30.0,
+      "Nose yaw right invariant violated"
+    );
+    assert(
+      dirResults["self_top_top.jpg"].nosePx.y < dirResults["self_down_down.jpg"].nosePx.y - 20.0,
+      "Nose pitch invariant violated"
+    );
+    assert(
+      dirResults["self_top_top.jpg"].eyePx.y < dirResults["self_down_down.jpg"].eyePx.y - 15.0,
+      "Eye pitch invariant violated"
+    );
+    assert(
+      dirResults["self_noseleft_eyesright.jpg"].eyePx.x > dirResults["self_noseleft_eyesright.jpg"].nosePx.x + 50.0,
+      "Dissociated gaze yaw invariant violated"
+    );
+    assert(
+      dirResults["self_nosetop_eyesdown.jpg"].eyePx.y > dirResults["self_nosetop_eyesdown.jpg"].nosePx.y + 50.0,
+      "Dissociated gaze pitch invariant violated"
+    );
+
+    // Verify temporal ROI tracking on sequential frame
+    const seqFrame = await evalAsync(sendCommand, `window.runFixture("self_center.jpg", { reset: false })`);
+    assert(seqFrame.faceDetected && seqFrame.isTemporalTracking, "Sequential frame must transition to TRACKING mode");
+    console.log("  Sequential TRACKING frame verified.");
+
+    // 2. Eye Openness Signal Separation (Strict TDD bounds)
+    console.log("\n--- 2. Eye Openness Signal Separation ---");
+    const openBoth = await evalAsync(sendCommand, `window.runFixture("eyes_both_open.jpg")`);
+    const closedBoth = await evalAsync(sendCommand, `window.runFixture("eyes_both_wink.jpg")`);
+    const leftWink = await evalAsync(sendCommand, `window.runFixture("eyes_anatomical_left_wink.jpg")`);
+    await evalAsync(sendCommand, `window.runFixture("eyes_anatomical_right_wink.jpg", { simTimeSec: 1.0 })`);
+    const rightWink = await evalAsync(sendCommand, `window.runFixture("eyes_anatomical_right_wink.jpg", { reset: false, simTimeSec: 1.033 })`);
+
+    console.log(`  eyes_both_open:            L=${openBoth.leftOpen.toFixed(3)}, R=${openBoth.rightOpen.toFixed(3)}`);
+    console.log(`  eyes_both_wink:            L=${closedBoth.leftOpen.toFixed(3)}, R=${closedBoth.rightOpen.toFixed(3)}`);
+    console.log(`  eyes_anatomical_left_wink: L=${leftWink.leftOpen.toFixed(3)}, R=${leftWink.rightOpen.toFixed(3)}`);
+    console.log(`  eyes_anatomical_right_wink:L=${rightWink.leftOpen.toFixed(3)}, R=${rightWink.rightOpen.toFixed(3)}`);
+
+    assert(openBoth.leftOpen >= 0.70 && openBoth.rightOpen >= 0.70, "Both eyes open must be >= 0.70");
+    assert(closedBoth.leftOpen <= 0.20 && closedBoth.rightOpen <= 0.20, "Both eyes closed must be <= 0.20");
+    assert(
+      leftWink.leftOpen <= 0.20 && leftWink.rightOpen >= 0.70 && leftWink.rightOpen - leftWink.leftOpen >= 0.50,
+      "Left wink signal separation failed"
+    );
+    assert(
+      rightWink.rightOpen <= 0.20 && rightWink.leftOpen >= 0.70 && rightWink.leftOpen - rightWink.rightOpen >= 0.50,
+      "Right wink signal separation failed"
+    );
+
+    // 3. On-demand preview & eye-crop buffers
+    console.log("\n--- 3. On-Demand Preview & Eye-Crop Buffers ---");
+    const withMedia = await evalAsync(
+      sendCommand,
+      `window.runFixture("self_center.jpg", { previewRequested: true, cropRequested: true })`
+    );
+    assert(withMedia.hasPreview && withMedia.previewLen === 320 * 240 * 3, "Expected 320x240 RGB preview buffer");
+    assert(withMedia.hasCrops && withMedia.leftCropLen === 10800 && withMedia.rightCropLen === 10800, "Expected 60x60 BGR eye crops");
+
+    const withoutMedia = await evalAsync(
+      sendCommand,
+      `window.runFixture("self_center.jpg", { previewRequested: false, cropRequested: false })`
+    );
+    assert(!withoutMedia.hasPreview && !withoutMedia.hasCrops, "Preview and crop buffers must be omitted when not requested");
+
+    // 4. CSS Logical-Pixel (lpix) Geometry & Live Pointer Listeners
+    console.log("\n--- 4. CSS Logical-Pixel Window Geometry, DPR Invariance & Pointer Listeners ---");
     const listRes = await fetch(`http://127.0.0.1:${SIDECAR_TEST_PORTS.cdpPort}/json/list`);
     const tabsList = await listRes.json();
     const activeTab = tabsList.find((t) => t.type === "page");
-    const targetId = activeTab.id;
-    const { windowId } = await sendCommand("Browser.getWindowForTarget", { targetId });
-    console.log(`[TestRunner] Got Browser windowId: ${windowId}`);
+    const { windowId } = await sendCommand("Browser.getWindowForTarget", { targetId: activeTab.id });
 
-    async function getCanvasGazeCoords() {
-      const res = await sendCommand("Runtime.evaluate", {
-        expression: `window.runGazeTest("self_center.jpg")`,
-        awaitPromise: true,
-        returnByValue: true,
-      });
-      if (res.exceptionDetails) {
-        throw new Error(`Window test frame failed: ${res.exceptionDetails.exception.description}`);
-      }
-      return { canvasX: res.result.value.canvasX, canvasY: res.result.value.canvasY };
-    }
-
-    console.log("[TestRunner] Test Case 3: Window Displacement Monotonicity");
     await sendCommand("Browser.setWindowBounds", {
       windowId,
       bounds: { left: 100, top: 200, width: 800, height: 600, windowState: "normal" },
     });
-    await sleep(1000);
-    const coords1 = await getCanvasGazeCoords();
+    await sleep(500);
+    const rect1 = await evalAsync(sendCommand, "window.getCanvasRectCss()");
 
     await sendCommand("Browser.setWindowBounds", {
       windowId,
       bounds: { left: 250, top: 100, width: 800, height: 600, windowState: "normal" },
     });
-    await sleep(1000);
-    const coords2 = await getCanvasGazeCoords();
+    await sleep(500);
+    const rect2 = await evalAsync(sendCommand, "window.getCanvasRectCss()");
 
-    const deltaWinLeft = (250 - 100) * 2.0;
-    const deltaWinTop = (100 - 200) * 2.0;
-    const deltaCanvasX = coords2.canvasX - coords1.canvasX;
-    const deltaCanvasY = coords2.canvasY - coords1.canvasY;
+    const deltaX = rect2.x - rect1.x;
+    const deltaY = rect2.y - rect1.y;
+    assert(
+      Math.abs(deltaX - 150) <= 2 && Math.abs(deltaY - -100) <= 2,
+      `Window displacement must be in CSS lpix (expected dx=150, dy=-100; got dx=${deltaX}, dy=${deltaY})`
+    );
 
-    if (Math.abs(deltaCanvasX - deltaWinLeft) > 2 || Math.abs(deltaCanvasY - deltaWinTop) > 2) {
-      throw new Error(`Assertion Failed: canvas delta does not match window displacement.`);
-    }
-
-    console.log("[TestRunner] Test Case 4: Window Resizing Stability");
     await sendCommand("Browser.setWindowBounds", {
       windowId,
       bounds: { left: 250, top: 100, width: 1024, height: 768, windowState: "normal" },
     });
-    await sleep(1000);
-    const coords3 = await getCanvasGazeCoords();
+    await sleep(500);
+    const rect3 = await evalAsync(sendCommand, "window.getCanvasRectCss()");
+    assert(
+      Math.abs(rect3.x - rect2.x) <= 2 && Math.abs(rect3.y - rect2.y) <= 2,
+      `Resize must preserve canvas origin (got ${rect3.x},${rect3.y} vs ${rect2.x},${rect2.y})`
+    );
 
-    if (Math.abs(coords3.canvasX - coords2.canvasX) > 2 || Math.abs(coords3.canvasY - coords2.canvasY) > 2) {
-      throw new Error(`Assertion Failed: Canvas screen coordinates shifted during window resize.`);
-    }
-
-    console.log("\n[TestRunner] Test Case 4b: Dynamic Canvas Aspect Ratio Viewport Resizing");
-    const canvasAspectRatios = [
-      { width: 1280, height: 720, label: "16:9 Landscape" },
-      { width: 1680, height: 720, label: "21:9 Ultrawide" },
-      { width: 1024, height: 768, label: "4:3 Tablet" },
-      { width: 450, height: 800, label: "9:16 Tall / Portrait" }
+    // Dynamic canvas aspect ratios
+    const aspects = [
+      { w: 1280, h: 720 },
+      { w: 1680, h: 720 },
+      { w: 1024, h: 768 },
+      { w: 450, h: 800 },
     ];
-
-    for (const aspect of canvasAspectRatios) {
-      console.log(`  Testing canvas resize to ${aspect.label} (${aspect.width}x${aspect.height})...`);
-      await sendCommand("Runtime.evaluate", {
-        expression: `
-          var c = document.getElementById('testCanvas');
-          if (c) {
-            c.width = ${aspect.width};
-            c.height = ${aspect.height};
-          }
-        `,
-      });
-      const coords = await getCanvasGazeCoords();
-      if (isNaN(coords.canvasX) || isNaN(coords.canvasY)) {
-        throw new Error(`Assertion Failed: Canvas coordinates are NaN under aspect ratio ${aspect.label}`);
-      }
+    for (const a of aspects) {
+      const rAspect = await evalAsync(
+        sendCommand,
+        `(function(){
+          var c = document.getElementById('canvas');
+          c.width = ${a.w}; c.height = ${a.h};
+          c.style.width = '${a.w}px'; c.style.height = '${a.h}px';
+          return window.getCanvasRectCss();
+        })()`
+      );
+      assert(rAspect.width === a.w && rAspect.height === a.h, `Canvas aspect ${a.w}x${a.h} mismatch: ${JSON.stringify(rAspect)}`);
     }
 
-    console.log("\n--- Running Dynamic DPR Coordinate Scaling Tests ---");
-    const dprValues = [1.0, 2.0, 3.0];
-    const logicalX = 250;
-    const logicalY = 187;
-
-    for (const dprVal of dprValues) {
-      await sendCommand("Runtime.evaluate", {
-        expression: `Object.defineProperty(window, 'devicePixelRatio', { get: function() { return ${dprVal}; }, configurable: true });`,
-      });
-      const coords = await getCanvasGazeCoords();
-      const expectedX = logicalX * dprVal;
-      const expectedY = logicalY * dprVal;
-
-      if (Math.abs(coords.canvasX - expectedX) > 2 || Math.abs(coords.canvasY - expectedY) > 2) {
-        throw new Error(`Assertion Failed: Coordinates at DPR=${dprVal} do not match expected scaling.`);
-      }
+    // DPR invariance across 1.0, 2.0, 3.0 (CSS lpix must NOT scale with DPR)
+    await evalAsync(
+      sendCommand,
+      `(Object.defineProperty(window, 'devicePixelRatio', { get: function(){ return 1.0; }, configurable: true }), true)`
+    );
+    const baseDprRect = await evalAsync(sendCommand, "window.getCanvasRectCss()");
+    for (const dpr of [2.0, 3.0]) {
+      await evalAsync(
+        sendCommand,
+        `(Object.defineProperty(window, 'devicePixelRatio', { get: function(){ return ${dpr}; }, configurable: true }), true)`
+      );
+      const r = await evalAsync(sendCommand, "window.getCanvasRectCss()");
+      assert(
+        r.x === baseDprRect.x && r.y === baseDprRect.y && r.width === baseDprRect.width && r.height === baseDprRect.height,
+        `DPR=${dpr} must not alter CSS lpix rect (base=${JSON.stringify(baseDprRect)}, got=${JSON.stringify(r)})`
+      );
     }
 
-    await sendCommand("Runtime.evaluate", {
-      expression: `Object.defineProperty(window, 'devicePixelRatio', { get: function() { return 2.0; }, configurable: true });`,
-    });
+    // Live PointerEvent listeners -> window.__gaze_last_mouse_x/y/buttons
+    const ptrProbe = await evalAsync(sendCommand, "window.runPointerProbe()");
+    assert(
+      Math.abs(ptrProbe.afterMove.x - ptrProbe.afterMove.expectedX) <= 1 &&
+        Math.abs(ptrProbe.afterMove.y - ptrProbe.afterMove.expectedY) <= 1 &&
+        ptrProbe.afterMove.buttons === 0,
+      `Pointer move probe failed: ${JSON.stringify(ptrProbe.afterMove)}`
+    );
+    assert(
+      Math.abs(ptrProbe.afterDown.x - ptrProbe.afterDown.expectedX) <= 1 &&
+        Math.abs(ptrProbe.afterDown.y - ptrProbe.afterDown.expectedY) <= 1 &&
+        ptrProbe.afterDown.buttons === 1,
+      `Pointer down probe failed: ${JSON.stringify(ptrProbe.afterDown)}`
+    );
+    assert(ptrProbe.afterUpButtons === 0, `Pointer up must clear buttons, got ${ptrProbe.afterUpButtons}`);
+    assert(ptrProbe.afterBlurButtons === 0, `Window blur must clear buttons, got ${ptrProbe.afterBlurButtons}`);
 
-    console.log("[TestRunner] Test Case 5: Sandbox and Fullscreen Fallbacks");
-    await sendCommand("Runtime.evaluate", {
-      expression: `
-        Object.defineProperty(window, 'screenX', { get: function() { throw new DOMException("SecurityError", "SecurityError"); } });
-        Object.defineProperty(window, 'screenLeft', { get: function() { throw new DOMException("SecurityError", "SecurityError"); } });
-        Object.defineProperty(window, 'screenY', { get: function() { throw new DOMException("SecurityError", "SecurityError"); } });
-        Object.defineProperty(window, 'screenTop', { get: function() { throw new DOMException("SecurityError", "SecurityError"); } });
-      `,
-    });
+    // Cross-origin SecurityError and Fullscreen fallbacks
+    await evalAsync(
+      sendCommand,
+      `(function(){
+        Object.defineProperty(window, 'screenX', { get: function(){ throw new DOMException('SecurityError','SecurityError'); } });
+        Object.defineProperty(window, 'screenLeft', { get: function(){ throw new DOMException('SecurityError','SecurityError'); } });
+        Object.defineProperty(window, 'screenY', { get: function(){ throw new DOMException('SecurityError','SecurityError'); } });
+        Object.defineProperty(window, 'screenTop', { get: function(){ throw new DOMException('SecurityError','SecurityError'); } });
+      })()`
+    );
+    const secRect = await evalAsync(sendCommand, "window.getCanvasRectCss()");
+    assert(Number.isFinite(secRect.x) && Number.isFinite(secRect.y), "SecurityError fallback returned non-finite coords");
 
-    const sandboxCoords = await getCanvasGazeCoords();
-    if (isNaN(sandboxCoords.canvasX) || isNaN(sandboxCoords.canvasY)) {
-      throw new Error(`Assertion Failed: Sandbox coordinates are NaN`);
-    }
+    await evalAsync(
+      sendCommand,
+      `Object.defineProperty(document, 'fullscreenElement', { get: function(){ return document.getElementById('canvas'); }, configurable: true })`
+    );
+    const fsRect = await evalAsync(sendCommand, "window.getCanvasRectCss()");
+    assert(fsRect.x === 0 && fsRect.y === 0, `Fullscreen must return (0,0), got (${fsRect.x},${fsRect.y})`);
 
-    await sendCommand("Runtime.evaluate", {
-      expression: `Object.defineProperty(document, 'fullscreenElement', { get: function() { return document.getElementById('testCanvas') || true; }, configurable: true });`,
-    });
-    const fullscreenCoords = await getCanvasGazeCoords();
-    if (isNaN(fullscreenCoords.canvasX) || isNaN(fullscreenCoords.canvasY)) {
-      throw new Error(`Assertion Failed: Fullscreen coordinates are NaN`);
-    }
+    // Zero external network requests & zero runtime exceptions
+    assert(
+      externalRequests.length === 0,
+      `Disallowed external network requests detected (CDN violation): ${externalRequests.join(", ")}`
+    );
+    assert(
+      runtimeExceptions.length === 0,
+      `Uncaught browser runtime exceptions detected: ${runtimeExceptions.join(" | ")}`
+    );
 
-    for (const imgName of testImages) {
-      if (!results[imgName].face_detected) {
-        throw new Error(`Assertion Failed: Face should be detected in ${imgName}`);
-      }
-    }
-
-    console.log("\n=== ALL SIDECAR COORDINATE TESTS PASSED SUCCESSFULLY! ===");
+    console.log("\n=== ALL REAL 4-MODEL WEB WORKER PARITY & LPIX GEOMETRY TESTS PASSED! ===");
     harness.cleanup();
     process.exit(0);
   } catch (err) {

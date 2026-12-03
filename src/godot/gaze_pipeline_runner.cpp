@@ -1,8 +1,8 @@
 #include "gaze_pipeline_runner.hpp"
 #include "gaze_frame.hpp"
-#include "vision_server.hpp"
 #include "godot_files.hpp"
 #include "log.hpp"
+#include "vision_server.hpp"
 
 #ifndef WEB_ENABLED
 #include "../native/gaze_tracking_pipeline.hpp"
@@ -13,6 +13,166 @@
 #include <vector>
 
 namespace godot {
+
+namespace {
+
+template <size_t N>
+void attach_pool_wrappers(Gaze::Pool<Gaze::GazeFrameData, N> &pool) {
+    for (size_t i = 0; i < pool.size; ++i) {
+        Gaze::GazeFrameData *data = pool.get(i);
+        if (data && !data->userdata) {
+            data->userdata = memnew(GazeFrame);
+        }
+    }
+}
+
+template <size_t N>
+void free_pool_wrappers(Gaze::Pool<Gaze::GazeFrameData, N> &pool, Gaze::GazeFrameData *&active_read) {
+    if (active_read) {
+        pool.release(active_read);
+        active_read = nullptr;
+    }
+    for (size_t i = 0; i < pool.size; ++i) {
+        Gaze::GazeFrameData *data = pool.get(i);
+        if (data && data->userdata) {
+            GazeFrame *wrapper = static_cast<GazeFrame *>(data->userdata);
+            memdelete(wrapper);
+            data->userdata = nullptr;
+        }
+    }
+}
+
+struct LoadedModelBuffers {
+    std::vector<uint8_t> face_detector;
+    std::vector<uint8_t> eye_openness;
+    std::vector<uint8_t> gaze;
+    std::vector<uint8_t> landmarks;
+};
+
+bool load_four_ort_models(LoadedModelBuffers &out) {
+    ProjectSettings *ps = ProjectSettings::get_singleton();
+    if (!ps) {
+        Gaze::log_error("GazeServer_StartProcessing_NoProjectSettings");
+        return false;
+    }
+
+    auto load_required_model = [&](const char *setting_key, const char *default_prefix, const char *label) -> std::vector<uint8_t> {
+        String prefix = ps->has_setting(setting_key) ? (String)ps->get_setting(setting_key) : String(default_prefix);
+        String resolved = resolve_model_path(prefix);
+        if (resolved.is_empty()) {
+            Gaze::log_error("GazeServer_StartProcessing_MissingModel", "model", label, "setting", setting_key);
+            return {};
+        }
+        return load_file_buffer(resolved);
+    };
+
+    out.face_detector = load_required_model("gaze/models/face_detector_prefix", "face_detection_yunet_2023mar", "face_detector");
+    out.eye_openness = load_required_model("gaze/models/eye_openness_prefix", "open_closed_eye", "eye_openness");
+    out.gaze = load_required_model("gaze/models/gaze_prefix", "gaze-estimation-adas-0002", "gaze");
+    out.landmarks = load_required_model("gaze/models/landmarks_prefix", "facial-landmarks-35-adas-0002", "landmarks");
+
+    if (out.face_detector.empty() || out.eye_openness.empty() || out.gaze.empty() || out.landmarks.empty()) {
+        Gaze::log_error(
+            "GazeServer_StartProcessing_MissingModelBuffer",
+            "face_ok", !out.face_detector.empty(),
+            "eye_ok", !out.eye_openness.empty(),
+            "gaze_ok", !out.gaze.empty(),
+            "landmarks_ok", !out.landmarks.empty()
+        );
+        return false;
+    }
+    return true;
+}
+
+double resolve_effective_focal_length(
+    VisionServer *vs,
+    RID p_camera_rid,
+    const Ref<GazeDeviceProfile> &p_profile,
+    int p_frame_width
+) {
+    const double vs_focal = (vs && p_camera_rid.is_valid()) ? vs->camera_get_focal_length(p_camera_rid) : -1.0;
+    if (vs_focal > 0.0) {
+        return vs_focal;
+    }
+    if (p_profile.is_valid() && p_frame_width > 0) {
+        return p_profile->get_focal_length_px(static_cast<double>(p_frame_width));
+    }
+    return -1.0;
+}
+
+#ifdef WEB_ENABLED
+void unpack_web_packet(
+    double p_timestamp,
+    const float *p,
+    const uint8_t *p_left_eye_bgr,
+    const uint8_t *p_right_eye_bgr,
+    Gaze::GazeFrameData *slot
+) {
+    slot->timestamp = p_timestamp;
+    slot->face_detected = (p[0] > 0.5f);
+    slot->gaze_success = (p[1] > 0.5f);
+    slot->is_temporal_tracking = (p[2] > 0.5f);
+    slot->tracking_mode = slot->is_temporal_tracking
+        ? Gaze::PipelineTrackingMode::TRACKING
+        : Gaze::PipelineTrackingMode::SEEKING;
+    slot->camera_width = static_cast<int>(p[3]);
+    slot->camera_height = static_cast<int>(p[4]);
+    slot->roll_hint_rad = p[5];
+    slot->left_eye_openness = p[6];
+    slot->right_eye_openness = p[7];
+    slot->face_score = p[8];
+    slot->landmark_rmse_px = p[9];
+    slot->landmark_quality = p[10];
+
+    if (slot->face_detected) {
+        auto &b = slot->head_transform.basis;
+        b.x = Gaze::GodotCameraVector3(p[11], p[12], p[13]);
+        b.y = Gaze::GodotCameraVector3(p[14], p[15], p[16]);
+        b.z = Gaze::GodotCameraVector3(p[17], p[18], p[19]);
+        slot->head_transform.origin = Gaze::GodotCameraVector3(p[20], p[21], p[22]);
+        slot->head_translation = slot->head_transform.origin;
+        slot->head_rotation = Gaze::SpacedVector3<Gaze::Space::GodotCameraEuler>(p[23], p[24], p[25]);
+        slot->gaze_origin = Gaze::GodotCameraVector3(p[26], p[27], p[28]);
+        slot->gaze_direction = Gaze::GodotCameraVector3(p[29], p[30], p[31]);
+        slot->face_bbox_cam = Gaze::GazeRect(p[32], p[33], p[34], p[35]);
+        for (int k = 0; k < 8; ++k) {
+            slot->face_obb_cam_px[k] = p[36 + k];
+        }
+        slot->has_landmarks_2d = true;
+        for (int k = 0; k < 70; ++k) {
+            slot->landmarks_2d_px[k] = p[44 + k];
+        }
+    } else {
+        slot->has_landmarks_2d = false;
+        slot->face_bbox_cam = Gaze::GazeRect();
+        std::memset(slot->face_obb_cam_px, 0, sizeof(slot->face_obb_cam_px));
+        std::memset(slot->landmarks_2d_px, 0, sizeof(slot->landmarks_2d_px));
+    }
+
+    slot->timings.roll_prewarp_ms = p[114];
+    slot->timings.face_yunet_ms = p[115];
+    slot->timings.landmark_adas_ms = p[116];
+    slot->timings.pnp_solve_ms = p[117];
+    slot->timings.eye_crop_warp_ms = p[118];
+    slot->timings.eye_state_ms = p[119];
+    slot->timings.gaze_direction_ms = p[120];
+    slot->timings.unroll_ms = p[121];
+    slot->timings.total_pipeline_ms = p[122];
+
+    GazeFrame *wrapper = static_cast<GazeFrame *>(slot->userdata);
+    if (wrapper) {
+        wrapper->set_camera_size(Vector2i(slot->camera_width, slot->camera_height));
+        if (p_left_eye_bgr && wrapper->get_left_eye_buffer_ptr()) {
+            std::memcpy(wrapper->get_left_eye_buffer_ptr(), p_left_eye_bgr, Gaze::EYE_CROP_BYTES);
+        }
+        if (p_right_eye_bgr && wrapper->get_right_eye_buffer_ptr()) {
+            std::memcpy(wrapper->get_right_eye_buffer_ptr(), p_right_eye_bgr, Gaze::EYE_CROP_BYTES);
+        }
+    }
+}
+#endif
+
+} // namespace
 
 GazePipelineRunner::GazePipelineRunner() {
 #ifndef WEB_ENABLED
@@ -37,13 +197,12 @@ void GazePipelineRunner::init_from_settings() {
 
 #ifndef WEB_ENABLED
     if (pipeline) {
-        for (size_t i = 0; i < pipeline->frame_pool.size; ++i) {
-            Gaze::GazeFrameData *data = pipeline->frame_pool.get(i);
-            if (data) {
-                GazeFrame *wrapper = memnew(GazeFrame);
-                data->userdata = wrapper;
-            }
-        }
+        attach_pool_wrappers(pipeline->frame_pool);
+    }
+#else
+    attach_pool_wrappers(web_frame_pool);
+    if (web_binding.is_null()) {
+        web_binding.instantiate();
     }
 #endif
 }
@@ -52,20 +211,20 @@ void GazePipelineRunner::destroy_pool_wrappers() {
     std::lock_guard<std::mutex> lock(lifecycle_mutex);
 #ifndef WEB_ENABLED
     if (pipeline) {
-        if (active_read_data) {
-            pipeline->frame_pool.release(active_read_data);
-            active_read_data = nullptr;
-        }
-        for (size_t i = 0; i < pipeline->frame_pool.size; ++i) {
-            Gaze::GazeFrameData *data = pipeline->frame_pool.get(i);
-            if (data && data->userdata) {
-                GazeFrame *wrapper = static_cast<GazeFrame *>(data->userdata);
-                memdelete(wrapper);
-                data->userdata = nullptr;
-            }
-        }
+        free_pool_wrappers(pipeline->frame_pool, active_read_data);
         pipeline.reset();
     }
+#else
+    while (!pending_web_results.empty()) {
+        web_frame_pool.release(pending_web_results.front());
+        pending_web_results.pop_front();
+    }
+    free_pool_wrappers(web_frame_pool, active_read_data);
+    if (web_binding.is_valid()) {
+        web_binding->cleanup();
+        web_binding.unref();
+    }
+    web_models_initialized = false;
 #endif
 }
 
@@ -77,44 +236,40 @@ bool GazePipelineRunner::start_processing_locked(RID p_camera_rid) {
         return false;
     }
     if (!pipeline->is_initialized()) {
-        ProjectSettings *ps = ProjectSettings::get_singleton();
-        if (!ps) {
-            Gaze::log_error("GazeServer_StartProcessing_NoProjectSettings");
+        LoadedModelBuffers models;
+        if (!load_four_ort_models(models)) {
             return false;
         }
-
-        auto load_required_model = [&](const char *setting_key, const char *default_prefix, const char *label) -> std::vector<uint8_t> {
-            String prefix = ps->has_setting(setting_key) ? (String)ps->get_setting(setting_key) : String(default_prefix);
-            String resolved = resolve_model_path(prefix);
-            if (resolved.is_empty()) {
-                Gaze::log_error("GazeServer_StartProcessing_MissingModel", "model", label, "setting", setting_key);
-                return {};
-            }
-            return load_file_buffer(resolved);
-        };
-
-        std::vector<uint8_t> face_detector_buffer = load_required_model("gaze/models/face_detector_prefix", "face_detection_yunet_2023mar", "face_detector");
-        std::vector<uint8_t> eye_openness_buffer = load_required_model("gaze/models/eye_openness_prefix", "open_closed_eye", "eye_openness");
-        std::vector<uint8_t> gaze_buffer = load_required_model("gaze/models/gaze_prefix", "gaze-estimation-adas-0002", "gaze");
-        std::vector<uint8_t> landmarks_buffer = load_required_model("gaze/models/landmarks_prefix", "facial-landmarks-35-adas-0002", "landmarks");
-
-        if (face_detector_buffer.empty() || eye_openness_buffer.empty() || gaze_buffer.empty() || landmarks_buffer.empty()) {
-            Gaze::log_error("GazeServer_StartProcessing_MissingModelBuffer",
-                "face_ok", !face_detector_buffer.empty(),
-                "eye_ok", !eye_openness_buffer.empty(),
-                "gaze_ok", !gaze_buffer.empty(),
-                "landmarks_ok", !landmarks_buffer.empty());
-            return false;
-        }
-
-        bool init_ok = pipeline->initialize(face_detector_buffer, gaze_buffer, eye_openness_buffer, landmarks_buffer);
-        if (!init_ok) {
+        if (!pipeline->initialize(models.face_detector, models.gaze, models.eye_openness, models.landmarks)) {
             Gaze::log_error("GazeServer_StartProcessing_FailedModelInit");
             return false;
         }
     }
     pipeline->set_config(active_config);
     pipeline->start();
+#else
+    if (web_binding.is_null()) {
+        web_binding.instantiate();
+    }
+    web_binding->setup_callbacks();
+    if (!web_models_initialized) {
+        LoadedModelBuffers models;
+        if (!load_four_ort_models(models)) {
+            return false;
+        }
+        Gaze::log_info(
+            "GazePipelineRunner_WebInitModels",
+            "yunet_bytes", static_cast<int>(models.face_detector.size()),
+            "landmarks_bytes", static_cast<int>(models.landmarks.size()),
+            "eye_bytes", static_cast<int>(models.eye_openness.size()),
+            "gaze_bytes", static_cast<int>(models.gaze.size())
+        );
+        if (!web_binding->init_models(models.face_detector, models.landmarks, models.eye_openness, models.gaze)) {
+            Gaze::log_error("GazeServer_StartProcessing_FailedWebModelInit");
+            return false;
+        }
+        web_models_initialized = true;
+    }
 #endif
 
     VisionServer *vs = VisionServer::get_singleton();
@@ -141,6 +296,14 @@ void GazePipelineRunner::stop_processing_locked(RID p_camera_rid) {
         Gaze::log_info(2, "GazeServer_StopProcessing_PipelineStop_Began");
         pipeline->stop();
         Gaze::log_info(2, "GazeServer_StopProcessing_PipelineStop_Finished");
+    }
+#else
+    while (!pending_web_results.empty()) {
+        web_frame_pool.release(pending_web_results.front());
+        pending_web_results.pop_front();
+    }
+    if (web_binding.is_valid()) {
+        web_binding->reset_worker();
     }
 #endif
 
@@ -224,6 +387,14 @@ void GazePipelineRunner::clear_work_queue() {
     if (pipeline) {
         pipeline->clear_work_queue();
     }
+#else
+    while (!pending_web_results.empty()) {
+        web_frame_pool.release(pending_web_results.front());
+        pending_web_results.pop_front();
+    }
+    if (web_binding.is_valid()) {
+        web_binding->reset_worker();
+    }
 #endif
 }
 
@@ -257,6 +428,12 @@ Gaze::GazeFrameData *GazePipelineRunner::pop_completed_result() {
     if (pipeline && pipeline->pop_result(&completed_data)) {
         return completed_data;
     }
+#else
+    if (!pending_web_results.empty()) {
+        Gaze::GazeFrameData *completed_data = pending_web_results.front();
+        pending_web_results.pop_front();
+        return completed_data;
+    }
 #endif
     return nullptr;
 }
@@ -267,8 +444,12 @@ void GazePipelineRunner::swap_active_read_data(Gaze::GazeFrameData *p_new_data) 
     if (active_read_data && pipeline) {
         pipeline->frame_pool.release(active_read_data);
     }
-    active_read_data = p_new_data;
+#else
+    if (active_read_data) {
+        web_frame_pool.release(active_read_data);
+    }
 #endif
+    active_read_data = p_new_data;
 }
 
 bool GazePipelineRunner::submit_camera_frame(
@@ -278,12 +459,9 @@ bool GazePipelineRunner::submit_camera_frame(
     float p_roll_hint_rad
 ) {
     std::lock_guard<std::mutex> lock(lifecycle_mutex);
-#ifndef WEB_ENABLED
-    if (!pipeline || pipeline->is_busy() || !p_camera_rid.is_valid()) {
-        return false;
-    }
     VisionServer *vs = VisionServer::get_singleton();
-    if (!vs) {
+#ifndef WEB_ENABLED
+    if (!pipeline || pipeline->is_busy() || !p_camera_rid.is_valid() || !vs) {
         return false;
     }
     Gaze::Frame current_frame;
@@ -304,15 +482,7 @@ bool GazePipelineRunner::submit_camera_frame(
     write_data->camera_height = current_frame.height;
     write_data->timestamp = current_frame.timestamp;
 
-    double vs_focal = vs->camera_get_focal_length(p_camera_rid);
-    if (vs_focal > 0.0) {
-        write_data->camera_focal_length_px = vs_focal;
-    } else if (p_profile.is_valid()) {
-        // Use native raw frame width before Stage 0 90/270 dimension swap.
-        write_data->camera_focal_length_px = p_profile->get_focal_length_px(static_cast<double>(current_frame.width));
-    } else {
-        write_data->camera_focal_length_px = -1.0;
-    }
+    write_data->camera_focal_length_px = resolve_effective_focal_length(vs, p_camera_rid, p_profile, current_frame.width);
     write_data->camera_fov_degrees = p_profile.is_valid()
         ? p_profile->get_camera_hfov_deg()
         : vs->camera_get_fov(p_camera_rid);
@@ -336,9 +506,57 @@ bool GazePipelineRunner::submit_camera_frame(
     pipeline->push_frame_request(write_data);
     return true;
 #else
-    return false;
+    if (web_binding.is_null()) {
+        return false;
+    }
+
+    Gaze::Frame current_frame;
+    const bool has_frame = vs && p_camera_rid.is_valid() && vs->get_camera_current_frame(p_camera_rid, current_frame)
+        && current_frame.data != nullptr && current_frame.width > 0 && current_frame.height > 0;
+    const int frame_w = has_frame ? current_frame.width : active_config.desired_camera_width;
+    const double focal_px = resolve_effective_focal_length(vs, p_camera_rid, p_profile, frame_w);
+    const double roll_deg = p_profile.is_valid() ? p_profile->get_camera_roll_deg() : 0.0;
+    const bool preview_req = (vs && p_camera_rid.is_valid()) ? vs->camera_is_preview_requested(p_camera_rid) : false;
+    const bool crop_req = web_crop_requested || preview_req;
+
+    web_binding->set_flags(focal_px, roll_deg, p_auto_roll_enabled, p_roll_hint_rad, preview_req, crop_req);
+
+    if (!has_frame || !web_binding->is_worker_ready() || web_binding->is_worker_busy()) {
+        return false;
+    }
+    return web_binding->submit_bgr_frame(current_frame.data, current_frame.width, current_frame.height, current_frame.timestamp);
 #endif
 }
+
+#ifdef WEB_ENABLED
+bool GazePipelineRunner::enqueue_web_result(
+    double p_timestamp,
+    const float *p_packet_128,
+    const uint8_t *p_left_eye_bgr,
+    const uint8_t *p_right_eye_bgr
+) {
+    if (!p_packet_128) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(lifecycle_mutex);
+    Gaze::GazeFrameData *slot = web_frame_pool.take();
+    if (!slot && !pending_web_results.empty()) {
+        slot = pending_web_results.front();
+        pending_web_results.pop_front();
+    }
+    if (!slot) {
+        return false;
+    }
+    unpack_web_packet(p_timestamp, p_packet_128, p_left_eye_bgr, p_right_eye_bgr, slot);
+    pending_web_results.push_back(slot);
+    return true;
+}
+
+void GazePipelineRunner::set_web_crop_requested(bool p_requested) {
+    std::lock_guard<std::mutex> lock(lifecycle_mutex);
+    web_crop_requested = p_requested;
+}
+#endif
 
 Dictionary GazePipelineRunner::get_pipeline_stage_timings(RID p_camera_rid) const {
     Dictionary d;
@@ -351,7 +569,6 @@ Dictionary GazePipelineRunner::get_pipeline_stage_timings(RID p_camera_rid) cons
     }
     d["capture_gpu_readback_ms"] = readback_ms;
 
-#ifndef WEB_ENABLED
     if (active_read_data) {
         d["roll_prewarp_ms"] = active_read_data->timings.roll_prewarp_ms;
         d["face_yunet_ms"] = active_read_data->timings.face_yunet_ms;
@@ -368,7 +585,6 @@ Dictionary GazePipelineRunner::get_pipeline_stage_timings(RID p_camera_rid) cons
         d["pipeline_fps"] = fps;
         return d;
     }
-#endif
 
     d["roll_prewarp_ms"] = 0.0;
     d["face_yunet_ms"] = 0.0;

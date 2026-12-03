@@ -9,18 +9,57 @@ GODOT_EMSDK_MAP = {
     "4.3": "3.1.64",
     "4.4": "3.1.64",
     "4.5": "3.1.64",
-    "4.7": "4.0.20"
+    "4.7": "4.0.20",
+    "4.8": "6.0.12",
 }
 
-def get_active_emcc_version():
-    # Prepend emsdk bin directory if using asdf to bypass shim resolution issues
+def _read_tool_versions_emsdk():
+    tv_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".tool-versions")
+    if not os.path.isfile(tv_path):
+        return None
     try:
-        emsdk_path = subprocess.check_output(["asdf", "where", "emsdk"], text=True).strip()
-        emscripten_bin = os.path.join(emsdk_path, "upstream", "emscripten")
-        if os.path.isdir(emscripten_bin):
-            os.environ["PATH"] = emscripten_bin + os.pathsep + os.environ.get("PATH", "")
+        with open(tv_path, "r", encoding="utf-8") as f:
+            for line in f:
+                parts = line.strip().split()
+                if len(parts) >= 2 and parts[0] == "emsdk":
+                    return parts[1]
     except Exception:
         pass
+    return None
+
+def get_active_emcc_version():
+    # Prepend emsdk bin directory from repo .tool-versions / asdf to bypass shim resolution issues
+    preferred_ver = _read_tool_versions_emsdk()
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    emscripten_bin = None
+
+    if preferred_ver:
+        candidate = os.path.expanduser(f"~/.asdf/installs/emsdk/{preferred_ver}/upstream/emscripten")
+        if os.path.isdir(candidate):
+            emscripten_bin = candidate
+
+    if not emscripten_bin:
+        try:
+            emsdk_path = subprocess.check_output(
+                ["asdf", "where", "emsdk"], cwd=repo_root, stderr=subprocess.DEVNULL, text=True
+            ).strip()
+            candidate = os.path.join(emsdk_path, "upstream", "emscripten")
+            if os.path.isdir(candidate):
+                emscripten_bin = candidate
+        except Exception:
+            pass
+
+    if not emscripten_bin:
+        asdf_installs = os.path.expanduser("~/.asdf/installs/emsdk")
+        if os.path.isdir(asdf_installs):
+            for entry in sorted(os.listdir(asdf_installs), reverse=True):
+                candidate = os.path.join(asdf_installs, entry, "upstream", "emscripten")
+                if os.path.isdir(candidate):
+                    emscripten_bin = candidate
+                    break
+
+    if emscripten_bin:
+        os.environ["PATH"] = emscripten_bin + os.pathsep + os.environ.get("PATH", "")
 
     try:
         output = subprocess.check_output(["emcc", "--version"]).decode("utf-8")
@@ -40,16 +79,19 @@ def get_templates_dir():
         return os.path.expanduser("~/.local/share/godot/export_templates")
 
 def get_godot_version():
-    # 1. Try running godot from PATH
-    for cmd in ["godot", "godot4"]:
+    # 1. Try running godot from PATH or standard macOS bundle location
+    candidates = ["godot", "godot4"]
+    if sys.platform == "darwin":
+        candidates.append("/Applications/Godot.app/Contents/MacOS/Godot")
+    for cmd in candidates:
         try:
             output = subprocess.check_output([cmd, "--version"]).decode("utf-8").strip()
             match = re.match(r"^([0-9]+\.[0-9]+)", output)
             if match:
-                return match.group(1), f"from active '{cmd}' command"
+                return match.group(1), output, f"from '{cmd}'"
         except (subprocess.CalledProcessError, FileNotFoundError):
             pass
-            
+
     # 2. Try scanning local export templates folder
     templates_dir = get_templates_dir()
     if os.path.isdir(templates_dir):
@@ -60,9 +102,9 @@ def get_godot_version():
                 versions.append(match.group(1))
         if versions:
             versions.sort(key=lambda s: [int(x) for x in s.split('.')])
-            return versions[-1], "detected in Godot export_templates folder"
-            
-    return None, None
+            return versions[-1], versions[-1], "detected in Godot export_templates folder"
+
+    return None, None, None
 
 def get_emscripten_version_from_template(godot_version_str):
     templates_dir = get_templates_dir()
@@ -96,24 +138,27 @@ def main():
     print("=== Godot Web GDExtension Toolchain Verification ===")
     
     emcc_ver = get_active_emcc_version()
-    godot_ver, source = get_godot_version()
-    
+    godot_ver, godot_full_ver, source = get_godot_version()
+
     if not emcc_ver:
         print("\033[91m[ERROR] Emscripten compiler (emcc) not found in PATH!\033[0m")
         print("Please install the Emscripten SDK and add it to your environment/asdf.")
         sys.exit(1)
-        
+
     print(f"Active Emscripten (emcc): {emcc_ver}")
-    
+
     if not godot_ver:
         print("\033[93m[WARNING] Could not automatically detect Godot Engine version.\033[0m")
         print("Defaulting check to Godot 4.7 target...")
         godot_ver = "4.7"
     else:
-        print(f"Target Godot Version:     {godot_ver} ({source})")
-        
+        print(f"Target Godot Version:     {godot_full_ver} ({source})")
+
     # Attempt dynamic version check from the actual templates first
     expected_emcc, template_file = get_emscripten_version_from_template(godot_ver)
+    templates_dir = get_templates_dir()
+    available_templates = sorted(os.listdir(templates_dir)) if os.path.isdir(templates_dir) else []
+    print(f"Installed Templates:      {available_templates}")
     if expected_emcc:
         print(f"Expected Emscripten:      {expected_emcc} (extracted from {os.path.basename(template_file)})")
     else:
@@ -123,7 +168,7 @@ def main():
             expected_emcc = "4.0.20"
             print(f"[INFO] No explicit Emscripten version mapped. Defaulting check to {expected_emcc}")
         else:
-            print(f"Expected Emscripten:      {expected_emcc} (static fallback mapping)")
+            print(f"Expected Emscripten:      {expected_emcc} (static fallback mapping — no matching {godot_ver} template zip found)")
             
     if emcc_ver != expected_emcc:
         print("\n\033[91m[WARNING] Emscripten Version Mismatch Detected!\033[0m")

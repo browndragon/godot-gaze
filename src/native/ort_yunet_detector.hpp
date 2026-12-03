@@ -8,6 +8,7 @@
 #include "../core/pipeline_config.hpp"
 #include "../core/opencv_space_conversions.hpp"
 #include "../core/math_defs.hpp"
+#include "../core/model_codecs.hpp"
 #include <onnxruntime_cxx_api.h>
 #include <memory>
 #include <vector>
@@ -15,33 +16,10 @@
 
 namespace Gaze
 {
-    struct YuNetResult
-    {
-        bool face_detected = false;
-        float score = 0.0f;
-
-        float roi_x = 0.0f;
-        float roi_y = 0.0f;
-        float roi_w = 0.0f;
-        float roi_h = 0.0f;
-
-        GodotCameraImageVector2 right_eye_px;
-        GodotCameraImageVector2 left_eye_px;
-        GodotCameraImageVector2 nose_tip_px;
-        GodotCameraImageVector2 mouth_right_px;
-        GodotCameraImageVector2 mouth_left_px;
-    };
-
     class ORTYuNetDetector
     {
     public:
-        struct Anchor
-        {
-            float cx;
-            float cy;
-            float stride_x;
-            float stride_y;
-        };
+        using Anchor = YuNetAnchor;
 
         int input_width = 640;
         int input_height = 640;
@@ -81,6 +59,15 @@ namespace Gaze
 
         bool initialize();
         void set_config(const PipelineConfig &p_config);
+
+        bool infer_from_tensor(
+            const float *input_tensor_data,
+            size_t input_tensor_count,
+            int frame_w,
+            int frame_h,
+            float roll_deg,
+            const std::vector<Anchor> &anchors,
+            YuNetResult &out_result);
 
         bool process_frame_single_pass(const Frame &frame, YuNetResult &out_result, float roll_deg);
         bool process_frame(const Frame &frame, YuNetResult &out_result, float roll_hint_rad = 0.0f);

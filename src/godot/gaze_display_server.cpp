@@ -207,6 +207,9 @@ Vector2 GazeDisplayServer::mouse_get_position() const {
     if (pt.valid) {
         return Vector2(pt.x, pt.y);
     }
+#ifdef WEB_ENABLED
+    return Vector2(pt.x, pt.y);
+#else
     // Fallback if native backend has no valid cursor query (e.g. unsupported/headless)
     DisplayServer *ds = nullptr;
     if (Engine::get_singleton()->has_singleton("DisplayServer")) {
@@ -217,6 +220,7 @@ Vector2 GazeDisplayServer::mouse_get_position() const {
         return Vector2(p.x, p.y);
     }
     return Vector2(pt.x, pt.y);
+#endif
 }
 
 Vector2 GazeDisplayServer::get_window_mouse_position(int p_window) const {
@@ -226,6 +230,9 @@ Vector2 GazeDisplayServer::get_window_mouse_position(int p_window) const {
 
 int64_t GazeDisplayServer::mouse_get_button_state() const {
     int64_t native_buttons = NATIVE_GET_MOUSE_BUTTONS();
+#ifdef WEB_ENABLED
+    return native_buttons;
+#else
     if (native_buttons != 0) {
         return native_buttons;
     }
@@ -237,6 +244,7 @@ int64_t GazeDisplayServer::mouse_get_button_state() const {
         return (int64_t)ds->mouse_get_button_state();
     }
     return 0;
+#endif
 }
 
 

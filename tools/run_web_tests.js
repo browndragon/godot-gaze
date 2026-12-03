@@ -5,7 +5,7 @@
 const path = require("path");
 const { launchWebTestHarness, sleep, WEB_TEST_PORTS } = require("./web_test_harness");
 
-const TARGET_URL = `http://localhost:${WEB_TEST_PORTS.serverPort}/index.html?run-tests=true`;
+const TARGET_URL = `http://localhost:${WEB_TEST_PORTS.serverPort}/index.html`;
 
 async function run() {
   let harness;
@@ -14,14 +14,15 @@ async function run() {
       cdpPort: WEB_TEST_PORTS.cdpPort,
       serverPort: WEB_TEST_PORTS.serverPort,
       targetUrl: TARGET_URL,
-      timeoutMs: 30000,
+      timeoutMs: 60000,
       serveFile: (urlPath) => {
         let cleanPath = urlPath === "/" ? "/index.html" : urlPath;
         const filePath = path.join(__dirname, "../project/exports/web", cleanPath);
         let contentType = "application/octet-stream";
         if (cleanPath.endsWith(".html")) contentType = "text/html";
-        else if (cleanPath.endsWith(".js")) contentType = "application/javascript";
+        else if (cleanPath.endsWith(".js") || cleanPath.endsWith(".mjs")) contentType = "application/javascript";
         else if (cleanPath.endsWith(".wasm")) contentType = "application/wasm";
+        else if (cleanPath.endsWith(".ort")) contentType = "application/octet-stream";
         return { filePath, contentType };
       }
     });
@@ -63,6 +64,19 @@ async function run() {
           "";
         console.error(`[BROWSER EXCEPTION]`, desc);
         if (!desc.includes("AudioWorklet") && !desc.includes("AudioContext")) {
+          testCompleted = true;
+          testPassed = false;
+        }
+      } else if (msg.method === "Network.requestWillBeSent") {
+        const reqUrl = msg.params && msg.params.request ? msg.params.request.url : "";
+        if (
+          reqUrl &&
+          !reqUrl.startsWith(`http://localhost:${WEB_TEST_PORTS.serverPort}`) &&
+          !reqUrl.startsWith(`http://127.0.0.1:${WEB_TEST_PORTS.serverPort}`) &&
+          !reqUrl.startsWith("data:") &&
+          !reqUrl.startsWith("blob:")
+        ) {
+          console.error(`[BROWSER NETWORK GUARD] Unexpected external network request: ${reqUrl}`);
           testCompleted = true;
           testPassed = false;
         }

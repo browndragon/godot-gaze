@@ -1,0 +1,76 @@
+/**
+ * @file web_binding_state.hpp
+ * @brief Web Emscripten JavaScript bindings bridging Godot C++ and gaze_bridge.js (Web only).
+ */
+#pragma once
+
+#ifdef WEB_ENABLED
+#include <godot_cpp/classes/java_script_object.hpp>
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <cstdint>
+#include <vector>
+
+namespace godot {
+
+struct WebResultPayload {
+    double timestamp = 0.0;
+    float packet[128] = {0.0f};
+    bool has_packet = false;
+    std::vector<uint8_t> preview_rgb;
+    int preview_w = 0;
+    int preview_h = 0;
+    std::vector<uint8_t> left_eye_bgr;
+    std::vector<uint8_t> right_eye_bgr;
+};
+
+class WebBindingState : public RefCounted {
+    GDCLASS(WebBindingState, RefCounted);
+
+private:
+    Ref<JavaScriptObject> permission_callback;
+    Ref<JavaScriptObject> feed_callback;
+    Ref<JavaScriptObject> ready_callback;
+    Ref<JavaScriptObject> error_callback;
+    std::vector<uint8_t> rgba_scratch;
+    bool callbacks_initialized = false;
+
+protected:
+    static void _bind_methods();
+
+public:
+    WebBindingState() = default;
+    virtual ~WebBindingState();
+
+    void setup_callbacks();
+    bool init_models(
+        const std::vector<uint8_t> &yunet,
+        const std::vector<uint8_t> &landmarks,
+        const std::vector<uint8_t> &eye_state,
+        const std::vector<uint8_t> &gaze
+    );
+    void set_flags(
+        double focal_length_px,
+        double camera_roll_deg,
+        bool auto_roll_enabled,
+        float roll_hint_rad,
+        bool preview_requested,
+        bool crop_requested
+    );
+    bool submit_bgr_frame(const uint8_t *bgr, int width, int height, double timestamp_sec);
+    void reset_worker();
+    bool is_worker_ready() const;
+    bool is_worker_busy() const;
+    void cleanup();
+
+    static bool extract_latest_result(WebResultPayload &out_payload);
+
+    // Web callbacks invoked from JavaScript
+    void feed_gaze_web_raw(const Array &args);
+    void on_sidecar_ready(const Array &args);
+    void on_permission_result(const Array &args);
+    void on_worker_error(const Array &args);
+};
+
+} // namespace godot
+#endif

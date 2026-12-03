@@ -1,7 +1,7 @@
 # tests/SConscript
 # Child SConscript defining all test compilation and execution targets.
 
-Import("core_env env library target_lib gaze_variant_dir")
+Import("core_env env library target_lib gaze_variant_dir web_worker_bundle")
 
 platform_str = env["platform"]
 if env["platform"] == "ios" and env.get("ios_simulator", False):
@@ -446,24 +446,25 @@ env.AlwaysBuild(godot_scene_exit_run)
 env.Alias("tests/godot/scene_exit", godot_scene_exit_run)
 
 # Web E2E test target
-web_run = env.Command(
-    "build/tests/logs/tests.web.log",
-    [],
+web_godot_run = env.Command(
+    "build/tests/logs/tests.web.godot.log",
+    web_worker_bundle,
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["node", "tools/run_web_tests.js"]
 )
-env.AlwaysBuild(web_run)
+env.AlwaysBuild(web_godot_run)
 
 web_sidecar_run = env.Command(
     "build/tests/logs/tests.web.sidecar.log",
-    [],
+    web_worker_bundle,
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["node", "tools/run_sidecar_gaze_tests.js"]
 )
 env.AlwaysBuild(web_sidecar_run)
 
+env.Alias("tests/web/godot", web_godot_run)
 env.Alias("tests/web/sidecar", web_sidecar_run)
-env.Alias("tests/web", [web_run, web_sidecar_run])
+env.Alias("tests/web", [web_godot_run, web_sidecar_run])
 
 # Android E2E test target
 android_run = env.Command(

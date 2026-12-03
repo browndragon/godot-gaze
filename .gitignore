@@ -49,3 +49,4 @@ thirdparty/opencv/build_wasm/
 thirdparty/opencv/build_js/
 
 exports/
+project/test_resources/

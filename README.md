@@ -14,7 +14,7 @@ Real-time, on-device eye-gaze and 6-DoF head-pose tracking GDExtension for **God
 - **Mouse & Gaze Coexistence**: Built-in `MouseStillnessArbitrator` and bi-directional mouse emulation (`emulate_mouse_from_gaze`, `emulate_gaze_from_mouse`) so physical mouse input takes instant priority and mouse-only dev machines can test gaze UIs without a webcam.
 - **Calibration & Visual Debugger**: Interactive `GazeCalibrationWizard`, persistent `GazeDeviceProfile`, and live `debug_cam_feed.tscn` camera overlay.
 - **Headless CI Testing (`MockVisionServer`)**: Deterministic synthetic camera/gaze driver for automated testing without hardware webcams.
-- **Cross-Platform**: Windows, macOS, Linux, Android, iOS, and Web (WebAssembly + `gaze_sidecar.js`).
+- **Cross-Platform**: Windows, macOS, Linux, Android, iOS, and Web (WebAssembly + Dedicated `GazePipelineCore` WASM Worker & self-hosted `onnxruntime-web`).
 
 ---
 
@@ -270,15 +270,18 @@ All settings are registered under the `gaze/` namespace in **Project -> Project 
 
 When exporting a project to **Web (HTML5 / WebAssembly)**:
 
-1. **Enable the Godot Gaze Editor Plugin**: Activating the plugin registers `GodotGazeExportPlugin`, which automatically copies `res://addons/godot-gaze/bin/gaze_sidecar.js` into your export output folder alongside the HTML/JS bundle.
-2. **Thread Support & Cross-Origin Isolation Headers**:
+1. **Stage Web Worker & Self-Hosted ORT Assets**: Run `bash scripts/setup_web_ort.sh` and `scons web/worker` (also invoked automatically when building `platform=web`) to stage pinned `onnxruntime-web@1.31.1` and `gaze_worker_core.{mjs,wasm}` into `project/addons/godot-gaze/bin/web/`. Deployed Web exports make zero external CDN requests.
+2. **Match Emscripten Version to Godot Web Templates**: Check toolchain alignment with `python3 scripts/verify_web_toolchain.py` (Godot `4.8` templates require Emscripten `6.0.12`).
+3. **Enable the Godot Gaze Editor Plugin**: Activating the plugin registers `GodotGazeExportPlugin`, which automatically copies `res://addons/godot-gaze/bin/web/` (including `gaze_bridge.js`, `gaze_worker.js`, `gaze_worker_core.{mjs,wasm}`, and `ort/`) into `<export_dir>/web/`.
+4. **Thread Support & Cross-Origin Isolation Headers**:
    - If you enable **Thread Support** in your Godot Web export preset, browsers require `SharedArrayBuffer` cross-origin isolation. Your web server **must** send:
      ```http
      Cross-Origin-Opener-Policy: same-origin
      Cross-Origin-Embedder-Policy: require-corp
      ```
    - If your static host does not let you configure custom HTTP headers, **disable Thread Support** in the Web export preset so Godot uses the single-threaded `.wasm` GDExtension binary.
-3. **Web Model Assets**: Web exports initialize `gaze_sidecar.js` (`onnxruntime-web`) against `res://models/face_detection_yunet_2023mar.onnx` and `res://models/gaze-estimation-adas-0002.onnx`. Ensure those non-resource model files are included in your Web export preset's non-resource file filter (`*.onnx, *.ort`).
+5. **Web Model Assets**: Web exports resolve all 4 `.ort` models from `ProjectSettings` (`gaze/models/*_prefix`) via `GazePipelineRunner` and stream their bytes directly into the Web Worker (`onnxruntime-web` WASM EP). Ensure `*.ort` is included in your Web export preset's non-resource file filter (`include_filter="*.ort"`).
+6. **Automated Web Tests**: Run `scons tests/web` (`tests/web/sidecar` real 4-model Worker parity + `tests/web/godot` exported `WebTest` preset in headless Chrome). Use `./scripts/export_web_test.sh` to build/update `project/exports/web/`.
 
 ---
 

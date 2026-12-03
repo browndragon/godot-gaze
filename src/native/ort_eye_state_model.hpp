@@ -5,6 +5,7 @@
 #pragma once
 
 #include "gaze_model.hpp"
+#include "../core/model_codecs.hpp"
 #include <onnxruntime_cxx_api.h>
 #include <memory>
 #include <vector>
@@ -30,8 +31,6 @@ namespace Gaze
         std::vector<float> input_tensor_data;
         const std::vector<int64_t> input_shape = {1, 3, 32, 32};
 
-        void preprocess_eye_crop_32(const uint8_t *raw_crop_60_bgr, float *out_buffer);
-
     public:
         ORTEyeStateModel(const std::string &model_path);
         ORTEyeStateModel(const std::vector<uint8_t> &buffer);
@@ -39,12 +38,7 @@ namespace Gaze
 
         bool initialize();
 
-        /**
-         * @brief Estimates eye openness probability [0.0, 1.0] for a 60x60 BGR eye crop.
-         * @param raw_crop_60_bgr Pointer to 60x60x3 BGR pixel data.
-         * @param out_openness Output float score [0.0 = closed, 1.0 = fully open].
-         * @return True if inference succeeded.
-         */
+        bool infer_raw_tensor(const float *input_tensor_3x32x32, float &out_openness);
         bool estimate_openness(const uint8_t *raw_crop_60_bgr, float &out_openness);
     };
 

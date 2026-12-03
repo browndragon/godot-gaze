@@ -192,9 +192,14 @@ jobs:
         if: matrix.platform == 'web'
         uses: mymindstorm/setup-emsdk@v14
         with:
-          version: '4.0.20'
+          version: '6.0.12'
 
       # Compilation step
+      - name: Stage self-hosted onnxruntime-web assets
+        if: matrix.platform == 'web'
+        shell: bash
+        run: bash scripts/setup_web_ort.sh
+
       - name: Build GDExtension
         shell: bash
         run: |
@@ -315,7 +320,13 @@ jobs:
             "project/addons/godot-gaze/bin/gaze.javascript.template_release.wasm"
             "project/addons/godot-gaze/bin/gaze.javascript.template_debug.threads.wasm"
             "project/addons/godot-gaze/bin/gaze.javascript.template_release.threads.wasm"
-            "project/addons/godot-gaze/bin/gaze_sidecar.js"
+            "project/addons/godot-gaze/bin/web/gaze_bridge.js"
+            "project/addons/godot-gaze/bin/web/gaze_worker.js"
+            "project/addons/godot-gaze/bin/web/gaze_worker_core.mjs"
+            "project/addons/godot-gaze/bin/web/gaze_worker_core.wasm"
+            "project/addons/godot-gaze/bin/web/ort/ort.wasm.min.mjs"
+            "project/addons/godot-gaze/bin/web/ort/ort-wasm-simd-threaded.mjs"
+            "project/addons/godot-gaze/bin/web/ort/ort-wasm-simd-threaded.wasm"
           )
           for f in "${required_bins[@]}"; do
             if [ ! -s "$f" ]; then

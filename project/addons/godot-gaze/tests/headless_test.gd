@@ -16,6 +16,26 @@ func project_ray_to_screen_mm(origin_godot: Vector3, dir_godot: Vector3) -> Vect
 	var pos_y = -(origin_godot.y + t * dir_godot.y)
 	return Vector2(pos_x, pos_y)
 
+func _load_fixture_image(img_name: String) -> Image:
+	for p in ["tests/resources/" + img_name, "../tests/resources/" + img_name]:
+		if FileAccess.file_exists(p):
+			var img_file := Image.load_from_file(p)
+			if img_file:
+				return img_file
+	var res_path := "res://test_resources/" + img_name
+	if ResourceLoader.exists(res_path):
+		var res := ResourceLoader.load(res_path)
+		if res is Texture2D:
+			var img: Image = res.get_image()
+			if img and img.is_compressed():
+				img.decompress()
+			return img
+		if res is Image:
+			if res.is_compressed():
+				res.decompress()
+			return res
+	return null
+
 func run_tests():
 	print("=================== HEADLESS INTEGRATION TESTS ===================")
 	
@@ -618,14 +638,18 @@ func run_tests():
 	gs.set_camera_vision_rid(cam_rid)
 
 	gs.start_processing()
+	if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
+		var js = Engine.get_singleton("JavaScriptBridge")
+		for _w in range(300):
+			if js.eval("Boolean(window.gazeBridge && window.gazeBridge.modelsReady)", true):
+				break
+			gs.trigger_process()
+			await get_tree().create_timer(0.05).timeout
 
 	var run_fixture_e2e = func(img_name: String) -> Dictionary:
-		var path = "tests/resources/" + img_name
-		if not FileAccess.file_exists(path):
-			path = "../tests/resources/" + img_name
-		var img = Image.load_from_file(path)
+		var img = _load_fixture_image(img_name)
 		if not img:
-			printerr("FAIL: E2E - Missing fixture: ", path)
+			printerr("FAIL: E2E - Missing fixture: ", img_name)
 			return {}
 		var w = img.get_width()
 		var h = img.get_height()
@@ -776,10 +800,7 @@ func run_tests():
 	gs.set_smoother(null) # Prove mouse emulation uses its own independent 1€ filter!
 	gs.reset()
 
-	var center_path = "tests/resources/self_center.jpg"
-	if not FileAccess.file_exists(center_path):
-		center_path = "../tests/resources/self_center.jpg"
-	var center_img = Image.load_from_file(center_path)
+	var center_img = _load_fixture_image("self_center.jpg")
 	var center_tex = ImageTexture.create_from_image(center_img)
 	mock_gds_clamp.clear_emitted_mouse_events()
 	for _k in range(8):

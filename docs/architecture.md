@@ -23,7 +23,7 @@ flowchart TD
         VS["VisionServer Singleton<br/>(Frame Ingestion & Textures)"]
         GDS["GazeDisplayServer<br/>(Logical Pixel Platform Abstraction)"]
         MGE["MouseGazeEmulation<br/>(Pointer Stillness Arbitration)"]
-        JS["Web JavaScriptBridge Sidecar<br/>(Emscripten / ONNX Web)"]
+        JS["Web Worker Bridge<br/>(WebBindingState / gaze_bridge.js)"]
         WIN["Windows WMF Backend<br/>(MultiByte UTF-8 Path Safety)"]
     end
 
@@ -121,31 +121,33 @@ For Godot Web exports (HTML5 / WebAssembly):
 
 ```mermaid
 flowchart LR
-    subgraph BrowserJS["Browser Main Thread (JavaScript)"]
-        Cam["getUserMedia<br/>Video Stream"]
-        ONNXWeb["onnxruntime-web<br/>(WebGL / WebGPU)"]
+    subgraph Worker["Dedicated Web Worker (gaze_worker.js)"]
+        ORTW["Self-Hosted onnxruntime-web<br/>(WASM EP, 4 .ort Models)"]
+        CoreW["gaze_worker_core.wasm<br/>(src/core/ GazePipelineCore + SQPnP)"]
+    end
+
+    subgraph BrowserJS["Browser Main Thread (gaze_bridge.js)"]
+        Cam["getUserMedia / MockVisionServer<br/>RGBA Frames"]
     end
 
     subgraph GodotWASM["Godot C++ GDExtension (WebAssembly)"]
-        Bridge["JavaScriptBridge Ingestion"]
-        PnP["PnP LM / SQPnP Solvers<br/>(src/core/pnp_solver.cpp)"]
-        Proj["Screen Ray Projections<br/>(src/core/projection_engine.cpp)"]
+        Bridge["WebBindingState & GazePipelineRunner<br/>(EM_ASM Binary Transfer)"]
+        Server["GazeServer & GazeTrackingState"]
     end
 
-    Cam --> ONNXWeb
-    ONNXWeb -- "Raw 2D Landmarks & Crops" --> Bridge
-    Bridge --> PnP --> Proj
+    Cam --> CoreW
+    CoreW <--> ORTW
+    CoreW -- "128-Float Packet + On-Demand Preview/Crops" --> Bridge --> Server
 ```
 
-1. **Hardware & ML I/O Bridge (`gaze_sidecar.js`):**
-   - Manages browser permissions and video stream capture (`navigator.mediaDevices.getUserMedia`).
-   - Executes neural network graphs in browser-optimized WebGL/WebGPU kernels via `onnxruntime-web`.
-   - Passes raw bounding boxes and 2D landmark coordinates to Godot via `JavaScriptBridge`.
+1. **Main-Thread Camera & DOM Bridge (`gaze_bridge.js`):**
+   - Manages browser permissions, `navigator.mediaDevices.getUserMedia` capture (or receives `MockVisionServer` frames in `web_test` builds), screen-space CSS logical-pixel (`lpix`) canvas geometry (`getCanvasScreenRect()`), and passive DOM pointer listeners (`window.__gaze_last_mouse_*`).
+   - Owns zero pipeline math and performs no `console.*` monkey-patching or DOM debug overlays (Godot's `debug_cam_feed.tscn` renders on-demand preview/eye-crop buffers inside the engine viewport).
 
-2. **Unified Mathematical Core (C++ WebAssembly):**
-   - 100% of spatial geometry, PnP head pose solving, basis rotations, and screen ray projections are compiled directly from `src/core/` into WebAssembly.
-   - Eliminates JavaScript math duplication and guarantees identical behavior between Native desktop and Web builds.
-   - WebAssembly execution reduces main-thread CPU time by ~2x–4x compared to pure JavaScript numerical loops.
+2. **Dedicated Web Worker & Shared Pure-C++ Core (`gaze_worker.js` + `gaze_worker_core.wasm`):**
+   - Loads all 4 `.ort` models from Godot's `ProjectSettings` (`gaze/models/*`) through self-hosted `onnxruntime-web@1.31.1` staged in `project/addons/godot-gaze/bin/web/ort/` (zero external CDN requests).
+   - Executes 100% of pipeline logic (YuNet pre/post-processing, 35-pt ADAS landmark regression, SQPnP 3D head pose, eye openness, ADAS gaze estimation, and canonical unrolling) via `src/core/GazePipelineCore` compiled to standalone WASM, guaranteeing native/web mathematical parity.
+   - Emits a compact 128-float typed-array packet (plus optional preview RGB and 60×60 eye-crop BGR buffers only when requested) copied into C++ via `EM_ASM` in `WebBindingState` and queued into `GazePipelineRunner`.
 
 ---
 
@@ -241,7 +243,7 @@ All spatial and pointer queries on `GazeDisplayServer` operate strictly in **Log
 | **macOS** | `mouse_get_position()` | `[NSEvent mouseLocation]` scaled by `backingScaleFactor` | **Logical Pixels (`lpix`)** | Seamlessly matches `DisplayServer` mouse tracking and Godot canvas mouse events. |
 | **Windows** | `get_window_rect_pixels()` | `GetClientRect` + `ClientToScreen` normalized to client viewport | **Logical Client Rect** | Eliminates window drop-shadows and title bar decorations. |
 | **Windows** | `mouse_get_position()` | `GetCursorPos` | **Logical Pixels** | Consistent multi-monitor desktop coordinate space. |
-| **Web** | `get_window_rect_pixels()` | `canvas.getBoundingClientRect()` | **CSS Pixels** | Aligns client canvas placement with DOM layout geometry. |
+| **Web** | `get_window_rect_pixels()` | `gazeBridge.getCanvasScreenRect()` (`screenLeft/Top` + window frame chrome offsets + `canvas.getBoundingClientRect()`) | **CSS Logical Pixels (`lpix`)** | Maps browser canvas bounds to screen-space CSS `lpix` invariant to `devicePixelRatio`. |
 | **Web** | `mouse_get_position()` | DOM pointer/mouse events relative to document | **CSS Pixels** | 1:1 consistency with browser window geometry. |
 | **iOS** | `window_rect` / `screen_size` | `UIScreen.bounds`, `UIWindow.bounds` | **UIKit Points** | Preserves 1:1 scale invariance with touch coordinates. |
 | **Android** | `window_rect` / `screen_size` | WindowManager metrics | **DIPs / Surface Pixels** | Consistent logical units across display densities. |

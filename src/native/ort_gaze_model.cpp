@@ -1,10 +1,7 @@
 #include "ort_gaze_model.hpp"
-#include "opencv_space_conversions.hpp"
 #include "log.hpp"
 #include "platform_ort.hpp"
-#include <cmath>
 #include <cstring>
-#include <algorithm>
 
 namespace Gaze {
 
@@ -66,49 +63,29 @@ bool ORTGazeModel::initialize() {
 }
 
 void ORTGazeModel::preprocess_eye_crop(const uint8_t* raw_crop_bgr, float* out_buffer) {
-    constexpr int channel_size = EyeCrops::EYE_CROP_WIDTH * EyeCrops::EYE_CROP_HEIGHT;
-    for (int i = 0; i < channel_size; ++i) {
-        // Raw crop is BGR8. OpenVINO ADAS model expects NCHW BGR tensor:
-        // Channel 0 = Blue, Channel 1 = Green, Channel 2 = Red
-        out_buffer[i] = static_cast<float>(raw_crop_bgr[3 * i + 0]);                 // Blue
-        out_buffer[channel_size + i] = static_cast<float>(raw_crop_bgr[3 * i + 1]);  // Green
-        out_buffer[2 * channel_size + i] = static_cast<float>(raw_crop_bgr[3 * i + 2]);  // Red
-    }
+    gaze_preprocess_eye_crop(raw_crop_bgr, out_buffer);
 }
 
-bool ORTGazeModel::estimate_raw_gaze(const EyeCrops& crops, OpenVINOGazeVector3& out_gaze_dir_openvino) {
-    if (!session) return false;
-
-    // 1. Preprocess eye crops into preallocated buffers
-    // OpenVINO ADAS gaze-estimation-adas-0002 model specification:
-    // "left_eye_image" is the crop of the eye appearing on IMAGE-LEFT (landmarks [0, 1], subject's anatomical right eye).
-    // "right_eye_image" is the crop of the eye appearing on IMAGE-RIGHT (landmarks [2, 3], subject's anatomical left eye).
-    // In EyeCrops, right_eye_data contains image-left (landmarks [0, 1]) and left_eye_data contains image-right (landmarks [2, 3]).
-    preprocess_eye_crop(crops.right_eye_data, left_eye_tensor_data.data());
-    preprocess_eye_crop(crops.left_eye_data, right_eye_tensor_data.data());
-
-    // 2. Prepare head pose angles
-    if (std::isnan(crops.head_pose_rotation.x) || std::isnan(crops.head_pose_rotation.y) || std::isnan(crops.head_pose_rotation.z) ||
-        std::isinf(crops.head_pose_rotation.x) || std::isinf(crops.head_pose_rotation.y) || std::isinf(crops.head_pose_rotation.z)) {
+bool ORTGazeModel::infer_raw_tensors(
+    const float *left_eye_3x60x60,
+    const float *right_eye_3x60x60,
+    const float *head_pose_angles_3,
+    std::vector<float> &out_raw_gaze) {
+    out_raw_gaze.clear();
+    if (!session || !left_eye_3x60x60 || !right_eye_3x60x60 || !head_pose_angles_3) {
         return false;
     }
 
-    SpacedVector3<Space::OpenCVCamera> openvino_angles = CoordinateConversions::opencv_head_pose_to_openvino_angles_deg(crops.head_pose_rotation);
-    head_pose_tensor_data[0] = static_cast<float>(openvino_angles.x); // Yaw
-    head_pose_tensor_data[1] = static_cast<float>(openvino_angles.y); // Pitch
-    head_pose_tensor_data[2] = static_cast<float>(openvino_angles.z); // Roll
-
-    // 3. Create input tensors referencing preallocated staging buffers
     Ort::Value left_tensor = Ort::Value::CreateTensor<float>(
-        memory_info, left_eye_tensor_data.data(), left_eye_tensor_data.size(),
+        memory_info, const_cast<float *>(left_eye_3x60x60), EyeCrops::EYE_CROP_SIZE,
         eye_shape.data(), eye_shape.size()
     );
     Ort::Value right_tensor = Ort::Value::CreateTensor<float>(
-        memory_info, right_eye_tensor_data.data(), right_eye_tensor_data.size(),
+        memory_info, const_cast<float *>(right_eye_3x60x60), EyeCrops::EYE_CROP_SIZE,
         eye_shape.data(), eye_shape.size()
     );
     Ort::Value head_tensor = Ort::Value::CreateTensor<float>(
-        memory_info, head_pose_tensor_data.data(), head_pose_tensor_data.size(),
+        memory_info, const_cast<float *>(head_pose_angles_3), 3,
         head_shape.data(), head_shape.size()
     );
 
@@ -119,7 +96,6 @@ bool ORTGazeModel::estimate_raw_gaze(const EyeCrops& crops, OpenVINOGazeVector3&
     inputs.push_back(std::move(head_tensor));
 
     try {
-        // Run forward pass
         auto output_values = session->Run(
             Ort::RunOptions{nullptr},
             input_names.data(),
@@ -131,30 +107,29 @@ bool ORTGazeModel::estimate_raw_gaze(const EyeCrops& crops, OpenVINOGazeVector3&
 
         if (output_values.empty()) return false;
 
-        float* out_data = output_values[0].GetTensorMutableData<float>();
-        size_t num_elements = output_values[0].GetTensorTypeAndShapeInfo().GetElementCount();
-
-        if (num_elements == 2) {
-            double pitch = out_data[0];
-            double yaw = out_data[1];
-            double cos_pitch = std::cos(pitch);
-            double dx = std::sin(yaw) * cos_pitch;
-            double dy = std::sin(pitch);
-            double dz = std::cos(yaw) * cos_pitch;
-            out_gaze_dir_openvino = OpenVINOGazeVector3(dx, -dy, dz).normalized();
-        } else if (num_elements == 3) {
-            // OpenVINO ADAS gaze model outputs 3D gaze vector (dx, dy, dz) in subject frame:
-            out_gaze_dir_openvino = OpenVINOGazeVector3(out_data[0], out_data[1], out_data[2]).normalized();
-        } else {
-            return false;
-        }
-
+        const float* out_data = output_values[0].GetTensorData<float>();
+        const size_t num_elements = output_values[0].GetTensorTypeAndShapeInfo().GetElementCount();
+        out_raw_gaze.assign(out_data, out_data + num_elements);
+        return true;
     } catch (const std::exception& e) {
         log_error("ORTGazeModelForwardException", "what", e.what());
         return false;
     }
+}
 
-    return true;
+bool ORTGazeModel::estimate_raw_gaze(const EyeCrops& crops, OpenVINOGazeVector3& out_gaze_dir_openvino) {
+    if (!session) return false;
+
+    if (!gaze_prepare_inputs(crops, left_eye_tensor_data.data(), right_eye_tensor_data.data(), head_pose_tensor_data.data())) {
+        return false;
+    }
+
+    std::vector<float> raw_out;
+    if (!infer_raw_tensors(left_eye_tensor_data.data(), right_eye_tensor_data.data(), head_pose_tensor_data.data(), raw_out)) {
+        return false;
+    }
+
+    return gaze_decode_output(raw_out.data(), raw_out.size(), out_gaze_dir_openvino);
 }
 
 } // namespace Gaze

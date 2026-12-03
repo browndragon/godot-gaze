@@ -1,0 +1,481 @@
+/**
+ * @file gaze_worker_core.cpp
+ * @brief Standalone Emscripten WASM C-ABI wrapper around GazePipelineCore for the Web Worker.
+ *
+ * Strictly zero Godot dependencies. Compiles cleanly with emcc -sMODULARIZE=1 -sEXPORT_ES6=1.
+ */
+
+#include "../core/gaze_frame_data.hpp"
+#include "../core/gaze_pipeline_core.hpp"
+#include "../core/math_defs.hpp"
+#include "../core/model_codecs.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten/emscripten.h>
+#define GAZE_KEEPALIVE EMSCRIPTEN_KEEPALIVE
+#else
+#define GAZE_KEEPALIVE
+#endif
+
+namespace {
+
+constexpr int kPacketFloatCount = 128;
+constexpr int kPreviewWidth = 320;
+constexpr int kPreviewHeight = 240;
+
+struct WorkerContext {
+    Gaze::GazePipelineCore core;
+    Gaze::GazeFrameData frame_data;
+    Gaze::Frame working_frame{};
+    Gaze::GazeRect landmark_adj_box{};
+    Gaze::OpenCVCameraVector3 last_rvec{0.0, 0.0, 0.0};
+    Gaze::OpenCVCameraVector3 last_tvec{0.0, 0.0, 600.0};
+
+    std::vector<uint8_t> rgba_scratch;
+
+    // YuNet output staging buffers (3 strides x 4 heads)
+    std::array<std::vector<float>, 3> yunet_cls;
+    std::array<std::vector<float>, 3> yunet_obj;
+    std::array<std::vector<float>, 3> yunet_bbox;
+    std::array<std::vector<float>, 3> yunet_kps;
+    std::array<int, 3> yunet_num_anchors{0, 0, 0};
+
+    std::vector<float> landmark_output_scratch;
+    std::array<std::vector<float>, 2> eye_state_output_scratch;
+    std::vector<float> gaze_output_scratch;
+
+    std::vector<float> packet;
+    std::vector<uint8_t> preview_rgb;
+    std::vector<uint8_t> left_eye_crop;
+    std::vector<uint8_t> right_eye_crop;
+    bool has_preview = false;
+    bool has_crops = false;
+
+    WorkerContext() : packet(kPacketFloatCount, 0.0f) {
+        preview_rgb.resize(static_cast<size_t>(kPreviewWidth) * kPreviewHeight * 3, 0);
+        left_eye_crop.resize(Gaze::EYE_CROP_BYTES, 0);
+        right_eye_crop.resize(Gaze::EYE_CROP_BYTES, 0);
+    }
+};
+
+void write_packet(WorkerContext *ctx) {
+    auto &p = ctx->packet;
+    std::fill(p.begin(), p.end(), 0.0f);
+    const auto &d = ctx->frame_data;
+
+    p[0] = d.face_detected ? 1.0f : 0.0f;
+    p[1] = d.gaze_success ? 1.0f : 0.0f;
+    p[2] = d.is_temporal_tracking ? 1.0f : 0.0f;
+    p[3] = static_cast<float>(d.camera_width);
+    p[4] = static_cast<float>(d.camera_height);
+    p[5] = d.roll_hint_rad;
+    p[6] = d.left_eye_openness;
+    p[7] = d.right_eye_openness;
+    p[8] = d.face_score;
+    p[9] = d.landmark_rmse_px;
+    p[10] = d.landmark_quality;
+
+    if (d.face_detected) {
+        const auto &b = d.head_transform.basis;
+        p[11] = static_cast<float>(b.x.x);
+        p[12] = static_cast<float>(b.x.y);
+        p[13] = static_cast<float>(b.x.z);
+        p[14] = static_cast<float>(b.y.x);
+        p[15] = static_cast<float>(b.y.y);
+        p[16] = static_cast<float>(b.y.z);
+        p[17] = static_cast<float>(b.z.x);
+        p[18] = static_cast<float>(b.z.y);
+        p[19] = static_cast<float>(b.z.z);
+
+        p[20] = static_cast<float>(d.head_translation.x);
+        p[21] = static_cast<float>(d.head_translation.y);
+        p[22] = static_cast<float>(d.head_translation.z);
+
+        p[23] = static_cast<float>(d.head_rotation.x);
+        p[24] = static_cast<float>(d.head_rotation.y);
+        p[25] = static_cast<float>(d.head_rotation.z);
+
+        p[26] = static_cast<float>(d.gaze_origin.x);
+        p[27] = static_cast<float>(d.gaze_origin.y);
+        p[28] = static_cast<float>(d.gaze_origin.z);
+
+        p[29] = static_cast<float>(d.gaze_direction.x);
+        p[30] = static_cast<float>(d.gaze_direction.y);
+        p[31] = static_cast<float>(d.gaze_direction.z);
+
+        p[32] = d.face_bbox_cam.x;
+        p[33] = d.face_bbox_cam.y;
+        p[34] = d.face_bbox_cam.width;
+        p[35] = d.face_bbox_cam.height;
+
+        for (int k = 0; k < 8; ++k) {
+            p[36 + k] = d.face_obb_cam_px[k];
+        }
+        if (d.has_landmarks_2d) {
+            for (int k = 0; k < 70; ++k) {
+                p[44 + k] = d.landmarks_2d_px[k];
+            }
+        }
+    }
+}
+
+} // namespace
+
+extern "C" {
+
+GAZE_KEEPALIVE void *gaze_core_create() {
+    return new WorkerContext();
+}
+
+GAZE_KEEPALIVE void gaze_core_destroy(void *handle) {
+    delete static_cast<WorkerContext *>(handle);
+}
+
+GAZE_KEEPALIVE void gaze_core_reset(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx) return;
+    ctx->core.reset_tracker();
+}
+
+GAZE_KEEPALIVE void gaze_core_configure_yunet(void *handle, int width, int height, int is_nhwc) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx) return;
+    ctx->core.configure_yunet(width, height, is_nhwc != 0);
+}
+
+GAZE_KEEPALIVE uint8_t *gaze_core_alloc_rgba(void *handle, int width, int height) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx || width <= 0 || height <= 0) return nullptr;
+    const size_t bytes = static_cast<size_t>(width) * static_cast<size_t>(height) * 4;
+    if (ctx->rgba_scratch.size() != bytes) {
+        ctx->rgba_scratch.resize(bytes);
+    }
+    return ctx->rgba_scratch.data();
+}
+
+GAZE_KEEPALIVE int gaze_core_begin_frame(
+    void *handle,
+    int width,
+    int height,
+    double timestamp_sec,
+    double focal_length_px,
+    double camera_roll_deg,
+    int auto_roll_enabled,
+    float roll_hint_rad,
+    int want_preview,
+    int want_crops) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx || width <= 0 || height <= 0) return -1;
+
+    const size_t pixel_count = static_cast<size_t>(width) * static_cast<size_t>(height);
+    if (ctx->rgba_scratch.size() < pixel_count * 4) return -1;
+
+    auto &d = ctx->frame_data;
+    d.camera_raw_bgr.resize(pixel_count * 3);
+    const uint8_t *src = ctx->rgba_scratch.data();
+    uint8_t *dst = d.camera_raw_bgr.data();
+    for (size_t i = 0; i < pixel_count; ++i) {
+        dst[i * 3 + 0] = src[i * 4 + 2]; // B
+        dst[i * 3 + 1] = src[i * 4 + 1]; // G
+        dst[i * 3 + 2] = src[i * 4 + 0]; // R
+    }
+
+    d.camera_width = width;
+    d.camera_height = height;
+    d.timestamp = timestamp_sec;
+    d.camera_focal_length_px = focal_length_px;
+    d.camera_roll_deg = camera_roll_deg;
+    d.auto_roll_enabled = (auto_roll_enabled != 0);
+    d.roll_hint_rad = roll_hint_rad;
+    d.has_landmarks_2d = false;
+    d.face_detected = false;
+    d.gaze_success = false;
+    d.face_score = 0.0f;
+
+    ctx->has_crops = (want_crops != 0);
+    if (ctx->has_crops) {
+        d.left_eye_buffer = ctx->left_eye_crop.data();
+        d.right_eye_buffer = ctx->right_eye_crop.data();
+    } else {
+        d.left_eye_buffer = nullptr;
+        d.right_eye_buffer = nullptr;
+    }
+    d.full_crop_buffer = nullptr;
+    d.full_crop_bytes = 0;
+
+    bool needs_yunet = false;
+    if (!ctx->core.begin_frame(&d, ctx->working_frame, needs_yunet)) {
+        ctx->has_preview = false;
+        return -1;
+    }
+
+    ctx->has_preview = (want_preview != 0);
+    if (ctx->has_preview) {
+        Gaze::resize_bgr_to_rgb(
+            d.camera_raw_bgr.data(),
+            d.camera_width,
+            d.camera_height,
+            ctx->preview_rgb.data(),
+            kPreviewWidth,
+            kPreviewHeight);
+    }
+
+    return needs_yunet ? 1 : 0;
+}
+
+GAZE_KEEPALIVE float *gaze_core_get_yunet_input_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return (ctx && !ctx->core.get_yunet_input_tensor().empty())
+        ? ctx->core.get_yunet_input_tensor().data()
+        : nullptr;
+}
+
+GAZE_KEEPALIVE int gaze_core_get_yunet_input_len(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? static_cast<int>(ctx->core.get_yunet_input_tensor().size()) : 0;
+}
+
+GAZE_KEEPALIVE int gaze_core_get_yunet_width(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->core.get_yunet_width() : 640;
+}
+
+GAZE_KEEPALIVE int gaze_core_get_yunet_height(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->core.get_yunet_height() : 640;
+}
+
+GAZE_KEEPALIVE int gaze_core_get_yunet_is_nhwc(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return (ctx && ctx->core.get_yunet_is_nhwc()) ? 1 : 0;
+}
+
+GAZE_KEEPALIVE float *gaze_core_alloc_yunet_stride_buffer(void *handle, int stride_idx, int head_idx, int float_count) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx || stride_idx < 0 || stride_idx >= 3 || float_count <= 0) return nullptr;
+    switch (head_idx) {
+        case 0:
+            ctx->yunet_num_anchors[stride_idx] = float_count;
+            ctx->yunet_cls[stride_idx].resize(static_cast<size_t>(float_count));
+            return ctx->yunet_cls[stride_idx].data();
+        case 1:
+            ctx->yunet_obj[stride_idx].resize(static_cast<size_t>(float_count));
+            return ctx->yunet_obj[stride_idx].data();
+        case 2:
+            ctx->yunet_bbox[stride_idx].resize(static_cast<size_t>(float_count));
+            return ctx->yunet_bbox[stride_idx].data();
+        case 3:
+            ctx->yunet_kps[stride_idx].resize(static_cast<size_t>(float_count));
+            return ctx->yunet_kps[stride_idx].data();
+        default:
+            return nullptr;
+    }
+}
+
+GAZE_KEEPALIVE int gaze_core_finish_yunet(void *handle, float score_thresh, float nms_thresh) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx) return 0;
+
+    const float *cls_ptrs[3] = {
+        ctx->yunet_cls[0].data(), ctx->yunet_cls[1].data(), ctx->yunet_cls[2].data()
+    };
+    const float *obj_ptrs[3] = {
+        ctx->yunet_obj[0].data(), ctx->yunet_obj[1].data(), ctx->yunet_obj[2].data()
+    };
+    const float *bbox_ptrs[3] = {
+        ctx->yunet_bbox[0].data(), ctx->yunet_bbox[1].data(), ctx->yunet_bbox[2].data()
+    };
+    const float *kps_ptrs[3] = {
+        ctx->yunet_kps[0].data(), ctx->yunet_kps[1].data(), ctx->yunet_kps[2].data()
+    };
+
+    Gaze::YuNetResult yunet_res;
+    const bool decode_ok = Gaze::yunet_decode_outputs(
+        cls_ptrs,
+        obj_ptrs,
+        bbox_ptrs,
+        kps_ptrs,
+        ctx->yunet_num_anchors.data(),
+        ctx->core.get_yunet_anchors(),
+        ctx->working_frame.width,
+        ctx->working_frame.height,
+        ctx->core.get_yunet_width(),
+        ctx->core.get_yunet_height(),
+        0.0f,
+        score_thresh,
+        nms_thresh,
+        yunet_res);
+    return ctx->core.apply_yunet_result(&ctx->frame_data, yunet_res, decode_ok) ? 1 : 0;
+}
+
+GAZE_KEEPALIVE int gaze_core_prepare_landmarks(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx) return 0;
+    return ctx->core.prepare_landmarks(&ctx->frame_data, ctx->working_frame, ctx->landmark_adj_box) ? 1 : 0;
+}
+
+GAZE_KEEPALIVE const float *gaze_core_get_landmark_input_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return (ctx && !ctx->core.get_landmark_input_tensor().empty())
+        ? ctx->core.get_landmark_input_tensor().data()
+        : nullptr;
+}
+
+GAZE_KEEPALIVE float *gaze_core_alloc_landmark_output(void *handle, int float_count) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx || float_count <= 0) return nullptr;
+    ctx->landmark_output_scratch.resize(static_cast<size_t>(float_count));
+    return ctx->landmark_output_scratch.data();
+}
+
+GAZE_KEEPALIVE int gaze_core_finish_landmarks(void *handle, int float_count) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx) return 0;
+    bool retry_seeking = false;
+    const bool ok = ctx->core.finish_landmarks_and_solve_pose(
+        &ctx->frame_data,
+        ctx->working_frame,
+        ctx->landmark_adj_box,
+        float_count > 0 ? ctx->landmark_output_scratch.data() : nullptr,
+        float_count > 0 ? static_cast<size_t>(float_count) : 0,
+        ctx->last_rvec,
+        ctx->last_tvec,
+        retry_seeking);
+    if (ok) return 1;
+    return retry_seeking ? 2 : 0;
+}
+
+GAZE_KEEPALIVE int gaze_core_prepare_eyes_and_gaze(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx) return 0;
+    return ctx->core.prepare_eyes_and_gaze(&ctx->frame_data, ctx->working_frame, ctx->last_rvec, ctx->last_tvec) ? 1 : 0;
+}
+
+GAZE_KEEPALIVE const float *gaze_core_get_left_eye_32_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->core.get_left_eye_32_tensor().data() : nullptr;
+}
+
+GAZE_KEEPALIVE const float *gaze_core_get_right_eye_32_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->core.get_right_eye_32_tensor().data() : nullptr;
+}
+
+GAZE_KEEPALIVE const float *gaze_core_get_adas_left_eye_60_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->core.get_adas_left_eye_60_tensor().data() : nullptr;
+}
+
+GAZE_KEEPALIVE const float *gaze_core_get_adas_right_eye_60_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->core.get_adas_right_eye_60_tensor().data() : nullptr;
+}
+
+GAZE_KEEPALIVE const float *gaze_core_get_head_angles_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->core.get_head_pose_angles_deg() : nullptr;
+}
+
+GAZE_KEEPALIVE float *gaze_core_alloc_eye_state_output(void *handle, int eye_idx, int float_count) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx || eye_idx < 0 || eye_idx >= 2 || float_count <= 0) return nullptr;
+    ctx->eye_state_output_scratch[eye_idx].resize(static_cast<size_t>(float_count));
+    return ctx->eye_state_output_scratch[eye_idx].data();
+}
+
+GAZE_KEEPALIVE float *gaze_core_alloc_gaze_output(void *handle, int float_count) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx || float_count <= 0) return nullptr;
+    ctx->gaze_output_scratch.resize(static_cast<size_t>(float_count));
+    return ctx->gaze_output_scratch.data();
+}
+
+GAZE_KEEPALIVE void gaze_core_finish_frame(
+    void *handle,
+    int pose_succeeded,
+    int left_eye_count,
+    int right_eye_count,
+    int gaze_count) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx) return;
+
+    float left_open = 1.0f;
+    float right_open = 1.0f;
+    const float *left_ptr = (left_eye_count > 0 && !ctx->eye_state_output_scratch[0].empty())
+        ? ctx->eye_state_output_scratch[0].data()
+        : nullptr;
+    const float *right_ptr = (right_eye_count > 0 && !ctx->eye_state_output_scratch[1].empty())
+        ? ctx->eye_state_output_scratch[1].data()
+        : nullptr;
+    const bool left_ok = Gaze::eye_state_decode_output(
+        left_ptr, left_eye_count > 0 ? static_cast<size_t>(left_eye_count) : 0, left_open);
+    const bool right_ok = Gaze::eye_state_decode_output(
+        right_ptr, right_eye_count > 0 ? static_cast<size_t>(right_eye_count) : 0, right_open);
+
+    ctx->core.finish_frame(
+        &ctx->frame_data,
+        ctx->working_frame,
+        ctx->last_rvec,
+        ctx->last_tvec,
+        pose_succeeded != 0,
+        left_ok,
+        left_open,
+        right_ok,
+        right_open,
+        gaze_count > 0 ? ctx->gaze_output_scratch.data() : nullptr,
+        gaze_count > 0 ? static_cast<size_t>(gaze_count) : 0);
+    write_packet(ctx);
+}
+
+GAZE_KEEPALIVE void gaze_core_finish_no_face(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx) return;
+    ctx->core.finish_no_face(&ctx->frame_data);
+    write_packet(ctx);
+}
+
+GAZE_KEEPALIVE const float *gaze_core_get_packet_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->packet.data() : nullptr;
+}
+
+GAZE_KEEPALIVE int gaze_core_get_packet_len() {
+    return kPacketFloatCount;
+}
+
+GAZE_KEEPALIVE const uint8_t *gaze_core_get_preview_rgb_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return (ctx && ctx->has_preview) ? ctx->preview_rgb.data() : nullptr;
+}
+
+GAZE_KEEPALIVE int gaze_core_get_preview_width() {
+    return kPreviewWidth;
+}
+
+GAZE_KEEPALIVE int gaze_core_get_preview_height() {
+    return kPreviewHeight;
+}
+
+GAZE_KEEPALIVE int gaze_core_has_crops(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return (ctx && ctx->has_crops && ctx->frame_data.eye_crops.face_detected) ? 1 : 0;
+}
+
+GAZE_KEEPALIVE const uint8_t *gaze_core_get_left_eye_crop_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return (ctx && ctx->has_crops) ? ctx->left_eye_crop.data() : nullptr;
+}
+
+GAZE_KEEPALIVE const uint8_t *gaze_core_get_right_eye_crop_ptr(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return (ctx && ctx->has_crops) ? ctx->right_eye_crop.data() : nullptr;
+}
+
+} // extern "C"

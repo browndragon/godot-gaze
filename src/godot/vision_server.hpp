@@ -47,7 +47,7 @@ protected:
         int preview_refcount = 0;
         double last_readback_ms = 0.0;
         
-        Gaze::Frame last_frame;
+        Gaze::Frame last_frame{};
         std::vector<unsigned char> last_frame_data; // Thread-safe back buffer copy
     };
 
@@ -150,6 +150,10 @@ public:
      * @return True if a new frame was grabbed successfully, false otherwise.
      */
     virtual bool get_camera_current_frame(RID p_camera, Gaze::Frame &r_frame);
+
+#ifdef WEB_ENABLED
+    void update_web_preview_rgb(RID p_camera, const uint8_t *p_rgb, int p_width, int p_height);
+#endif
 };
 
 /**

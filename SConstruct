@@ -5,40 +5,6 @@ import os
 import sys
 import subprocess
 
-# Copy JavaScript sidecar file to the Godot Gaze addon bin directory
-# TODO: Does this belong here? Can we just move it into src/web/... and make the js rule a part of the js target(s)?
-def copy_js_sidecar():
-    js_path = "src/web/gaze_sidecar.js"
-    dest_path = "project/addons/godot-gaze/bin/gaze_sidecar.js"
-    if not os.path.exists(js_path):
-        print(f"Error: {js_path} does not exist. Cannot copy JS sidecar.")
-        return
-    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
-    if os.path.exists(dest_path):
-        try:
-            with open(js_path, "rb") as f1, open(dest_path, "rb") as f2:
-                if f1.read() == f2.read():
-                    return
-        except Exception:
-            pass
-    print(f"[SCons] Copying {js_path} to {dest_path}...")
-    import shutil
-    try:
-        shutil.copyfile(js_path, dest_path)
-    except Exception as e:
-        print(f"[SCons] Warning: copyfile failed ({e}), trying write...")
-        try:
-            with open(js_path, "rb") as f1, open(dest_path, "wb") as f2:
-                f2.write(f1.read())
-        except Exception as e2:
-            print(f"[SCons] Warning: could not copy {js_path} to {dest_path}: {e2}")
-
-copy_js_sidecar()
-
-
-
-
-# TODO: Replace with a real github dependency, or vendor it. I don't understand why this is searched and built, when it's in thirdparty.
 def find_and_copy_stb():
     import glob
     import shutil
@@ -178,6 +144,7 @@ elif env["platform"] == "web":
     env["SHOBJSUFFIX"] = ".o"
     env.Replace(SHLIBSUFFIX=".wasm")
     env.Replace(SHLIBPREFIX="")
+    env.Append(CPPDEFINES=["WEB_ENABLED"])
     env.Append(CCFLAGS=["-std=c++17", "-O2", "-sSIDE_MODULE=1", "-sSUPPORT_LONGJMP='wasm'"])
     env.Append(LINKFLAGS=["-sSIDE_MODULE=1", "-sWASM_BIGINT", "-sSUPPORT_LONGJMP='wasm'"])
     if env["threads"]:
@@ -693,16 +660,15 @@ for s in Glob("src/godot/*.cpp"):
     obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".cpp", env["SHOBJSUFFIX"]))
     godot_objs.append(env.SharedObject(target=obj_file, source=s))
 
-# Compile Web objects using env (contains godot-cpp)
-# TODO: Can you explain this? web should also not depend directly on godot ideally; similar to native, it should include code which runs on web and enforces our system requirements, while some other layer provides godot bindings.
-#       Note this may require analysis; the web platform may _require_ special handling from godot in a way native doesn't. But I would like to understand that better if so!
+# Compile Web display objects using core_env (no godot-cpp dependencies allowed)
 web_objs = []
 if env["platform"] == "web":
     for s in Glob("src/web/*.cpp"):
+        if os.path.basename(str(s)) == "gaze_worker_core.cpp":
+            continue
         rel_path = os.path.relpath(str(s), "src")
-        obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".cpp", env["SHOBJSUFFIX"]))
-        web_objs.append(env.SharedObject(target=obj_file, source=s))
-    env.Append(CPPDEFINES=["WEB_ENABLED"])
+        obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["SHOBJSUFFIX"]))
+        web_objs.append(core_env.SharedObject(target=obj_file, source=s))
 
 # Compile generated doc data using env
 doc_obj = env.SharedObject(target=os.path.join(gaze_variant_dir, "gen/doc_data.gen" + env["SHOBJSUFFIX"]), source=doc_data)
@@ -787,5 +753,88 @@ elif env["platform"] == "linux":
 
 env.Default(library)
 
+# Standalone Web Worker WASM + runtime assets (`web/worker`)
+def resolve_emxx_binary():
+    import shutil
+    try:
+        emsdk_path = subprocess.check_output(["asdf", "where", "emsdk"], text=True, stderr=subprocess.DEVNULL).strip()
+        cand = os.path.join(emsdk_path, "upstream", "emscripten", "em++")
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    except Exception:
+        pass
+    for p in os.environ.get("PATH", "").split(os.pathsep):
+        cand = os.path.join(p, "em++")
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    for cand in ["/opt/homebrew/bin/em++", "/usr/local/bin/em++"]:
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    return shutil.which("em++")
+
+def build_web_worker_core(target, source, env):
+    emxx = resolve_emxx_binary()
+    if not emxx:
+        print("[SCons] ERROR: 'em++' compiler not found for Web Worker core build.")
+        return 1
+    out_mjs = str(target[0].abspath)
+    os.makedirs(os.path.dirname(out_mjs), exist_ok=True)
+    cmd = [
+        emxx,
+        "-std=c++17",
+        "-O2",
+        "-I" + Dir("#src/core").abspath,
+        "-I" + Dir("#src/web").abspath,
+        "-sMODULARIZE=1",
+        "-sEXPORT_ES6=1",
+        "-sENVIRONMENT=web,worker",
+        "-sALLOW_MEMORY_GROWTH=1",
+        "-sEXPORTED_RUNTIME_METHODS=['HEAPU8','HEAPF32']",
+    ] + [str(s.abspath) for s in source] + ["-o", out_mjs]
+    sub_env = os.environ.copy()
+    em_cache_dir = Dir("#build/em_cache").abspath
+    os.makedirs(em_cache_dir, exist_ok=True)
+    sub_env.setdefault("EM_CACHE", em_cache_dir)
+    print(f"[SCons] Compiling Web Worker WASM core: {' '.join(cmd)}")
+    proc = subprocess.run(cmd, env=sub_env)
+    return proc.returncode
+
+def stage_web_ort_assets(target, source, env):
+    proc = subprocess.run(["bash", File("#scripts/setup_web_ort.sh").abspath])
+    return proc.returncode
+
+worker_core_sources = list(Glob("src/core/*.cpp")) + [File("src/web/gaze_worker_core.cpp")]
+worker_core_targets = env.Command(
+    [
+        "project/addons/godot-gaze/bin/web/gaze_worker_core.mjs",
+        "project/addons/godot-gaze/bin/web/gaze_worker_core.wasm",
+    ],
+    worker_core_sources,
+    Action(build_web_worker_core, "Building Web Worker WASM core"),
+)
+bridge_js_target = env.Command(
+    "project/addons/godot-gaze/bin/web/gaze_bridge.js",
+    "src/web/gaze_bridge.js",
+    Copy("$TARGET", "$SOURCE"),
+)
+worker_js_target = env.Command(
+    "project/addons/godot-gaze/bin/web/gaze_worker.js",
+    "src/web/gaze_worker.js",
+    Copy("$TARGET", "$SOURCE"),
+)
+web_ort_targets = env.Command(
+    [
+        "project/addons/godot-gaze/bin/web/ort/ort.wasm.min.mjs",
+        "project/addons/godot-gaze/bin/web/ort/ort-wasm-simd-threaded.mjs",
+        "project/addons/godot-gaze/bin/web/ort/ort-wasm-simd-threaded.wasm",
+    ],
+    ["scripts/setup_web_ort.sh"],
+    Action(stage_web_ort_assets, "Staging self-hosted onnxruntime-web assets"),
+)
+web_worker_bundle = [worker_core_targets, bridge_js_target, worker_js_target, web_ort_targets]
+env.Alias("web/worker", web_worker_bundle)
+if env["platform"] == "web":
+    env.Default(web_worker_bundle)
+
 # Load tests/SConscript unconditionally to expose testing targets
-SConscript("tests/SConscript", exports="core_env env library target_lib gaze_variant_dir")
+SConscript("tests/SConscript", exports="core_env env library target_lib gaze_variant_dir web_worker_bundle")

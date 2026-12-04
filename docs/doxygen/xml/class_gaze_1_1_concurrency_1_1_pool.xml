@@ -27,7 +27,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="27" column="16" bodyfile="src/core/concurrency/pool.hpp" bodystart="27" bodyend="-1"/>
+        <location file="src/core/concurrency/pool.hpp" line="26" column="16" bodyfile="src/core/concurrency/pool.hpp" bodystart="26" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_concurrency_1_1_pool_1ac4a51deeabb3c2ddb8d53bbb6348478c" prot="private" static="no" mutable="yes">
         <type>std::mutex</type>
@@ -41,7 +41,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="28" column="24" bodyfile="src/core/concurrency/pool.hpp" bodystart="28" bodyend="-1"/>
+        <location file="src/core/concurrency/pool.hpp" line="27" column="24" bodyfile="src/core/concurrency/pool.hpp" bodystart="27" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-attrib">
@@ -58,7 +58,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="31" column="29" bodyfile="src/core/concurrency/pool.hpp" bodystart="31" bodyend="-1"/>
+        <location file="src/core/concurrency/pool.hpp" line="30" column="29" bodyfile="src/core/concurrency/pool.hpp" bodystart="30" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -74,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="33" column="5"/>
+        <location file="src/core/concurrency/pool.hpp" line="32" column="5"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1a9aed17c03b377b6383fb573b48532bde" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -88,7 +88,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="34" column="5"/>
+        <location file="src/core/concurrency/pool.hpp" line="33" column="5"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1a7ff1b38279073ce22dbf5faed0a0773c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -105,7 +105,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="36" column="5"/>
+        <location file="src/core/concurrency/pool.hpp" line="35" column="5"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1a02eafed5f79e6c762f5410915275c0b4" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>Pool &amp;</type>
@@ -122,7 +122,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="37" column="10"/>
+        <location file="src/core/concurrency/pool.hpp" line="36" column="10"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1a2ff5e11d8b5d60ab7bc46b2205f4d113" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -139,7 +139,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="39" column="5"/>
+        <location file="src/core/concurrency/pool.hpp" line="38" column="5"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1a9cd92e6f0c3cd13bef703203a989f167" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>Pool &amp;</type>
@@ -156,7 +156,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="40" column="10"/>
+        <location file="src/core/concurrency/pool.hpp" line="39" column="10"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1a40a341a8b922e20023aba00afd3ed6bc" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>T *</type>
@@ -174,11 +174,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="46" column="7" bodyfile="src/core/concurrency/pool.hpp" bodystart="46" bodyend="55"/>
+        <location file="src/core/concurrency/pool.hpp" line="45" column="7" bodyfile="src/core/concurrency/pool.hpp" bodystart="45" bodyend="54"/>
       </memberdef>
-      <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1a6c903fa82affa5eccabb4d7e40fcf6dc" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type>void</type>
-        <definition>void Gaze::Concurrency::Pool&lt; T, SZ &gt;::release</definition>
+      <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1aa96882c66532a4a7d0f05d38b1cec16b" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::Concurrency::Pool&lt; T, SZ &gt;::release</definition>
         <argsstring>(const T *instance)</argsstring>
         <name>release</name>
         <qualifiedname>Gaze::Concurrency::Pool::release</qualifiedname>
@@ -203,7 +203,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="61" column="10" bodyfile="src/core/concurrency/pool.hpp" bodystart="61" bodyend="68"/>
+        <location file="src/core/concurrency/pool.hpp" line="60" column="10" bodyfile="src/core/concurrency/pool.hpp" bodystart="60" bodyend="75"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1a58ab29e5e883ef196d790ab94b40cc5b" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>T *</type>
@@ -222,26 +222,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="73" column="7" bodyfile="src/core/concurrency/pool.hpp" bodystart="73" bodyend="78"/>
-      </memberdef>
-      <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_pool_1af3ee43a99d4ef0261c64ea9c45bc2317" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type>T *</type>
-        <definition>T * Gaze::Concurrency::Pool&lt; T, SZ &gt;::get_frame</definition>
-        <argsstring>(size_t idx)</argsstring>
-        <name>get_frame</name>
-        <qualifiedname>Gaze::Concurrency::Pool::get_frame</qualifiedname>
-        <param>
-          <type>size_t</type>
-          <declname>idx</declname>
-        </param>
-        <briefdescription>
-<para>Direct index access to underlying instance (alias). </para>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="src/core/concurrency/pool.hpp" line="83" column="7" bodyfile="src/core/concurrency/pool.hpp" bodystart="83" bodyend="85"/>
+        <location file="src/core/concurrency/pool.hpp" line="80" column="7" bodyfile="src/core/concurrency/pool.hpp" bodystart="80" bodyend="85"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -251,7 +232,6 @@
     <location file="src/core/concurrency/pool.hpp" line="19" column="1" bodyfile="src/core/concurrency/pool.hpp" bodystart="19" bodyend="86"/>
     <listofallmembers>
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1a58ab29e5e883ef196d790ab94b40cc5b" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>get</name></member>
-      <member refid="class_gaze_1_1_concurrency_1_1_pool_1af3ee43a99d4ef0261c64ea9c45bc2317" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>get_frame</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1a955c6126b378938135451052c92729f6" prot="private" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>items</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1ac4a51deeabb3c2ddb8d53bbb6348478c" prot="private" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>mutex</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1a02eafed5f79e6c762f5410915275c0b4" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>operator=</name></member>
@@ -259,7 +239,7 @@
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1a863a1a51473d53f660e260929cdb0c00" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>Pool</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1a7ff1b38279073ce22dbf5faed0a0773c" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>Pool</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1a2ff5e11d8b5d60ab7bc46b2205f4d113" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>Pool</name></member>
-      <member refid="class_gaze_1_1_concurrency_1_1_pool_1a6c903fa82affa5eccabb4d7e40fcf6dc" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>release</name></member>
+      <member refid="class_gaze_1_1_concurrency_1_1_pool_1aa96882c66532a4a7d0f05d38b1cec16b" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>release</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1a2ac30cdb0fac812b7f1656fea4d7d562" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>size</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1a40a341a8b922e20023aba00afd3ed6bc" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>take</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_pool_1a9aed17c03b377b6383fb573b48532bde" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::Pool</scope><name>~Pool</name></member>

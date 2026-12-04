@@ -19,7 +19,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="20" column="30" bodyfile="src/godot/gaze_display_server.hpp" bodystart="20" bodyend="-1"/>
+        <location file="src/godot/gaze_display_server.hpp" line="29" column="30" bodyfile="src/godot/gaze_display_server.hpp" bodystart="29" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="private-func">
@@ -41,7 +41,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="17" column="5"/>
+        <location file="src/godot/gaze_display_server.hpp" line="26" column="5"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="protected-static-func">
@@ -57,7 +57,187 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="23" column="17" bodyfile="src/godot/gaze_display_server.cpp" bodystart="60" bodyend="73"/>
+        <location file="src/godot/gaze_display_server.hpp" line="32" column="17" bodyfile="src/godot/gaze_display_server.cpp" bodystart="30" bodyend="43"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="protected-func">
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a4dcfe70334febbf31f354676ed672019" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>int</type>
+        <definition>int godot::GazeDisplayServer::resolve_screen_index</definition>
+        <argsstring>(int p_screen) const</argsstring>
+        <name>resolve_screen_index</name>
+        <qualifiedname>godot::GazeDisplayServer::resolve_screen_index</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>p_screen</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="35" column="9" bodyfile="src/godot/gaze_display_server.cpp" bodystart="68" bodyend="80"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a603bde3d3f0908c6cf85d2ab671d753d" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool godot::GazeDisplayServer::is_headless</definition>
+        <argsstring>() const</argsstring>
+        <name>is_headless</name>
+        <qualifiedname>godot::GazeDisplayServer::is_headless</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="36" column="10" bodyfile="src/godot/gaze_display_server.cpp" bodystart="82" bodyend="85"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a4328fbdc0b29ea9bfc17a580d913759b" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>uintptr_t</type>
+        <definition>uintptr_t godot::GazeDisplayServer::native_window_handle</definition>
+        <argsstring>(int p_window) const</argsstring>
+        <name>native_window_handle</name>
+        <qualifiedname>godot::GazeDisplayServer::native_window_handle</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>p_window</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="37" column="15" bodyfile="src/godot/gaze_display_server.cpp" bodystart="87" bodyend="94"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a85d5e8d6e392a2850b986b040c4d1deb" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="struct_gaze_1_1_gaze_display_metrics" kindref="compound">Gaze::GazeDisplayMetrics</ref></type>
+        <definition>Gaze::GazeDisplayMetrics godot::GazeDisplayServer::default_display_metrics</definition>
+        <argsstring>(int p_screen) const</argsstring>
+        <name>default_display_metrics</name>
+        <qualifiedname>godot::GazeDisplayServer::default_display_metrics</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>p_screen</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="38" column="30" bodyfile="src/godot/gaze_display_server.cpp" bodystart="96" bodyend="116"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a44cf17986e4048f8cd729305e6d873c6" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="struct_gaze_1_1_gaze_window_rect" kindref="compound">Gaze::GazeWindowRect</ref></type>
+        <definition>Gaze::GazeWindowRect godot::GazeDisplayServer::default_window_rect</definition>
+        <argsstring>(int p_window) const</argsstring>
+        <name>default_window_rect</name>
+        <qualifiedname>godot::GazeDisplayServer::default_window_rect</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>p_window</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="39" column="26" bodyfile="src/godot/gaze_display_server.cpp" bodystart="118" bodyend="129"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1af611bb5e3de13b706fb9306a60abfa53" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="struct_gaze_1_1_gaze_mouse_point" kindref="compound">Gaze::GazeMousePoint</ref></type>
+        <definition>Gaze::GazeMousePoint godot::GazeDisplayServer::default_mouse_position</definition>
+        <argsstring>() const</argsstring>
+        <name>default_mouse_position</name>
+        <qualifiedname>godot::GazeDisplayServer::default_mouse_position</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="40" column="26" bodyfile="src/godot/gaze_display_server.cpp" bodystart="131" bodyend="138"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1ad5f8dcad4f80de3ab7c3117aebd5df2c" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>int64_t</type>
+        <definition>int64_t godot::GazeDisplayServer::default_mouse_button_state</definition>
+        <argsstring>() const</argsstring>
+        <name>default_mouse_button_state</name>
+        <qualifiedname>godot::GazeDisplayServer::default_mouse_button_state</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="41" column="13" bodyfile="src/godot/gaze_display_server.cpp" bodystart="140" bodyend="146"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1ac0bd61f627d9a090e5444ab6e0f2c404" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="struct_gaze_1_1_gaze_display_metrics" kindref="compound">Gaze::GazeDisplayMetrics</ref></type>
+        <definition>Gaze::GazeDisplayMetrics godot::GazeDisplayServer::query_display_metrics</definition>
+        <argsstring>(int p_screen) const</argsstring>
+        <name>query_display_metrics</name>
+        <qualifiedname>godot::GazeDisplayServer::query_display_metrics</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>p_screen</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="44" column="30" bodyfile="src/web/gaze_display_server_web.cpp" bodystart="10" bodyend="28"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a2b155d9d014265c129f0c23e982b25ad" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="struct_gaze_1_1_gaze_window_rect" kindref="compound">Gaze::GazeWindowRect</ref></type>
+        <definition>Gaze::GazeWindowRect godot::GazeDisplayServer::query_window_rect</definition>
+        <argsstring>(int p_window) const</argsstring>
+        <name>query_window_rect</name>
+        <qualifiedname>godot::GazeDisplayServer::query_window_rect</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>p_window</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="45" column="26" bodyfile="src/web/gaze_display_server_web.cpp" bodystart="30" bodyend="105"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a422dccabf5c6f202d683e5c443103367" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="struct_gaze_1_1_gaze_mouse_point" kindref="compound">Gaze::GazeMousePoint</ref></type>
+        <definition>Gaze::GazeMousePoint godot::GazeDisplayServer::query_mouse_position</definition>
+        <argsstring>() const</argsstring>
+        <name>query_mouse_position</name>
+        <qualifiedname>godot::GazeDisplayServer::query_mouse_position</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="46" column="26" bodyfile="src/web/gaze_display_server_web.cpp" bodystart="107" bodyend="121"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a454572d2fc039529d82d300bb5c06b8f" prot="protected" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>int64_t</type>
+        <definition>int64_t godot::GazeDisplayServer::query_mouse_button_state</definition>
+        <argsstring>() const</argsstring>
+        <name>query_mouse_button_state</name>
+        <qualifiedname>godot::GazeDisplayServer::query_mouse_button_state</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_display_server.hpp" line="47" column="13" bodyfile="src/web/gaze_display_server_web.cpp" bodystart="123" bodyend="131"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -73,7 +253,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="26" column="5" bodyfile="src/godot/gaze_display_server.cpp" bodystart="86" bodyend="90"/>
+        <location file="src/godot/gaze_display_server.hpp" line="50" column="5" bodyfile="src/godot/gaze_display_server.cpp" bodystart="56" bodyend="60"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1aef37851753dcc700700bfdd3a09f7c78" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type></type>
@@ -87,7 +267,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="27" column="13" bodyfile="src/godot/gaze_display_server.cpp" bodystart="92" bodyend="96"/>
+        <location file="src/godot/gaze_display_server.hpp" line="51" column="13" bodyfile="src/godot/gaze_display_server.cpp" bodystart="62" bodyend="66"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1aec81508eb77a870a1a2f61c908d90c3b" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>Vector2</type>
@@ -120,7 +300,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="40" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="98" bodyend="111"/>
+        <location file="src/godot/gaze_display_server.hpp" line="64" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="148" bodyend="151"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1ad3f43e47d01af5e8120ff1a0116e9d48" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>Vector2</type>
@@ -135,7 +315,7 @@
           <defval>-1</defval>
         </param>
         <briefdescription>
-<para>Retrieve screen logical pixel dimensions. </para>
+<para>Retrieve screen dimensions in Godot Window Pixels (win_px). </para>
         </briefdescription>
         <detaileddescription>
 <para><parameterlist kind="param"><parameteritem>
@@ -153,7 +333,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="47" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="113" bodyend="136"/>
+        <location file="src/godot/gaze_display_server.hpp" line="71" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="153" bodyend="168"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a4ecf8b703f58b2acad09c8bc4b508a94" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>Vector2</type>
@@ -168,7 +348,7 @@
           <defval>-1</defval>
         </param>
         <briefdescription>
-<para>Retrieve physical pixel pitch in millimeters per pixel. </para>
+<para>Retrieve physical pixel pitch in millimeters per Godot Window Pixel (mm / win_px). </para>
         </briefdescription>
         <detaileddescription>
 <para><parameterlist kind="param"><parameteritem>
@@ -186,7 +366,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="54" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="138" bodyend="144"/>
+        <location file="src/godot/gaze_display_server.hpp" line="78" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="170" bodyend="176"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a3ee08268d01a6ad7c76a9e29c3b4632f" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>double</type>
@@ -219,7 +399,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="61" column="20" bodyfile="src/godot/gaze_display_server.cpp" bodystart="146" bodyend="168"/>
+        <location file="src/godot/gaze_display_server.hpp" line="85" column="20" bodyfile="src/godot/gaze_display_server.cpp" bodystart="178" bodyend="193"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1aa560e9bc3bb60be8aa7220821ad0eb7a" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>Rect2i</type>
@@ -234,7 +414,7 @@
           <defval>0</defval>
         </param>
         <briefdescription>
-<para>Retrieve application window bounding rectangle in logical pixels. </para>
+<para>Retrieve application window client rectangle in Godot Window Pixels (win_px), relative to desktop origin and excluding OS borders/titlebar/chrome. </para>
         </briefdescription>
         <detaileddescription>
 <para><parameterlist kind="param"><parameteritem>
@@ -252,7 +432,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="68" column="20" bodyfile="src/godot/gaze_display_server.cpp" bodystart="171" bodyend="191"/>
+        <location file="src/godot/gaze_display_server.hpp" line="93" column="20" bodyfile="src/godot/gaze_display_server.cpp" bodystart="195" bodyend="208"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a385facf0158530c6ae0fb7ddc0d4bf14" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>Vector3</type>
@@ -284,7 +464,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="75" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="195" bodyend="197"/>
+        <location file="src/godot/gaze_display_server.hpp" line="100" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="210" bodyend="212"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a2db9b3ee7d0299b77e7279b609567824" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>Vector2</type>
@@ -294,7 +474,7 @@
         <qualifiedname>godot::GazeDisplayServer::mouse_get_position</qualifiedname>
         <reimplementedby refid="classgodot_1_1_mock_gaze_display_server_1a9ef33ea07836903cd2d89632344907d7">mouse_get_position</reimplementedby>
         <briefdescription>
-<para>Retrieve the current mouse cursor position in logical screen coordinates. </para>
+<para>Retrieve the current mouse cursor position in desktop Godot Window Pixels (win_px). </para>
         </briefdescription>
         <detaileddescription>
 <para><simplesect kind="return"><para>Screen mouse position Vector2(x, y). </para>
@@ -303,7 +483,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="81" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="199" bodyend="224"/>
+        <location file="src/godot/gaze_display_server.hpp" line="106" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="214" bodyend="223"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a2c065195e453e3fdc4e6b4c08a1563a5" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>Vector2</type>
@@ -317,7 +497,7 @@
           <defval>0</defval>
         </param>
         <briefdescription>
-<para>Retrieve the current mouse cursor position relative to the application window in logical pixels. </para>
+<para>Retrieve the current mouse cursor position relative to the application window client area in win_px. </para>
         </briefdescription>
         <detaileddescription>
 <para><parameterlist kind="param"><parameteritem>
@@ -335,7 +515,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="88" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="226" bodyend="229"/>
+        <location file="src/godot/gaze_display_server.hpp" line="113" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="225" bodyend="228"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1af46c5c44cae47f6d06f276fe592c2a46" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>int64_t</type>
@@ -345,7 +525,7 @@
         <qualifiedname>godot::GazeDisplayServer::mouse_get_button_state</qualifiedname>
         <reimplementedby refid="classgodot_1_1_mock_gaze_display_server_1a647dcd08160452abf872d27fd364d9b2">mouse_get_button_state</reimplementedby>
         <briefdescription>
-<para>Retrieve the bitmask of currently pressed mouse buttons directly from hardware DisplayServer. </para>
+<para>Retrieve the bitmask of currently pressed mouse buttons directly from the OS/DisplayServer. </para>
         </briefdescription>
         <detaileddescription>
 <para><simplesect kind="return"><para>Bitmask of pressed mouse buttons. </para>
@@ -354,7 +534,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="94" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="231" bodyend="244"/>
+        <location file="src/godot/gaze_display_server.hpp" line="119" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="230" bodyend="235"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a4b616296f9164d9f815eb5408f163f12" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -408,7 +588,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="102" column="18" bodyfile="src/godot/gaze_display_server.cpp" bodystart="247" bodyend="259"/>
+        <location file="src/godot/gaze_display_server.hpp" line="127" column="18" bodyfile="src/godot/gaze_display_server.cpp" bodystart="237" bodyend="249"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1a49a158a4bcfa6d5b549b871e12960ce7" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -462,7 +642,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="110" column="18" bodyfile="src/godot/gaze_display_server.cpp" bodystart="261" bodyend="273"/>
+        <location file="src/godot/gaze_display_server.hpp" line="135" column="18" bodyfile="src/godot/gaze_display_server.cpp" bodystart="251" bodyend="263"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_gaze_display_server_1ae6d36dd5c45e4a3cf05a9658d8c029ad" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>Vector2</type>
@@ -480,7 +660,7 @@
           <defval>nullptr</defval>
         </param>
         <briefdescription>
-<para>Transform a window-local coordinate in logical pixels to canonical viewport canvas space. </para>
+<para>Transform a window-local coordinate in win_px to canonical viewport canvas space. </para>
         </briefdescription>
         <detaileddescription>
 <para><parameterlist kind="param"><parameteritem>
@@ -488,7 +668,7 @@
 <parametername>p_win_pos</parametername>
 </parameternamelist>
 <parameterdescription>
-<para>Window position in logical pixels. </para>
+<para>Window position in win_px. </para>
 </parameterdescription>
 </parameteritem>
 <parameteritem>
@@ -506,7 +686,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="118" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="275" bodyend="285"/>
+        <location file="src/godot/gaze_display_server.hpp" line="143" column="21" bodyfile="src/godot/gaze_display_server.cpp" bodystart="265" bodyend="275"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-func">
@@ -526,13 +706,15 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/gaze_display_server.hpp" line="33" column="30" bodyfile="src/godot/gaze_display_server.cpp" bodystart="75" bodyend="84"/>
+        <location file="src/godot/gaze_display_server.hpp" line="57" column="30" bodyfile="src/godot/gaze_display_server.cpp" bodystart="45" bodyend="54"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
 <para>Singleton query server providing physical display geometry, scale factors, and hardware camera offsets. </para>
     </briefdescription>
     <detaileddescription>
+<para>All pixel-denominated methods operate in Godot Window Pixels (<computeroutput>win_px</computeroutput>) — the exact coordinate space expected by <computeroutput>root-&gt;get_final_transform()</computeroutput> and mouse events on the active platform (native backing pixels on macOS/Windows/Linux/Android/iOS, CSS pixels on Web).</para>
+<para>Platform-specific overrides are compiled statically via <computeroutput>src/&lt;platform&gt;/gaze_display_server_&lt;platform&gt;.cpp</computeroutput>, defining the protected <computeroutput>query_*</computeroutput> methods below and forwarding uncustomized queries to <computeroutput>default_*</computeroutput>. </para>
     </detaileddescription>
     <inheritancegraph>
       <node id="2">
@@ -562,9 +744,13 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="src/godot/gaze_display_server.hpp" line="16" column="1" bodyfile="src/godot/gaze_display_server.hpp" bodystart="16" bodyend="119"/>
+    <location file="src/godot/gaze_display_server.hpp" line="25" column="1" bodyfile="src/godot/gaze_display_server.hpp" bodystart="25" bodyend="144"/>
     <listofallmembers>
       <member refid="classgodot_1_1_gaze_display_server_1ab1d747def19d24dde50197d31266d4e4" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>_bind_methods</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1a85d5e8d6e392a2850b986b040c4d1deb" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>default_display_metrics</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1ad5f8dcad4f80de3ab7c3117aebd5df2c" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>default_mouse_button_state</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1af611bb5e3de13b706fb9306a60abfa53" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>default_mouse_position</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1a44cf17986e4048f8cd729305e6d873c6" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>default_window_rect</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1a861f77bfb3cc1b118f5d6911841de687" prot="public" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>GazeDisplayServer</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1a4716f0f907f35fe1f1ec6dd6642cc78b" prot="private" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>GDCLASS</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1a385facf0158530c6ae0fb7ddc0d4bf14" prot="public" virt="virtual"><scope>godot::GazeDisplayServer</scope><name>get_default_camera_offset_mm</name></member>
@@ -575,10 +761,17 @@
       <member refid="classgodot_1_1_gaze_display_server_1a0003a6a08e0d79e2f56a09550717f9eb" prot="public" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>get_singleton</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1a2c065195e453e3fdc4e6b4c08a1563a5" prot="public" virt="virtual"><scope>godot::GazeDisplayServer</scope><name>get_window_mouse_position</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1aa560e9bc3bb60be8aa7220821ad0eb7a" prot="public" virt="virtual"><scope>godot::GazeDisplayServer</scope><name>get_window_rect_pixels</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1a603bde3d3f0908c6cf85d2ab671d753d" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>is_headless</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1af46c5c44cae47f6d06f276fe592c2a46" prot="public" virt="virtual"><scope>godot::GazeDisplayServer</scope><name>mouse_get_button_state</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1a2db9b3ee7d0299b77e7279b609567824" prot="public" virt="virtual"><scope>godot::GazeDisplayServer</scope><name>mouse_get_position</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1a4328fbdc0b29ea9bfc17a580d913759b" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>native_window_handle</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1a49a158a4bcfa6d5b549b871e12960ce7" prot="public" virt="virtual"><scope>godot::GazeDisplayServer</scope><name>parse_mouse_button</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1a4b616296f9164d9f815eb5408f163f12" prot="public" virt="virtual"><scope>godot::GazeDisplayServer</scope><name>parse_mouse_motion</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1ac0bd61f627d9a090e5444ab6e0f2c404" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>query_display_metrics</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1a454572d2fc039529d82d300bb5c06b8f" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>query_mouse_button_state</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1a422dccabf5c6f202d683e5c443103367" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>query_mouse_position</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1a2b155d9d014265c129f0c23e982b25ad" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>query_window_rect</name></member>
+      <member refid="classgodot_1_1_gaze_display_server_1a4dcfe70334febbf31f354676ed672019" prot="protected" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>resolve_screen_index</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1add7bf321ddc91559f712ad94a7917e05" prot="private" virt="non-virtual"><scope>godot::GazeDisplayServer</scope><name>singleton</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1ae6d36dd5c45e4a3cf05a9658d8c029ad" prot="public" virt="virtual"><scope>godot::GazeDisplayServer</scope><name>window_px_to_canvas</name></member>
       <member refid="classgodot_1_1_gaze_display_server_1aef37851753dcc700700bfdd3a09f7c78" prot="public" virt="virtual"><scope>godot::GazeDisplayServer</scope><name>~GazeDisplayServer</name></member>

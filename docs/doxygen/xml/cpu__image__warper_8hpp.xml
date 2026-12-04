@@ -5,8 +5,6 @@
     <includes refid="face__pipeline_8hpp" local="yes">face_pipeline.hpp</includes>
     <includes local="no">algorithm</includes>
     <includes local="no">cmath</includes>
-    <includedby refid="gaze__tracking__pipeline_8cpp" local="yes">src/native/gaze_tracking_pipeline.cpp</includedby>
-    <includedby refid="ort__yunet__detector_8cpp" local="yes">src/native/ort_yunet_detector.cpp</includedby>
     <incdepgraph>
       <node id="5">
         <label>camera_interface.hpp</label>
@@ -24,14 +22,6 @@
         <childnode refid="9" relation="include">
         </childnode>
         <childnode refid="8" relation="include">
-        </childnode>
-      </node>
-      <node id="14">
-        <label>face_model_geometry.hpp</label>
-        <link refid="face__model__geometry_8hpp"/>
-        <childnode refid="11" relation="include">
-        </childnode>
-        <childnode refid="10" relation="include">
         </childnode>
       </node>
       <node id="2">
@@ -77,8 +67,6 @@
       <node id="13">
         <label>pipeline_config.hpp</label>
         <link refid="pipeline__config_8hpp"/>
-        <childnode refid="14" relation="include">
-        </childnode>
       </node>
       <node id="9">
         <label>algorithm</label>
@@ -102,18 +90,6 @@
         <label>vector</label>
       </node>
     </incdepgraph>
-    <invincdepgraph>
-      <node id="1">
-        <label>src/core/cpu_image_warper.hpp</label>
-        <link refid="cpu__image__warper_8hpp"/>
-        <childnode refid="2" relation="include">
-        </childnode>
-      </node>
-      <node id="2">
-        <label>src/native/ort_yunet_detector.cpp</label>
-        <link refid="ort__yunet__detector_8cpp"/>
-      </node>
-    </invincdepgraph>
     <innerclass refid="class_gaze_1_1_c_p_u_image_warper" prot="public">Gaze::CPUImageWarper</innerclass>
     <innernamespace refid="namespace_gaze">Gaze</innernamespace>
     <briefdescription>

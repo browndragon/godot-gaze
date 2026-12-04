@@ -1,38 +1,36 @@
-#include "gaze_display_server_web.hpp"
+#include "../godot/gaze_display_server.hpp"
+#include "../core/display_metrics_math.hpp"
 
 #ifdef WEB_ENABLED
 #include <emscripten.h>
+#endif
 
-namespace Gaze {
+namespace godot {
 
-GazeDisplayMetrics gaze_web_get_display_metrics(int screen_index) {
-    GazeDisplayMetrics metrics;
-
+Gaze::GazeDisplayMetrics GazeDisplayServer::query_display_metrics(int /*p_screen*/) const {
+#ifdef WEB_ENABLED
     int screen_w = EM_ASM_INT({
-        return window.screen ? window.screen.width : 1920;
+        return (window.screen && window.screen.width) ? window.screen.width : 0;
     });
     int screen_h = EM_ASM_INT({
-        return window.screen ? window.screen.height : 1080;
+        return (window.screen && window.screen.height) ? window.screen.height : 0;
     });
     double dpr = EM_ASM_DOUBLE({
         return window.devicePixelRatio || 1.0;
     });
 
-    metrics.pixel_width = screen_w;
-    metrics.pixel_height = screen_h;
-    metrics.scale_factor = dpr;
-
-    // Standard CSS 96 DPI pixel pitch (~0.26458 mm/CSS px)
-    metrics.width_mm = screen_w * 0.26458;
-    metrics.height_mm = screen_h * 0.26458;
-
-    return metrics;
+    if (screen_w > 0 && screen_h > 0) {
+        // Web canvas & pointer coordinates operate in CSS pixels (~96 CSS DPI reference).
+        return Gaze::metrics_from_dpi(screen_w, screen_h, 96.0, 96.0, dpr);
+    }
+#endif
+    return Gaze::GazeDisplayMetrics{};
 }
 
-GazeWindowRect gaze_web_get_window_rect(int window_index) {
-    GazeWindowRect rect;
-
-    int out[4] = {0, 0, 1920, 1080};
+Gaze::GazeWindowRect GazeDisplayServer::query_window_rect(int /*p_window*/) const {
+    Gaze::GazeWindowRect rect;
+#ifdef WEB_ENABLED
+    int out[4] = {0, 0, 0, 0};
     EM_ASM(
         {
             const i32 = (typeof HEAP32 !== "undefined") ? HEAP32 : Module.HEAP32;
@@ -102,11 +100,13 @@ GazeWindowRect gaze_web_get_window_rect(int window_index) {
     rect.y = out[1];
     rect.width = out[2];
     rect.height = out[3];
+#endif
     return rect;
 }
 
-GazeMousePoint gaze_web_get_mouse_position() {
-    GazeMousePoint pt;
+Gaze::GazeMousePoint GazeDisplayServer::query_mouse_position() const {
+    Gaze::GazeMousePoint pt;
+#ifdef WEB_ENABLED
     pt.valid = EM_ASM_INT({
         return (window.__gaze_last_mouse_x !== undefined && window.__gaze_last_mouse_y !== undefined) ? 1 : 0;
     }) != 0;
@@ -116,44 +116,18 @@ GazeMousePoint gaze_web_get_mouse_position() {
     pt.y = EM_ASM_DOUBLE({
         return (window.__gaze_last_mouse_y !== undefined) ? window.__gaze_last_mouse_y : 0.0;
     });
+#endif
     return pt;
 }
 
-int64_t gaze_web_get_mouse_button_state() {
+int64_t GazeDisplayServer::query_mouse_button_state() const {
+#ifdef WEB_ENABLED
     return EM_ASM_INT({
         return (window.__gaze_last_mouse_buttons !== undefined) ? window.__gaze_last_mouse_buttons : 0;
     });
-}
-
-} // namespace Gaze
 #else
-namespace Gaze {
-GazeDisplayMetrics gaze_web_get_display_metrics(int screen_index) {
-    GazeDisplayMetrics metrics;
-    metrics.pixel_width = 1920;
-    metrics.pixel_height = 1080;
-    metrics.scale_factor = 1.0;
-    metrics.width_mm = 508.0;
-    metrics.height_mm = 285.75;
-    return metrics;
-}
-
-GazeWindowRect gaze_web_get_window_rect(int window_index) {
-    GazeWindowRect rect;
-    rect.x = 0;
-    rect.y = 0;
-    rect.width = 1920;
-    rect.height = 1080;
-    return rect;
-}
-
-GazeMousePoint gaze_web_get_mouse_position() {
-    return {0.0, 0.0, false};
-}
-
-int64_t gaze_web_get_mouse_button_state() {
     return 0;
+#endif
 }
 
-} // namespace Gaze
-#endif
+} // namespace godot

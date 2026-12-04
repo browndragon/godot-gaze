@@ -23,7 +23,7 @@
 <codeline><highlight class="normal">-<sp/>**Mouse<sp/>&amp;<sp/>Gaze<sp/>Coexistence**:<sp/>Built-in<sp/>`MouseStillnessArbitrator`<sp/>and<sp/>bi-directional<sp/>mouse<sp/>emulation<sp/>(`emulate_mouse_from_gaze`,<sp/>`emulate_gaze_from_mouse`)<sp/>so<sp/>physical<sp/>mouse<sp/>input<sp/>takes<sp/>instant<sp/>priority<sp/>and<sp/>mouse-only<sp/>dev<sp/>machines<sp/>can<sp/>test<sp/>gaze<sp/>UIs<sp/>without<sp/>a<sp/>webcam.</highlight></codeline>
 <codeline><highlight class="normal">-<sp/>**Calibration<sp/>&amp;<sp/>Visual<sp/>Debugger**:<sp/>Interactive<sp/>`GazeCalibrationWizard`,<sp/>persistent<sp/>`GazeDeviceProfile`,<sp/>and<sp/>live<sp/>`debug_cam_feed.tscn`<sp/>camera<sp/>overlay.</highlight></codeline>
 <codeline><highlight class="normal">-<sp/>**Headless<sp/>CI<sp/>Testing<sp/>(`MockVisionServer`)**:<sp/>Deterministic<sp/>synthetic<sp/>camera/gaze<sp/>driver<sp/>for<sp/>automated<sp/>testing<sp/>without<sp/>hardware<sp/>webcams.</highlight></codeline>
-<codeline><highlight class="normal">-<sp/>**Cross-Platform**:<sp/>Windows,<sp/>macOS,<sp/>Linux,<sp/>Android,<sp/>iOS,<sp/>and<sp/>Web<sp/>(WebAssembly<sp/>+<sp/>`gaze_sidecar.js`).</highlight></codeline>
+<codeline><highlight class="normal">-<sp/>**Cross-Platform**:<sp/>Windows,<sp/>macOS,<sp/>Linux,<sp/>Android,<sp/>iOS,<sp/>and<sp/>Web<sp/>(WebAssembly<sp/>+<sp/>Dedicated<sp/>`GazePipelineCore`<sp/>WASM<sp/>Worker<sp/>&amp;<sp/>self-hosted<sp/>`onnxruntime-web`).</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">---</highlight></codeline>
 <codeline></codeline>
@@ -64,7 +64,13 @@
 <codeline></codeline>
 <codeline><highlight class="normal">###<sp/>1.<sp/>Lifecycle<sp/>Management<sp/>with<sp/>`GazeTracker`</highlight></codeline>
 <codeline></codeline>
-<codeline><highlight class="normal">By<sp/>default,<sp/>`gaze/general/autostart`<sp/>is<sp/>`true`,<sp/>so<sp/>tracking<sp/>starts<sp/>automatically<sp/>on<sp/>startup.<sp/>For<sp/>explicit<sp/>scene-scoped<sp/>tracking<sp/>(or<sp/>if<sp/>you<sp/>disable<sp/>`autostart`),<sp/>attach<sp/>a<sp/>`GazeTracker`<sp/>node<sp/>or<sp/>call<sp/>`GazeTracker.track_node(self)`.<sp/>When<sp/>all<sp/>active<sp/>`GazeTracker`<sp/>nodes<sp/>have<sp/>`enabled<sp/>=<sp/>false`<sp/>or<sp/>exit<sp/>the<sp/>tree,<sp/>`GazeServer`<sp/>releases<sp/>the<sp/>camera<sp/>automatically.</highlight></codeline>
+<codeline><highlight class="normal">Gaze<sp/>tracking<sp/>does<sp/>**not**<sp/>autostart<sp/>on<sp/>boot<sp/>(allowing<sp/>your<sp/>application<sp/>to<sp/>run<sp/>OS<sp/>camera<sp/>permission<sp/>prompts<sp/>or<sp/>opt-in<sp/>flows<sp/>before<sp/>opening<sp/>the<sp/>camera).<sp/>To<sp/>activate<sp/>the<sp/>camera<sp/>and<sp/>receive<sp/>`InputEventGaze`<sp/>/<sp/>`InputEventGazeMissing`<sp/>events,<sp/>do<sp/>one<sp/>of<sp/>the<sp/>following:</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">-<sp/>Attach<sp/>a<sp/>`GazeTracker`<sp/>node<sp/>to<sp/>your<sp/>scene<sp/>(with<sp/>`enabled<sp/>=<sp/>true`),</highlight></codeline>
+<codeline><highlight class="normal">-<sp/>Call<sp/>`GazeTracker.track_node(self)`<sp/>from<sp/>a<sp/>node&apos;s<sp/>`_ready()`,<sp/>or</highlight></codeline>
+<codeline><highlight class="normal">-<sp/>Call<sp/>`GazeServer.start_tracking()`<sp/>directly<sp/>(paired<sp/>with<sp/>`GazeServer.stop_tracking()`).</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">`GazeServer`<sp/>reference-counts<sp/>active<sp/>trackers:<sp/>when<sp/>the<sp/>first<sp/>tracker<sp/>activates<sp/>(`0<sp/>-&gt;<sp/>1`),<sp/>the<sp/>camera<sp/>and<sp/>inference<sp/>pipeline<sp/>start;<sp/>when<sp/>all<sp/>active<sp/>`GazeTracker`<sp/>nodes<sp/>have<sp/>`enabled<sp/>=<sp/>false`<sp/>or<sp/>exit<sp/>the<sp/>tree,<sp/>`GazeServer`<sp/>releases<sp/>the<sp/>camera<sp/>automatically.</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">```gdscript</highlight></codeline>
 <codeline><highlight class="normal">extends<sp/>Control</highlight></codeline>
@@ -102,7 +108,7 @@
 <codeline></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>#<sp/>3D<sp/>transforms<sp/>in<sp/>camera-space<sp/>millimeters</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>var<sp/>_head_xform:<sp/>Transform3D<sp/>=<sp/>event.head_transform</highlight></codeline>
-<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>var<sp/>_gaze_xform:<sp/>Transform3D<sp/>=<sp/>event.gaze_transform</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>var<sp/>_eye_xform:<sp/>Transform3D<sp/>=<sp/>event.eye_transform</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/>elif<sp/>event<sp/>is<sp/>InputEventGazeMissing:</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>reticle.visible<sp/>=<sp/>false</highlight></codeline>
@@ -168,7 +174,7 @@
 <codeline></codeline>
 <codeline><highlight class="normal">##<sp/>Mouse<sp/>&amp;<sp/>Gaze<sp/>Coexistence</highlight></codeline>
 <codeline></codeline>
-<codeline><highlight class="normal">-<sp/>**Gaze<sp/>-&gt;<sp/>Mouse<sp/>(`gaze/pointing/emulate_mouse_from_gaze`,<sp/>default<sp/>`true`)**:<sp/>Drives<sp/>Godot&apos;s<sp/>pointer<sp/>position<sp/>from<sp/>gaze<sp/>when<sp/>the<sp/>physical<sp/>mouse<sp/>is<sp/>idle,<sp/>with<sp/>optional<sp/>dwell<sp/>clicks<sp/>(`gaze/pointing/mouse_emulation_dwell_sec`,<sp/>default<sp/>`1.5`s).<sp/>Moving<sp/>the<sp/>physical<sp/>mouse<sp/>outside<sp/>the<sp/>anchor<sp/>bubble<sp/>(`gaze/pointing/mouse_stillness_threshold_px`,<sp/>default<sp/>`3.0`<sp/>px)<sp/>immediately<sp/>returns<sp/>pointer<sp/>authority<sp/>to<sp/>the<sp/>mouse;<sp/>remaining<sp/>still<sp/>for<sp/>`gaze/pointing/mouse_stillness_duration_sec`<sp/>(`1.5`s)<sp/>blends<sp/>control<sp/>back<sp/>to<sp/>gaze<sp/>over<sp/>`gaze/pointing/mouse_emulation_transition_sec`<sp/>(`0.3`s).</highlight></codeline>
+<codeline><highlight class="normal">-<sp/>**Gaze<sp/>-&gt;<sp/>Mouse<sp/>(`gaze/pointing/emulate_mouse_from_gaze`,<sp/>default<sp/>`true`)**:<sp/>Drives<sp/>Godot&apos;s<sp/>pointer<sp/>position<sp/>and<sp/>blink<sp/>clicks<sp/>from<sp/>gaze<sp/>when<sp/>the<sp/>physical<sp/>mouse<sp/>is<sp/>idle.<sp/>Moving<sp/>the<sp/>physical<sp/>mouse<sp/>outside<sp/>the<sp/>anchor<sp/>bubble<sp/>(`gaze/pointing/mouse_stillness_threshold_px`,<sp/>default<sp/>`3.0`<sp/>px)<sp/>immediately<sp/>returns<sp/>pointer<sp/>authority<sp/>to<sp/>the<sp/>mouse;<sp/>remaining<sp/>still<sp/>for<sp/>`gaze/pointing/mouse_stillness_duration_sec`<sp/>(`1.5`s)<sp/>blends<sp/>control<sp/>back<sp/>to<sp/>gaze<sp/>over<sp/>`gaze/pointing/mouse_emulation_transition_sec`<sp/>(`0.3`s).</highlight></codeline>
 <codeline><highlight class="normal">-<sp/>**Mouse<sp/>-&gt;<sp/>Gaze<sp/>(`gaze/pointing/emulate_gaze_from_mouse`,<sp/>default<sp/>`true`)**:<sp/>When<sp/>no<sp/>face/webcam<sp/>feed<sp/>is<sp/>tracking,<sp/>mouse<sp/>movement<sp/>synthesizes<sp/>`InputEventGaze`<sp/>events<sp/>so<sp/>you<sp/>can<sp/>develop<sp/>and<sp/>test<sp/>gaze<sp/>interactions<sp/>with<sp/>a<sp/>regular<sp/>mouse.<sp/>Inspect<sp/>runtime<sp/>authority<sp/>with<sp/>`GazeServer.is_physical_mouse_still()`,<sp/>`GazeServer.is_physical_mouse_active()`,<sp/>and<sp/>`GazeServer.is_mouse_emulated()`.</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">---</highlight></codeline>
@@ -202,31 +208,31 @@
 <codeline></codeline>
 <codeline><highlight class="normal">###<sp/>Device<sp/>Profiles<sp/>&amp;<sp/>Interactive<sp/>Calibration<sp/>Wizard</highlight></codeline>
 <codeline></codeline>
-<codeline><highlight class="normal">Accurate<sp/>projection<sp/>relies<sp/>on<sp/>physical<sp/>display<sp/>pitch,<sp/>resolution,<sp/>and<sp/>camera<sp/>offset/tilt<sp/>represented<sp/>by<sp/>`GazeDeviceProfile`<sp/>(default<sp/>storage<sp/>path:<sp/>`user://calibrations/device_profile.cfg`<sp/>via<sp/>`gaze/calibration/device_profile_path`).</highlight></codeline>
+<codeline><highlight class="normal">Accurate<sp/>projection<sp/>relies<sp/>on<sp/>physical<sp/>display<sp/>pitch,<sp/>resolution,<sp/>camera<sp/>offset,<sp/>and<sp/>camera<sp/>mounting<sp/>roll<sp/>represented<sp/>by<sp/>`GazeDeviceProfile`<sp/>(default<sp/>storage<sp/>path:<sp/>`user://calibrations/device_profile.tres`<sp/>via<sp/>`gaze/calibration/device_profile_path`).</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">-<sp/>**Built-in<sp/>Wizard<sp/>Scene**:<sp/>Instantiate<sp/>`res://addons/godot-gaze/calibration/gaze_calibration_wizard.tscn`<sp/>(`GazeCalibrationWizard`),<sp/>connect<sp/>`wizard_completed(profile)`<sp/>/<sp/>`wizard_canceled()`,<sp/>and<sp/>call<sp/>`start_wizard()`.</highlight></codeline>
 <codeline><highlight class="normal">-<sp/>**Programmatic<sp/>Configuration**:</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/>```gdscript</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/>var<sp/>profile<sp/>:=<sp/>GazeDeviceProfile.create_system_guess()</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/>profile.camera_offset_mm<sp/>=<sp/>Vector3(0.0,<sp/>12.0,<sp/>0.0)</highlight></codeline>
-<codeline><highlight class="normal"><sp/><sp/>profile.camera_tilt_deg<sp/>=<sp/>-4.0</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>profile.camera_roll_deg<sp/>=<sp/>0.0</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/>GazeServer.set_device_profile(profile)</highlight></codeline>
-<codeline><highlight class="normal"><sp/><sp/>profile.save_to_file(&quot;user://calibrations/device_profile.cfg&quot;)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>ResourceSaver.save(profile,<sp/>&quot;user://calibrations/device_profile.tres&quot;)</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/>```</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>On<sp/>startup,<sp/>`GazeServer.load_device_profile_from_settings()`<sp/>reloads<sp/>the<sp/>saved<sp/>`.tres`<sp/>profile<sp/>if<sp/>present.</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">###<sp/>Camera<sp/>&amp;<sp/>Landmark<sp/>Overlay<sp/>(`debug_cam_feed.tscn`)</highlight></codeline>
 <codeline></codeline>
-<codeline><highlight class="normal">Instance<sp/>`res://addons/godot-gaze/debug_cam_feed.tscn`<sp/>(`DebugCamFeed`,<sp/>configured<sp/>by<sp/>`gaze/debug/overlay_scene_path`)<sp/>in<sp/>your<sp/>scene<sp/>to<sp/>visualize<sp/>the<sp/>live<sp/>BGR<sp/>camera<sp/>preview,<sp/>face<sp/>bounding<sp/>box,<sp/>35<sp/>facial<sp/>landmarks,<sp/>eye<sp/>crops,<sp/>and<sp/>stage<sp/>timings<sp/>(`GazeServer.get_pipeline_stage_timings()`).</highlight></codeline>
+<codeline><highlight class="normal">Instance<sp/>`res://addons/godot-gaze/debug_cam_feed.tscn`<sp/>(`DebugCamFeed`)<sp/>in<sp/>your<sp/>scene<sp/>to<sp/>visualize<sp/>the<sp/>live<sp/>BGR<sp/>camera<sp/>preview,<sp/>face<sp/>bounding<sp/>box,<sp/>35<sp/>facial<sp/>landmarks,<sp/>eye<sp/>crops,<sp/>and<sp/>stage<sp/>timings<sp/>(`GazeServer.get_pipeline_stage_timings()`).</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">---</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">##<sp/>Headless<sp/>Testing<sp/>&amp;<sp/>CI<sp/>(`MockVisionServer`)</highlight></codeline>
 <codeline></codeline>
-<codeline><highlight class="normal">The<sp/>vision<sp/>driver<sp/>automatically<sp/>switches<sp/>to<sp/>`MockVisionServer`<sp/>when<sp/>any<sp/>of<sp/>the<sp/>following<sp/>is<sp/>true:</highlight></codeline>
-<codeline><highlight class="normal">-<sp/>Godot<sp/>is<sp/>running<sp/>headless<sp/>(`DisplayServer`<sp/>name<sp/>is<sp/>`&quot;headless&quot;`),<sp/>e.g.,<sp/>`--headless`<sp/>unit<sp/>tests.</highlight></codeline>
-<codeline><highlight class="normal">-<sp/>`--mock-camera`<sp/>or<sp/>`--mock-vision`<sp/>is<sp/>passed<sp/>on<sp/>the<sp/>command<sp/>line.</highlight></codeline>
-<codeline><highlight class="normal">-<sp/>Environment<sp/>variable<sp/>`GAZE_VISION_DRIVER=mock`<sp/>is<sp/>set.</highlight></codeline>
-<codeline><highlight class="normal">-<sp/>Project<sp/>setting<sp/>`gaze/vision/driver`<sp/>is<sp/>set<sp/>to<sp/>`&quot;mock&quot;`.</highlight></codeline>
+<codeline><highlight class="normal">Vision<sp/>driver<sp/>selection<sp/>follows<sp/>strict<sp/>precedence:</highlight></codeline>
+<codeline><highlight class="normal">1.<sp/>Command-line<sp/>flags:<sp/>`--mock-camera`<sp/>or<sp/>`--native-camera`</highlight></codeline>
+<codeline><highlight class="normal">2.<sp/>Environment<sp/>variable:<sp/>`GAZE_VISION_DRIVER`<sp/>(`&quot;mock&quot;`<sp/>or<sp/>`&quot;native&quot;`)</highlight></codeline>
+<codeline><highlight class="normal">3.<sp/>Automatic<sp/>headless<sp/>default:<sp/>`MockVisionServer`<sp/>when<sp/>`DisplayServer`<sp/>is<sp/>`&quot;headless&quot;`<sp/>(e.g.,<sp/>`--headless`<sp/>unit<sp/>tests);<sp/>native<sp/>`VisionServer`<sp/>otherwise.</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">In<sp/>tests,<sp/>you<sp/>can<sp/>inject<sp/>synthetic<sp/>tracking<sp/>state<sp/>directly<sp/>into<sp/>`GazeServer`:</highlight></codeline>
 <codeline></codeline>
@@ -245,38 +251,27 @@
 <codeline></codeline>
 <codeline><highlight class="normal">|<sp/>Setting<sp/>Key<sp/>|<sp/>Type<sp/>|<sp/>Default<sp/>|<sp/>Description<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>:---<sp/>|<sp/>:---<sp/>|<sp/>:---<sp/>|<sp/>:---<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/general/autostart`<sp/>|<sp/>`bool`<sp/>|<sp/>`true`<sp/>|<sp/>Automatically<sp/>start<sp/>gaze<sp/>tracking<sp/>when<sp/>the<sp/>engine<sp/>boots.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/pointing/emulate_gaze_from_mouse`<sp/>|<sp/>`bool`<sp/>|<sp/>`true`<sp/>|<sp/>Synthesize<sp/>`InputEventGaze`<sp/>from<sp/>mouse<sp/>events<sp/>when<sp/>tracking<sp/>is<sp/>inactive/missing.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/pointing/emulate_mouse_from_gaze`<sp/>|<sp/>`bool`<sp/>|<sp/>`true`<sp/>|<sp/>Drive<sp/>Godot&apos;s<sp/>mouse<sp/>pointer<sp/>from<sp/>gaze<sp/>when<sp/>the<sp/>physical<sp/>mouse<sp/>is<sp/>still.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/pointing/default_clamping`<sp/>|<sp/>`bool`<sp/>|<sp/>`true`<sp/>|<sp/>Default<sp/>behavior<sp/>for<sp/>`InputEventGaze.CLAMPING_DEFAULT`.<sp/>|</highlight></codeline>
+<codeline><highlight class="normal">|<sp/>`gaze/pointing/smoother_min_cutoff`<sp/>|<sp/>`float`<sp/>|<sp/>`0.1`<sp/>|<sp/>1-Euro<sp/>filter<sp/>minimum<sp/>cutoff<sp/>frequency<sp/>(Hz)<sp/>for<sp/>gaze<sp/>smoothing.<sp/>|</highlight></codeline>
+<codeline><highlight class="normal">|<sp/>`gaze/pointing/smoother_beta`<sp/>|<sp/>`float`<sp/>|<sp/>`0.005`<sp/>|<sp/>1-Euro<sp/>filter<sp/>speed<sp/>coefficient<sp/>(`beta`)<sp/>for<sp/>gaze<sp/>smoothing.<sp/>|</highlight></codeline>
+<codeline><highlight class="normal">|<sp/>`gaze/pointing/smoother_d_cutoff`<sp/>|<sp/>`float`<sp/>|<sp/>`1.0`<sp/>|<sp/>1-Euro<sp/>filter<sp/>derivative<sp/>cutoff<sp/>frequency<sp/>(Hz).<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/pointing/mouse_stillness_duration_sec`<sp/>|<sp/>`float`<sp/>|<sp/>`1.5`<sp/>|<sp/>Seconds<sp/>the<sp/>physical<sp/>mouse<sp/>must<sp/>stay<sp/>still<sp/>before<sp/>gaze<sp/>regains<sp/>pointer<sp/>control.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/pointing/mouse_stillness_threshold_px`<sp/>|<sp/>`float`<sp/>|<sp/>`3.0`<sp/>|<sp/>Anchor<sp/>bubble<sp/>radius<sp/>(px)<sp/>above<sp/>which<sp/>physical<sp/>mouse<sp/>motion<sp/>claims<sp/>control.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/pointing/mouse_emulation_dwell_sec`<sp/>|<sp/>`float`<sp/>|<sp/>`1.5`<sp/>|<sp/>Dwell<sp/>duration<sp/>(s)<sp/>for<sp/>synthesized<sp/>gaze-to-mouse<sp/>clicks.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/pointing/mouse_emulation_transition_sec`<sp/>|<sp/>`float`<sp/>|<sp/>`0.3`<sp/>|<sp/>Blend<sp/>duration<sp/>(s)<sp/>when<sp/>returning<sp/>pointer<sp/>authority<sp/>to<sp/>gaze.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/models/search_paths`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;res://models,res://addons/godot-gaze/models&quot;`<sp/>|<sp/>Comma-separated<sp/>model<sp/>search<sp/>directories.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/models/face_detector_prefix`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;face_detection_yunet_2023mar&quot;`<sp/>|<sp/>Filename<sp/>prefix<sp/>for<sp/>face<sp/>detector<sp/>model.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/models/yunet_prefix`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;face_detection_yunet_2023mar&quot;`<sp/>|<sp/>Legacy<sp/>YuNet<sp/>prefix<sp/>key<sp/>(mirrors<sp/>`face_detector_prefix`).<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/models/landmarks_prefix`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;facial-landmarks-35-adas-0002&quot;`<sp/>|<sp/>Filename<sp/>prefix<sp/>for<sp/>35-point<sp/>facial<sp/>landmarker<sp/>model.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/models/gaze_prefix`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;gaze-estimation-adas-0002&quot;`<sp/>|<sp/>Filename<sp/>prefix<sp/>for<sp/>gaze<sp/>estimation<sp/>model.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/models/eye_openness_prefix`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;open_closed_eye&quot;`<sp/>|<sp/>Filename<sp/>prefix<sp/>for<sp/>eye<sp/>openness<sp/>classifier<sp/>model.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/models/acceptable_suffixes`<sp/>|<sp/>`PackedStringArray`<sp/>|<sp/>`[&quot;.ort&quot;,<sp/>&quot;.xml&quot;]`<sp/>|<sp/>Allowed<sp/>model<sp/>file<sp/>extensions<sp/>during<sp/>resolution.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/config/pitch_t_gain`<sp/>|<sp/>`float`<sp/>|<sp/>`0.0`<sp/>|<sp/>Head-pitch<sp/>compensation<sp/>gain<sp/>for<sp/>gaze<sp/>estimation.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/config/yaw_t_gain`<sp/>|<sp/>`float`<sp/>|<sp/>`0.0`<sp/>|<sp/>Head-yaw<sp/>compensation<sp/>gain<sp/>for<sp/>gaze<sp/>estimation.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/config/nose_y`<sp/>|<sp/>`float`<sp/>|<sp/>`-0.5`<sp/>|<sp/>Nose<sp/>anchor<sp/>Y<sp/>ratio<sp/>for<sp/>head-pose<sp/>estimation.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/config/nose_z`<sp/>|<sp/>`float`<sp/>|<sp/>`-52.0`<sp/>|<sp/>Nose<sp/>anchor<sp/>Z<sp/>offset<sp/>(mm).<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/config/ipd_mm`<sp/>|<sp/>`float`<sp/>|<sp/>`63.0`<sp/>|<sp/>Default<sp/>interpupillary<sp/>distance<sp/>(mm).<sp/>|</highlight></codeline>
+<codeline><highlight class="normal">|<sp/>`gaze/models/gaze_prefix`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;gaze-estimation-adas-0002&quot;`<sp/>|<sp/>Filename<sp/>prefix<sp/>for<sp/>gaze<sp/>estimation<sp/>model.<sp/>|</highlight></codeline>
+<codeline><highlight class="normal">|<sp/>`gaze/models/landmarks_prefix`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;facial-landmarks-35-adas-0002&quot;`<sp/>|<sp/>Filename<sp/>prefix<sp/>for<sp/>35-point<sp/>facial<sp/>landmarker<sp/>model.<sp/>|</highlight></codeline>
+<codeline><highlight class="normal">|<sp/>`gaze/models/acceptable_suffixes`<sp/>|<sp/>`PackedStringArray`<sp/>|<sp/>`[&quot;.ort&quot;]`<sp/>|<sp/>Allowed<sp/>model<sp/>file<sp/>extensions<sp/>during<sp/>resolution.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/config/debug_image_throttle_interval`<sp/>|<sp/>`int`<sp/>|<sp/>`1`<sp/>|<sp/>Frame<sp/>throttle<sp/>interval<sp/>for<sp/>debug<sp/>preview<sp/>texture<sp/>updates.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/config/desired_camera_width`<sp/>|<sp/>`int`<sp/>|<sp/>`640`<sp/>|<sp/>Requested<sp/>hardware<sp/>capture<sp/>width<sp/>(px).<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/config/desired_camera_height`<sp/>|<sp/>`int`<sp/>|<sp/>`480`<sp/>|<sp/>Requested<sp/>hardware<sp/>capture<sp/>height<sp/>(px).<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/config/force_cpu`<sp/>|<sp/>`bool`<sp/>|<sp/>`false`<sp/>|<sp/>Force<sp/>CPU<sp/>ONNX<sp/>Runtime<sp/>execution<sp/>provider<sp/>instead<sp/>of<sp/>CoreML/NNAPI/DirectML.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/calibration/device_profile_path`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;user://calibrations/device_profile.cfg&quot;`<sp/>|<sp/>Default<sp/>file<sp/>path<sp/>for<sp/>saved<sp/>`GazeDeviceProfile`<sp/>resources.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/debug/overlay_scene_path`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;res://addons/godot-gaze/debug_cam_feed.tscn&quot;`<sp/>|<sp/>Scene<sp/>path<sp/>used<sp/>by<sp/>the<sp/>debug<sp/>camera<sp/>overlay.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/blink/openness_threshold`<sp/>|<sp/>`float`<sp/>|<sp/>`0.50`<sp/>|<sp/>Openness<sp/>probability<sp/>threshold<sp/>(`[0.0,<sp/>1.0]`).<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/blink/allow_single_eye`<sp/>|<sp/>`bool`<sp/>|<sp/>`true`<sp/>|<sp/>Allow<sp/>single-eye<sp/>winks<sp/>when<sp/>classifying<sp/>blink<sp/>state.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/blink/min_duration`<sp/>|<sp/>`float`<sp/>|<sp/>`0.05`<sp/>|<sp/>Minimum<sp/>blink<sp/>duration<sp/>(seconds).<sp/>|</highlight></codeline>
+<codeline><highlight class="normal">|<sp/>`gaze/calibration/device_profile_path`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;user://calibrations/device_profile.tres&quot;`<sp/>|<sp/>Default<sp/>file<sp/>path<sp/>for<sp/>saved<sp/>`GazeDeviceProfile`<sp/>resources.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/debug/verbosity`<sp/>|<sp/>`int`<sp/>|<sp/>`1`<sp/>|<sp/>Logging<sp/>verbosity<sp/>level.<sp/>|</highlight></codeline>
 <codeline><highlight class="normal">|<sp/>`gaze/events/event_factory_path`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;&quot;`<sp/>|<sp/>Optional<sp/>path<sp/>to<sp/>a<sp/>custom<sp/>`GazeEventFactory`<sp/>`.tres`/`.gd`<sp/>resource.<sp/>|</highlight></codeline>
-<codeline><highlight class="normal">|<sp/>`gaze/vision/driver`<sp/>|<sp/>`String`<sp/>|<sp/>`&quot;native&quot;`<sp/>|<sp/>Vision<sp/>backend<sp/>(`&quot;native&quot;`<sp/>or<sp/>`&quot;mock&quot;`).<sp/>|</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">---</highlight></codeline>
 <codeline></codeline>
@@ -284,21 +279,25 @@
 <codeline></codeline>
 <codeline><highlight class="normal">When<sp/>exporting<sp/>a<sp/>project<sp/>to<sp/>**Web<sp/>(HTML5<sp/>/<sp/>WebAssembly)**:</highlight></codeline>
 <codeline></codeline>
-<codeline><highlight class="normal">1.<sp/>**Enable<sp/>the<sp/>Godot<sp/>Gaze<sp/>Editor<sp/>Plugin**:<sp/>Activating<sp/>the<sp/>plugin<sp/>registers<sp/>`GodotGazeExportPlugin`,<sp/>which<sp/>automatically<sp/>copies<sp/>`res://addons/godot-gaze/bin/gaze_sidecar.js`<sp/>into<sp/>your<sp/>export<sp/>output<sp/>folder<sp/>alongside<sp/>the<sp/>HTML/JS<sp/>bundle.</highlight></codeline>
-<codeline><highlight class="normal">2.<sp/>**Thread<sp/>Support<sp/>&amp;<sp/>Cross-Origin<sp/>Isolation<sp/>Headers**:</highlight></codeline>
+<codeline><highlight class="normal">1.<sp/>**Stage<sp/>Web<sp/>Worker<sp/>&amp;<sp/>Self-Hosted<sp/>ORT<sp/>Assets**:<sp/>Run<sp/>`bash<sp/>scripts/setup_web_ort.sh`<sp/>and<sp/>`scons<sp/>web/worker`<sp/>(also<sp/>invoked<sp/>automatically<sp/>when<sp/>building<sp/>`platform=web`)<sp/>to<sp/>stage<sp/>pinned<sp/>`onnxruntime-web@1.31.1`<sp/>and<sp/>`gaze_worker_core.{mjs,wasm}`<sp/>into<sp/>`project/addons/godot-gaze/bin/web/`.<sp/>Deployed<sp/>Web<sp/>exports<sp/>make<sp/>zero<sp/>external<sp/>CDN<sp/>requests.</highlight></codeline>
+<codeline><highlight class="normal">2.<sp/>**Match<sp/>Emscripten<sp/>Version<sp/>to<sp/>Godot<sp/>Web<sp/>Templates**:<sp/>Check<sp/>toolchain<sp/>alignment<sp/>with<sp/>`python3<sp/>scripts/verify_web_toolchain.py`<sp/>(Godot<sp/>`4.8`<sp/>templates<sp/>require<sp/>Emscripten<sp/>`6.0.12`).</highlight></codeline>
+<codeline><highlight class="normal">3.<sp/>**Enable<sp/>the<sp/>Godot<sp/>Gaze<sp/>Editor<sp/>Plugin**:<sp/>Activating<sp/>the<sp/>plugin<sp/>registers<sp/>`GodotGazeExportPlugin`,<sp/>which<sp/>automatically<sp/>copies<sp/>`res://addons/godot-gaze/bin/web/`<sp/>(including<sp/>`gaze_bridge.js`,<sp/>`gaze_worker.js`,<sp/>`gaze_worker_core.{mjs,wasm}`,<sp/>and<sp/>`ort/`)<sp/>into<sp/>`&lt;export_dir&gt;/web/`.</highlight></codeline>
+<codeline><highlight class="normal">4.<sp/>**Thread<sp/>Support<sp/>&amp;<sp/>Cross-Origin<sp/>Isolation<sp/>Headers**:</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/>-<sp/>If<sp/>you<sp/>enable<sp/>**Thread<sp/>Support**<sp/>in<sp/>your<sp/>Godot<sp/>Web<sp/>export<sp/>preset,<sp/>browsers<sp/>require<sp/>`SharedArrayBuffer`<sp/>cross-origin<sp/>isolation.<sp/>Your<sp/>web<sp/>server<sp/>**must**<sp/>send:</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/>```http</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/>Cross-Origin-Opener-Policy:<sp/>same-origin</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/>Cross-Origin-Embedder-Policy:<sp/>require-corp</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/>```</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/>-<sp/>If<sp/>your<sp/>static<sp/>host<sp/>does<sp/>not<sp/>let<sp/>you<sp/>configure<sp/>custom<sp/>HTTP<sp/>headers,<sp/>**disable<sp/>Thread<sp/>Support**<sp/>in<sp/>the<sp/>Web<sp/>export<sp/>preset<sp/>so<sp/>Godot<sp/>uses<sp/>the<sp/>single-threaded<sp/>`.wasm`<sp/>GDExtension<sp/>binary.</highlight></codeline>
-<codeline><highlight class="normal">3.<sp/>**Web<sp/>Model<sp/>Assets**:<sp/>Web<sp/>exports<sp/>initialize<sp/>`gaze_sidecar.js`<sp/>(`onnxruntime-web`)<sp/>against<sp/>`res://models/face_detection_yunet_2023mar.onnx`<sp/>and<sp/>`res://models/gaze-estimation-adas-0002.onnx`.<sp/>Ensure<sp/>those<sp/>non-resource<sp/>model<sp/>files<sp/>are<sp/>included<sp/>in<sp/>your<sp/>Web<sp/>export<sp/>preset&apos;s<sp/>non-resource<sp/>file<sp/>filter<sp/>(`*.onnx,<sp/>*.ort`).</highlight></codeline>
+<codeline><highlight class="normal">5.<sp/>**Web<sp/>Model<sp/>Assets**:<sp/>Web<sp/>exports<sp/>resolve<sp/>all<sp/>4<sp/>`.ort`<sp/>models<sp/>from<sp/>`ProjectSettings`<sp/>(`gaze/models/*_prefix`)<sp/>via<sp/>`GazePipelineRunner`<sp/>and<sp/>stream<sp/>their<sp/>bytes<sp/>directly<sp/>into<sp/>the<sp/>Web<sp/>Worker<sp/>(`onnxruntime-web`<sp/>WASM<sp/>EP).<sp/>Ensure<sp/>`*.ort`<sp/>is<sp/>included<sp/>in<sp/>your<sp/>Web<sp/>export<sp/>preset&apos;s<sp/>non-resource<sp/>file<sp/>filter<sp/>(`include_filter=&quot;*.ort&quot;`).</highlight></codeline>
+<codeline><highlight class="normal">6.<sp/>**Automated<sp/>Web<sp/>Tests**:<sp/>Run<sp/>`scons<sp/>tests/web`<sp/>(`tests/web/sidecar`<sp/>real<sp/>4-model<sp/>Worker<sp/>parity<sp/>+<sp/>`tests/web/godot`<sp/>exported<sp/>`WebTest`<sp/>preset<sp/>in<sp/>headless<sp/>Chrome).<sp/>Use<sp/>`./scripts/export_web_test.sh`<sp/>to<sp/>build/update<sp/>`project/exports/web/`.</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">---</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">##<sp/>Documentation<sp/>&amp;<sp/>Deep<sp/>Dives</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">-<sp/>[Architecture<sp/>Overview](docs/architecture.md)</highlight></codeline>
+<codeline><highlight class="normal">-<sp/>[Platform<sp/>Runtime<sp/>Semantics<sp/>Matrix](docs/platform_matrix.md)</highlight></codeline>
 <codeline><highlight class="normal">-<sp/>[Mathematical<sp/>Model<sp/>&amp;<sp/>Camera-to-Display<sp/>Projection](docs/mathematical_model.md)</highlight></codeline>
 <codeline><highlight class="normal">-<sp/>[Vision<sp/>Models<sp/>&amp;<sp/>Camera<sp/>Ingestion<sp/>Specification](docs/vision_models.md)</highlight></codeline>
 <codeline><highlight class="normal">-<sp/>[Lifecycle<sp/>&amp;<sp/>Reference-Counted<sp/>Tracking](docs/lifecycle_tracking.md)</highlight></codeline>

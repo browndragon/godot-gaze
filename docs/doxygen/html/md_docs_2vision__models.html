@@ -189,11 +189,15 @@ flowchart TD
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyLeft"><b>macOS (AVFoundation)</b>  </td><td class="markdownTableBodyLeft"><span class="tt">FEED_RGBA_IMAGE</span> (<span class="tt">datatype == 1</span>) / <span class="tt">FORMAT_RGBA8</span>  </td><td class="markdownTableBodyLeft">First grabbed frame is a $4\times4$ placeholder before full resolution ($1920\times1080$) frames start arriving.  </td><td class="markdownTableBodyLeft">Duplicate/convert to <span class="tt">FORMAT_RGB8</span>, swap $R \leftrightarrow B$ channels to produce packed BGR8.  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyLeft"><b>Windows (WMF)</b>  </td><td class="markdownTableBodyLeft"><span class="tt">MFVideoFormat_RGB24</span> / <span class="tt">NV12</span>  </td><td class="markdownTableBodyLeft">Immediate full-resolution stream via Media Foundation source reader.  </td><td class="markdownTableBodyLeft">Direct BGR24 copy or NV12$\to$BGR conversion.  </td></tr>
+<td class="markdownTableBodyLeft"><b>Windows (WMF)</b>  </td><td class="markdownTableBodyLeft"><span class="tt">MFVideoFormat_RGB24</span> (<span class="tt">[B, G, R]</span> bytes, via <span class="tt">MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING</span> from <span class="tt">NV12</span>/<span class="tt">YUY2</span>/<span class="tt">MJPG</span>)  </td><td class="markdownTableBodyLeft">Dedicated MTA capture thread with closest-match <span class="tt">MF_MT_FRAME_SIZE</span> negotiation; non-blocking latest-frame swap in <span class="tt">grab_frame()</span>.  </td><td class="markdownTableBodyLeft">Unpack signed/padded <span class="tt">MF_MT_DEFAULT_STRIDE</span> (<span class="tt">stride &lt; 0</span> bottom-up DIB or <span class="tt">stride &gt; 0</span> top-down) via <span class="tt">unpack_bgr24_strided()</span> to packed BGR8.  </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyLeft"><b>Web (Emscripten / Canvas)</b>  </td><td class="markdownTableBodyLeft"><span class="tt">HTMLVideoElement</span> / RGBA Canvas  </td><td class="markdownTableBodyLeft">Browser <span class="tt">getUserMedia</span> video element streams into OffscreenCanvas.  </td><td class="markdownTableBodyLeft">Read RGBA pixel data, extract 3-channel BGR buffer.  </td></tr>
+<td class="markdownTableBodyLeft"><b>Linux (V4L2)</b>  </td><td class="markdownTableBodyLeft">Godot <span class="tt">CameraServer</span> / <span class="tt">GodotCamera</span>  </td><td class="markdownTableBodyLeft">Enumerates Linux Video4Linux2 feeds via Godot <span class="tt">CameraServer</span>.  </td><td class="markdownTableBodyLeft">Normalize RGBA/RGB/R8/NV12 feeds into packed BGR8.  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyLeft"><b>Android (Camera2)</b>  </td><td class="markdownTableBodyLeft"><span class="tt">YUV_420_888</span> / <span class="tt">NV21</span>  </td><td class="markdownTableBodyLeft">ImageReader surface with stride padding.  </td><td class="markdownTableBodyLeft">Convert YUV/NV21 to packed BGR8.  </td></tr>
+<td class="markdownTableBodyLeft"><b>Web (Emscripten / Canvas)</b>  </td><td class="markdownTableBodyLeft"><span class="tt">HTMLVideoElement</span> / RGBA Canvas  </td><td class="markdownTableBodyLeft">Browser <span class="tt">getUserMedia</span> video element streams into OffscreenCanvas.  </td><td class="markdownTableBodyLeft">Read RGBA pixel data, extract 3-channel BGR buffer in Worker WASM core.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><b>Android (Camera2)</b>  </td><td class="markdownTableBodyLeft"><span class="tt">YUV_420_888</span> / <span class="tt">NV21</span> via Godot <span class="tt">CameraServer</span>  </td><td class="markdownTableBodyLeft">ImageReader surface with stride padding.  </td><td class="markdownTableBodyLeft">Convert YUV/NV21 or RGBA to packed BGR8.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><b>iOS (AVFoundation)</b>  </td><td class="markdownTableBodyLeft"><span class="tt">CameraServer</span> (<span class="tt">FEED_YCBCR_IMAGE</span> / <span class="tt">FEED_RGBA_IMAGE</span>)  </td><td class="markdownTableBodyLeft">Mobile front-camera feed via Godot <span class="tt">CameraServer</span>.  </td><td class="markdownTableBodyLeft">Convert YCbCr (BT.601 NV12) or RGBA to packed BGR8.  </td></tr>
 </table>
 <hr  />
 <h1 class="doxsection"><a class="anchor" id="autotoc_md100"></a>
@@ -295,7 +299,7 @@ flowchart TD
 </li>
 <li><b>Output</b>:<ul>
 <li>Extracts index <span class="tt">1</span> (<span class="tt">out_data[1]</span>, clamped to $[0.0, 1.0]$) as scalar openness probability $P(\text{open}) \in [0.0, 1.0]$.</li>
-<li>Default blink threshold is configured via <span class="tt">gaze/blink/openness_threshold</span> (<span class="tt">0.50</span>), with calibration/validation tests enforcing clear signal separation ($\ge 0.70$ open, $\le 0.20$ closed). </li>
+<li><span class="tt">BlinkStateMachine</span> applies hysteresis (<span class="tt">open_threshold = 0.35</span>, <span class="tt">close_threshold = 0.25</span>) to track open/closed eye transitions, with calibration/validation tests enforcing clear signal separation ($\ge 0.70$ open, $\le 0.20$ closed). </li>
 </ul>
 </li>
 </ul>

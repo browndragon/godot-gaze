@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="GazePipelineRunner">
+	<brief_description></brief_description>
+	<description></description>
+	<tutorials></tutorials>
+	<methods>
+		<method name="operator=">
+			<return type="GazePipelineRunner &amp;"></return>
+			<param index="0" name="arg0" type="const GazePipelineRunner &amp;"></param>
+			<description></description>
+		</method>
+		<method name="init_from_settings">
+			<return type="void"></return>
+			<description></description>
+		</method>
+		<method name="destroy_pool_wrappers">
+			<return type="void"></return>
+			<description></description>
+		</method>
+		<method name="start_processing">
+			<return type="bool"></return>
+			<param index="0" name="p_camera_rid" type="RID"></param>
+			<description></description>
+		</method>
+		<method name="stop_processing">
+			<return type="void"></return>
+			<param index="0" name="p_camera_rid" type="RID"></param>
+			<description></description>
+		</method>
+		<method name="start_tracking">
+			<return type="bool"></return>
+			<param index="0" name="p_camera_rid" type="RID"></param>
+			<description></description>
+		</method>
+		<method name="stop_tracking">
+			<return type="void"></return>
+			<param index="0" name="p_immediate" type="bool"></param>
+			<param index="1" name="p_camera_rid" type="RID"></param>
+			<param index="2" name="r_should_defer_check" type="bool &amp;"></param>
+			<description></description>
+		</method>
+		<method name="deferred_stop_check">
+			<return type="bool"></return>
+			<param index="0" name="p_camera_rid" type="RID"></param>
+			<description></description>
+		</method>
+		<method name="is_tracking_active">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="get_active_tracker_count">
+			<return type="int"></return>
+			<description></description>
+		</method>
+		<method name="reset_trackers_to_zero">
+			<return type="void"></return>
+			<description></description>
+		</method>
+		<method name="clear_work_queue">
+			<return type="void"></return>
+			<description></description>
+		</method>
+		<method name="set_pipeline_config">
+			<return type="void"></return>
+			<param index="0" name="p_config" type="const Ref&lt; GazePipelineConfig &gt; &amp;"></param>
+			<description></description>
+		</method>
+		<method name="get_pipeline_config">
+			<return type="Ref&lt; GazePipelineConfig &gt;"></return>
+			<description></description>
+		</method>
+		<method name="get_active_config">
+			<return type="Gaze::PipelineConfig"></return>
+			<description></description>
+		</method>
+		<method name="pop_completed_result">
+			<return type="Gaze::GazeFrameData *"></return>
+			<description></description>
+		</method>
+		<method name="swap_active_read_data">
+			<return type="void"></return>
+			<param index="0" name="p_new_data" type="Gaze::GazeFrameData *"></param>
+			<description></description>
+		</method>
+		<method name="submit_camera_frame">
+			<return type="bool"></return>
+			<param index="0" name="p_camera_rid" type="RID"></param>
+			<param index="1" name="p_profile" type="const Ref&lt; GazeDeviceProfile &gt; &amp;"></param>
+			<param index="2" name="p_auto_roll_enabled" type="bool"></param>
+			<param index="3" name="p_roll_hint_rad" type="float"></param>
+			<description></description>
+		</method>
+		<method name="get_pipeline_stage_timings">
+			<return type="Dictionary"></return>
+			<param index="0" name="p_camera_rid" type="RID"></param>
+			<description></description>
+		</method>
+	</methods>
+	<members></members>
+	<signals></signals>
+</class>

@@ -174,6 +174,10 @@ double&#160;</td><td class="memItemRight"><b>Gaze::diagonal_to_horizontal_fov</b
 <tr class="memdesc:a3d03452f9d85f2fa05c9f0bb14771fd0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Computes default pinhole focal length in pixels for a given frame width and horizontal FOV.  <br /></td></tr>
 <tr class="memitem:a9ead7c039bb0664ab5145a5c3af96f60" id="r_a9ead7c039bb0664ab5145a5c3af96f60"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a9ead7c039bb0664ab5145a5c3af96f60">Gaze::rotate_image</a> (const unsigned char *src, int w, int h, unsigned char *dst, float angle_rad)</td></tr>
 <tr class="memdesc:a9ead7c039bb0664ab5145a5c3af96f60"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rotates a 3-channel 8-bit image by angle_rad around its center.  <br /></td></tr>
+<tr class="memitem:a11683b0a10e55d66cca35c5affe36e56" id="r_a11683b0a10e55d66cca35c5affe36e56"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a11683b0a10e55d66cca35c5affe36e56">Gaze::normalize_orthogonal_roll_deg</a> (double roll_deg)</td></tr>
+<tr class="memdesc:a11683b0a10e55d66cca35c5affe36e56"><td class="mdescLeft">&#160;</td><td class="mdescRight">Normalizes fixed camera mounting roll (degrees) to nearest orthogonal CW quadrant: {0, 90, 180, 270}.  <br /></td></tr>
+<tr class="memitem:a822e6c90146264e7ec8cc14b488af9b3" id="r_a822e6c90146264e7ec8cc14b488af9b3"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a822e6c90146264e7ec8cc14b488af9b3">Gaze::rotate_image_orthogonal_bgr</a> (const unsigned char *src, int w, int h, std::vector&lt; uint8_t &gt; &amp;dst, int rot_deg_cw, int &amp;out_w, int &amp;out_h)</td></tr>
+<tr class="memdesc:a822e6c90146264e7ec8cc14b488af9b3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Exact lossless 3-channel byte-for-byte orthogonal rotation matching Godot Image::rotate_90 / rotate_180.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Zero-Dependency Image and Geometric Math utilities. </p>
@@ -288,6 +292,34 @@ double&#160;</td><td class="memItemRight"><b>Gaze::diagonal_to_horizontal_fov</b
 
 </div>
 </div>
+<a id="a11683b0a10e55d66cca35c5affe36e56" name="a11683b0a10e55d66cca35c5affe36e56"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a11683b0a10e55d66cca35c5affe36e56">&#9670;&#160;</a></span>normalize_orthogonal_roll_deg()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int Gaze::normalize_orthogonal_roll_deg </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>roll_deg</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Normalizes fixed camera mounting roll (degrees) to nearest orthogonal CW quadrant: {0, 90, 180, 270}. </p>
+<p>Convention (matching Godot Image::rotate_90): 0 = upright 90 = rotate raw sensor image 90 deg CW to align sensor-up with display-up 180 = rotate raw sensor image 180 deg 270 (or -90)= rotate raw sensor image 90 deg CCW to align sensor-up with display-up </p>
+
+</div>
+</div>
 <a id="a9ead7c039bb0664ab5145a5c3af96f60" name="a9ead7c039bb0664ab5145a5c3af96f60"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9ead7c039bb0664ab5145a5c3af96f60">&#9670;&#160;</a></span>rotate_image()</h2>
 
@@ -332,6 +364,63 @@ double&#160;</td><td class="memItemRight"><b>Gaze::diagonal_to_horizontal_fov</b
 
 <p>Rotates a 3-channel 8-bit image by angle_rad around its center. </p>
 <p>Operates identically on 3-byte-per-pixel buffers regardless of channel order. </p>
+
+</div>
+</div>
+<a id="a822e6c90146264e7ec8cc14b488af9b3" name="a822e6c90146264e7ec8cc14b488af9b3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a822e6c90146264e7ec8cc14b488af9b3">&#9670;&#160;</a></span>rotate_image_orthogonal_bgr()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Gaze::rotate_image_orthogonal_bgr </td>
+          <td>(</td>
+          <td class="paramtype">const unsigned char *</td>          <td class="paramname"><span class="paramname"><em>src</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>w</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>h</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::vector&lt; uint8_t &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>dst</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>rot_deg_cw</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int &amp;</td>          <td class="paramname"><span class="paramname"><em>out_w</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int &amp;</td>          <td class="paramname"><span class="paramname"><em>out_h</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Exact lossless 3-channel byte-for-byte orthogonal rotation matching Godot Image::rotate_90 / rotate_180. </p>
+<p>Swaps out_w &lt;-&gt; out_h for 90 and 270 deg rotations without cropping. </p>
 
 </div>
 </div>

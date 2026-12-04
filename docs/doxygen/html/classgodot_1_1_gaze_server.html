@@ -154,8 +154,8 @@ Ref&lt; <a class="el" href="classgodot_1_1_input_event_gaze_base.html">InputEven
 void&#160;</td><td class="memItemRight"><b>ensure_process_connected</b> ()</td></tr>
 <tr class="memitem:a9d81a069fba97ef90f81c4651c905221" id="r_a9d81a069fba97ef90f81c4651c905221"><td class="memItemLeft"><a id="a9d81a069fba97ef90f81c4651c905221" name="a9d81a069fba97ef90f81c4651c905221"></a>
 void&#160;</td><td class="memItemRight"><b>trigger_process</b> ()</td></tr>
-<tr class="memitem:a26c611815fc3e9d8d5844b350c1f00e4" id="r_a26c611815fc3e9d8d5844b350c1f00e4"><td class="memItemLeft"><a id="a26c611815fc3e9d8d5844b350c1f00e4" name="a26c611815fc3e9d8d5844b350c1f00e4"></a>
-void&#160;</td><td class="memItemRight"><b>start_processing</b> ()</td></tr>
+<tr class="memitem:a24e638333115825f963b423ad39cd1f1" id="r_a24e638333115825f963b423ad39cd1f1"><td class="memItemLeft"><a id="a24e638333115825f963b423ad39cd1f1" name="a24e638333115825f963b423ad39cd1f1"></a>
+bool&#160;</td><td class="memItemRight"><b>start_processing</b> ()</td></tr>
 <tr class="memitem:a068ee3727ded8f206a8898d284bb7ca2" id="r_a068ee3727ded8f206a8898d284bb7ca2"><td class="memItemLeft"><a id="a068ee3727ded8f206a8898d284bb7ca2" name="a068ee3727ded8f206a8898d284bb7ca2"></a>
 void&#160;</td><td class="memItemRight"><b>stop_processing</b> ()</td></tr>
 <tr class="memitem:afc948682ecd5fe2317b82169d9916527" id="r_afc948682ecd5fe2317b82169d9916527"><td class="memItemLeft"><a id="afc948682ecd5fe2317b82169d9916527" name="afc948682ecd5fe2317b82169d9916527"></a>
@@ -166,12 +166,8 @@ int&#160;</td><td class="memItemRight"><b>get_active_tracker_count</b> () const<
 void&#160;</td><td class="memItemRight"><b>set_device_profile</b> (const Ref&lt; <a class="el" href="classgodot_1_1_gaze_device_profile.html">GazeDeviceProfile</a> &gt; &amp;p_profile)</td></tr>
 <tr class="memitem:a84899cb0aaa66991f20504eead1e7ef2" id="r_a84899cb0aaa66991f20504eead1e7ef2"><td class="memItemLeft"><a id="a84899cb0aaa66991f20504eead1e7ef2" name="a84899cb0aaa66991f20504eead1e7ef2"></a>
 Ref&lt; <a class="el" href="classgodot_1_1_gaze_device_profile.html">GazeDeviceProfile</a> &gt;&#160;</td><td class="memItemRight"><b>get_device_profile</b> () const</td></tr>
-<tr class="memitem:a8dfacc0a1776b333bef03fdf24bb664c" id="r_a8dfacc0a1776b333bef03fdf24bb664c"><td class="memItemLeft"><a id="a8dfacc0a1776b333bef03fdf24bb664c" name="a8dfacc0a1776b333bef03fdf24bb664c"></a>
-void&#160;</td><td class="memItemRight"><b>set_camera_offsets</b> (Vector3 p_offset, double p_tilt)</td></tr>
-<tr class="memitem:ac083b079e13f32a51d9859cefd68e363" id="r_ac083b079e13f32a51d9859cefd68e363"><td class="memItemLeft"><a id="ac083b079e13f32a51d9859cefd68e363" name="ac083b079e13f32a51d9859cefd68e363"></a>
-Vector3&#160;</td><td class="memItemRight"><b>get_camera_offset</b> () const</td></tr>
-<tr class="memitem:a4a8f6dbbf0b2080afb15acc00ee34929" id="r_a4a8f6dbbf0b2080afb15acc00ee34929"><td class="memItemLeft"><a id="a4a8f6dbbf0b2080afb15acc00ee34929" name="a4a8f6dbbf0b2080afb15acc00ee34929"></a>
-double&#160;</td><td class="memItemRight"><b>get_camera_tilt</b> () const</td></tr>
+<tr class="memitem:a78dabc4d2d441f99a77249bd6c41385c" id="r_a78dabc4d2d441f99a77249bd6c41385c"><td class="memItemLeft"><a id="a78dabc4d2d441f99a77249bd6c41385c" name="a78dabc4d2d441f99a77249bd6c41385c"></a>
+bool&#160;</td><td class="memItemRight"><b>load_device_profile_from_settings</b> ()</td></tr>
 <tr class="memitem:a8dd9eaf9ec5b4d7087fbf7ee67608233" id="r_a8dd9eaf9ec5b4d7087fbf7ee67608233"><td class="memItemLeft"><a id="a8dd9eaf9ec5b4d7087fbf7ee67608233" name="a8dd9eaf9ec5b4d7087fbf7ee67608233"></a>
 void&#160;</td><td class="memItemRight"><b>set_camera_vision_rid</b> (RID p_vision_camera)</td></tr>
 <tr class="memitem:a23ef211266a122096071770531bf0188" id="r_a23ef211266a122096071770531bf0188"><td class="memItemLeft"><a id="a23ef211266a122096071770531bf0188" name="a23ef211266a122096071770531bf0188"></a>
@@ -188,8 +184,6 @@ Transform3D&#160;</td><td class="memItemRight"><b>get_head_transform</b> () cons
 Vector3&#160;</td><td class="memItemRight"><b>get_head_position</b> () const</td></tr>
 <tr class="memitem:a26360d82adce8cff33abf39cd378a726" id="r_a26360d82adce8cff33abf39cd378a726"><td class="memItemLeft"><a id="a26360d82adce8cff33abf39cd378a726" name="a26360d82adce8cff33abf39cd378a726"></a>
 Vector3&#160;</td><td class="memItemRight"><b>get_head_rotation</b> () const</td></tr>
-<tr class="memitem:a9c84033e127ecfa6ded08076022fb381" id="r_a9c84033e127ecfa6ded08076022fb381"><td class="memItemLeft"><a id="a9c84033e127ecfa6ded08076022fb381" name="a9c84033e127ecfa6ded08076022fb381"></a>
-Vector3&#160;</td><td class="memItemRight"><b>get_head_pose_origin_mm</b> () const</td></tr>
 <tr class="memitem:a301995dcbe7c593d29373db73f940e9e" id="r_a301995dcbe7c593d29373db73f940e9e"><td class="memItemLeft"><a id="a301995dcbe7c593d29373db73f940e9e" name="a301995dcbe7c593d29373db73f940e9e"></a>
 Vector3&#160;</td><td class="memItemRight"><b>get_head_pose_euler_deg</b> () const</td></tr>
 <tr class="memitem:a8f171849382e69b4186aa25a4ad22503" id="r_a8f171849382e69b4186aa25a4ad22503"><td class="memItemLeft"><a id="a8f171849382e69b4186aa25a4ad22503" name="a8f171849382e69b4186aa25a4ad22503"></a>
@@ -198,10 +192,6 @@ void&#160;</td><td class="memItemRight"><b>set_face_pose</b> (Vector3 p_translat
 void&#160;</td><td class="memItemRight"><b>set_face_transform</b> (const Transform3D &amp;p_transform, const Vector3 &amp;p_rotation, bool p_detected)</td></tr>
 <tr class="memitem:a43d4718cc5e5d7a21b68a21f69bc8a99" id="r_a43d4718cc5e5d7a21b68a21f69bc8a99"><td class="memItemLeft"><a id="a43d4718cc5e5d7a21b68a21f69bc8a99" name="a43d4718cc5e5d7a21b68a21f69bc8a99"></a>
 PackedVector2Array&#160;</td><td class="memItemRight"><b>get_face_landmarks_2d</b> () const</td></tr>
-<tr class="memitem:a5d88b346f9e1a6237ee15c1c1ef92068" id="r_a5d88b346f9e1a6237ee15c1c1ef92068"><td class="memItemLeft"><a id="a5d88b346f9e1a6237ee15c1c1ef92068" name="a5d88b346f9e1a6237ee15c1c1ef92068"></a>
-PackedVector2Array&#160;</td><td class="memItemRight"><b>get_face_landmarks</b> () const</td></tr>
-<tr class="memitem:a0667e341f52790f2e381e6aaaa6a105f" id="r_a0667e341f52790f2e381e6aaaa6a105f"><td class="memItemLeft"><a id="a0667e341f52790f2e381e6aaaa6a105f" name="a0667e341f52790f2e381e6aaaa6a105f"></a>
-PackedVector2Array&#160;</td><td class="memItemRight"><b>get_debug_landmarks</b> () const</td></tr>
 <tr class="memitem:aa6b3cfe29fb3810f41d4ddb8d88833aa" id="r_aa6b3cfe29fb3810f41d4ddb8d88833aa"><td class="memItemLeft"><a id="aa6b3cfe29fb3810f41d4ddb8d88833aa" name="aa6b3cfe29fb3810f41d4ddb8d88833aa"></a>
 void&#160;</td><td class="memItemRight"><b>set_face_landmarks_2d</b> (const PackedVector2Array &amp;p_landmarks)</td></tr>
 <tr class="memitem:ae2ae3f7bc392406c24e50eede9c87b36" id="r_ae2ae3f7bc392406c24e50eede9c87b36"><td class="memItemLeft"><a id="ae2ae3f7bc392406c24e50eede9c87b36" name="ae2ae3f7bc392406c24e50eede9c87b36"></a>
@@ -238,12 +228,6 @@ void&#160;</td><td class="memItemRight"><b>set_gaze</b> (Vector3 p_origin_cam, V
 Vector2&#160;</td><td class="memItemRight"><b>get_gaze_screen_px</b> (bool p_smoothed=true) const</td></tr>
 <tr class="memitem:aa7035530f707a20e028495f8b7b69b06" id="r_aa7035530f707a20e028495f8b7b69b06"><td class="memItemLeft"><a id="aa7035530f707a20e028495f8b7b69b06" name="aa7035530f707a20e028495f8b7b69b06"></a>
 Vector2&#160;</td><td class="memItemRight"><b>get_gaze_screen_mm</b> (bool p_smoothed=true) const</td></tr>
-<tr class="memitem:aa1d950de7895ef3f43bd6d67eabcf2ca" id="r_aa1d950de7895ef3f43bd6d67eabcf2ca"><td class="memItemLeft"><a id="aa1d950de7895ef3f43bd6d67eabcf2ca" name="aa1d950de7895ef3f43bd6d67eabcf2ca"></a>
-Vector2&#160;</td><td class="memItemRight"><b>get_gaze_screen</b> (bool p_smoothed=true) const</td></tr>
-<tr class="memitem:a63375206a4c74088edb4500c6702a9a3" id="r_a63375206a4c74088edb4500c6702a9a3"><td class="memItemLeft"><a id="a63375206a4c74088edb4500c6702a9a3" name="a63375206a4c74088edb4500c6702a9a3"></a>
-Vector2&#160;</td><td class="memItemRight"><b>get_projected_gaze</b> (bool p_smoothed=false) const</td></tr>
-<tr class="memitem:ac4390add8c2585c8caa0b4c14b994bdd" id="r_ac4390add8c2585c8caa0b4c14b994bdd"><td class="memItemLeft"><a id="ac4390add8c2585c8caa0b4c14b994bdd" name="ac4390add8c2585c8caa0b4c14b994bdd"></a>
-Vector2&#160;</td><td class="memItemRight"><b>get_projected_gaze_mm</b> (bool p_smoothed=false) const</td></tr>
 <tr class="memitem:aacf26a60eb26edf8f2ed09355d643021" id="r_aacf26a60eb26edf8f2ed09355d643021"><td class="memItemLeft"><a id="aacf26a60eb26edf8f2ed09355d643021" name="aacf26a60eb26edf8f2ed09355d643021"></a>
 float&#160;</td><td class="memItemRight"><b>get_left_eye_openness</b> () const</td></tr>
 <tr class="memitem:aeaacec721c84239197b9d69c74ebb7a2" id="r_aeaacec721c84239197b9d69c74ebb7a2"><td class="memItemLeft"><a id="aeaacec721c84239197b9d69c74ebb7a2" name="aeaacec721c84239197b9d69c74ebb7a2"></a>
@@ -318,10 +302,6 @@ void&#160;</td><td class="memItemRight"><b>_ensure_event_factory_loaded</b> ()</
 <tr class="memdesc:a1bbf59a09b2596bbb043310011e478ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the physical mouse stillness motion threshold in pixels.  <br /></td></tr>
 <tr class="memitem:a40d425b642ba56d62d37416b0377e4e1" id="r_a40d425b642ba56d62d37416b0377e4e1"><td class="memItemLeft">Vector2&#160;</td><td class="memItemRight"><a class="el" href="#a40d425b642ba56d62d37416b0377e4e1">get_canonical_viewport_size</a> () const</td></tr>
 <tr class="memdesc:a40d425b642ba56d62d37416b0377e4e1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the canonical active viewport size in pixels (accounting for window/display server).  <br /></td></tr>
-<tr class="memitem:a69aea5a350ec6f94e19994b549cc6d19" id="r_a69aea5a350ec6f94e19994b549cc6d19"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a69aea5a350ec6f94e19994b549cc6d19">set_mouse_emulation_dwell_sec</a> (float p_sec)</td></tr>
-<tr class="memdesc:a69aea5a350ec6f94e19994b549cc6d19"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the dwell time in seconds for mouse interaction override before smoothly returning to camera gaze.  <br /></td></tr>
-<tr class="memitem:ae0e1af81160134c07f3e6d8e8a9dde24" id="r_ae0e1af81160134c07f3e6d8e8a9dde24"><td class="memItemLeft">float&#160;</td><td class="memItemRight"><a class="el" href="#ae0e1af81160134c07f3e6d8e8a9dde24">get_mouse_emulation_dwell_sec</a> () const</td></tr>
-<tr class="memdesc:ae0e1af81160134c07f3e6d8e8a9dde24"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the mouse emulation dwell time in seconds.  <br /></td></tr>
 <tr class="memitem:a5a2a0eaa64ef70ccb6890350e1dd35fd" id="r_a5a2a0eaa64ef70ccb6890350e1dd35fd"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a5a2a0eaa64ef70ccb6890350e1dd35fd">set_mouse_emulation_transition_sec</a> (float p_sec)</td></tr>
 <tr class="memdesc:a5a2a0eaa64ef70ccb6890350e1dd35fd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the transition blend duration in seconds between mouse emulation and camera tracking.  <br /></td></tr>
 <tr class="memitem:a8fb306926594759c067502e92a386e71" id="r_a8fb306926594759c067502e92a386e71"><td class="memItemLeft">float&#160;</td><td class="memItemRight"><a class="el" href="#a8fb306926594759c067502e92a386e71">get_mouse_emulation_transition_sec</a> () const</td></tr>
@@ -476,26 +456,6 @@ static void&#160;</td><td class="memItemRight"><b>_bind_methods</b> ()</td></tr>
 
 <p>Retrieves the active <a class="el" href="classgodot_1_1_gaze_event_factory.html" title="Base Resource for constructing, enriching, and minting gaze input events.">GazeEventFactory</a> instance. </p>
 <dl class="section return"><dt>Returns</dt><dd>Ref&lt;GazeEventFactory&gt; The current event factory. </dd></dl>
-
-</div>
-</div>
-<a id="ae0e1af81160134c07f3e6d8e8a9dde24" name="ae0e1af81160134c07f3e6d8e8a9dde24"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae0e1af81160134c07f3e6d8e8a9dde24">&#9670;&#160;</a></span>get_mouse_emulation_dwell_sec()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">float godot::GazeServer::get_mouse_emulation_dwell_sec </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Retrieves the mouse emulation dwell time in seconds. </p>
-<dl class="section return"><dt>Returns</dt><dd>float Dwell time in seconds. </dd></dl>
 
 </div>
 </div>
@@ -695,7 +655,7 @@ static void&#160;</td><td class="memItemRight"><b>_bind_methods</b> ()</td></tr>
 </div><div class="memdoc">
 
 <p>Projects a 3D ray in Godot camera space onto the physical display surface and transforms the hit position into canonical 2D Viewport Canvas space (or relative to a specified CanvasItem). </p>
-<p>Automatically accounts for physical camera offsets, screen size and pitch from the active <a class="el" href="classgodot_1_1_gaze_device_profile.html">GazeDeviceProfile</a>, the current window position on screen, and display DPI scaling.</p>
+<p>Automatically accounts for physical camera offsets, screen size and pitch from the active <a class="el" href="classgodot_1_1_gaze_device_profile.html" title="Serializable Godot Resource describing display geometry in Godot Window Pixels (win_px) and millimete...">GazeDeviceProfile</a>, the current window position on screen, and display DPI scaling.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">p_origin_cam</td><td>Ray origin in camera space (millimeters). </td></tr>
@@ -835,31 +795,6 @@ static void&#160;</td><td class="memItemRight"><b>_bind_methods</b> ()</td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">p_factory</td><td>Custom <a class="el" href="classgodot_1_1_gaze_event_factory.html" title="Base Resource for constructing, enriching, and minting gaze input events.">GazeEventFactory</a> instance or null to restore default factory. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a69aea5a350ec6f94e19994b549cc6d19" name="a69aea5a350ec6f94e19994b549cc6d19"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a69aea5a350ec6f94e19994b549cc6d19">&#9670;&#160;</a></span>set_mouse_emulation_dwell_sec()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void godot::GazeServer::set_mouse_emulation_dwell_sec </td>
-          <td>(</td>
-          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>p_sec</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Sets the dwell time in seconds for mouse interaction override before smoothly returning to camera gaze. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">p_sec</td><td>Dwell time in seconds. </td></tr>
   </table>
   </dd>
 </dl>

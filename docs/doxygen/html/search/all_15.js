@@ -11,8 +11,5 @@ var searchData=
   ['load_5ffile_5fbuffer_8',['load_file_buffer',['../godot__files_8hpp.html#a438d87c72f03b6b817f49243709e71b3',1,'godot']]],
   ['local_20space_9',['1.6. Physical Display Space (Monitor Local Space)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md75',1,'']]],
   ['log_2ehpp_10',['log.hpp',['../log_8hpp.html',1,'']]],
-  ['logical_20pixels_11',['3.2. Screen-Center Virtual Projection Anchor &amp;amp; OS Window Space (Logical Pixels)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md83',1,'']]],
-  ['logical_20pixels_20lpix_12',['Logical Pixels lpix',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md76',1,'1.7. OS Window Space (Logical Pixels / &lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)'],['../md_docs_2architecture.html#autotoc_md52',1,'7.2. The Unified Coordinate Contract: Logical Pixels (&lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)']]],
-  ['loop_13',['1.5. Continuous Head Roll Un-Rotation Feedback Loop',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md74',1,'']]],
-  ['lpix_14',['lpix',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md76',1,'1.7. OS Window Space (Logical Pixels / &lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)'],['../md_docs_2architecture.html#autotoc_md52',1,'7.2. The Unified Coordinate Contract: Logical Pixels (&lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)']]]
+  ['loop_11',['1.5. Continuous Head Roll Un-Rotation Feedback Loop',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md74',1,'']]]
 ];

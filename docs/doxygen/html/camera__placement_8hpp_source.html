@@ -128,20 +128,23 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('camera__placem
 <div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span> </div>
 <div class="foldopen" id="foldopen00015" data-start="{" data-end="};">
 <div class="line"><a id="l00015" name="l00015"></a><span class="lineno"><a class="line" href="struct_gaze_1_1_camera_placement.html">   15</a></span><span class="keyword">struct </span>CameraPlacement {</div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>    <span class="comment">// Camera position offset relative to top-bezel center in GodotCamera space (in mm)</span></div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>    <span class="comment">// +X is camera right / display left, +Y is camera up, -Z is forward towards user</span></div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    <a class="code hl_typedef" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a> offset = <a class="code hl_typedef" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a>(0.0, 0.0, 0.0);</div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span> </div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    <span class="comment">// Camera tilt angle in degrees (rotated about its local X-axis).</span></div>
-<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    <span class="comment">// Positive values represent a downward tilt toward the user.</span></div>
-<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    <span class="keywordtype">double</span> tilt_degrees = 0.0;</div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span> </div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    CameraPlacement() = <span class="keywordflow">default</span>;</div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    CameraPlacement(<span class="keyword">const</span> <a class="code hl_typedef" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a>&amp; off, <span class="keywordtype">double</span> tilt) : offset(off), tilt_degrees(tilt) {}</div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>};</div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>    <span class="comment">// Physical display screen center position relative to camera optical center (0, 0, 0)</span></div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>    <span class="comment">// in Display-Aligned GodotCamera space (in mm):</span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    <span class="comment">//   +X = display left, +Y = display up, -Z = forward toward user</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>    <span class="comment">// Examples (coplanar Z = 0):</span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    <span class="comment">//   (0, 0, 0)       = virtual center anchor (standard default)</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    <span class="comment">//   (+W/2, 0, 0)    = camera on right bezel</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    <span class="comment">//   (-W/2, 0, 0)    = camera on left bezel</span></div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    <span class="comment">//   (0, +H/2, 0)    = camera on bottom bezel</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    <span class="comment">//   (0, -H/2, 0)    = camera on top bezel</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    <a class="code hl_typedef" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a> offset = <a class="code hl_typedef" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a>(0.0, 0.0, 0.0);</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span> </div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>    CameraPlacement() = <span class="keywordflow">default</span>;</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    <span class="keyword">explicit</span> CameraPlacement(<span class="keyword">const</span> <a class="code hl_typedef" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a>&amp; off) : offset(off) {}</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>};</div>
 </div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span> </div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>} <span class="comment">// namespace Gaze</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span> </div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>} <span class="comment">// namespace Gaze</span></div>
 <div class="ttc" id="aopencv__space__conversions_8hpp_html"><div class="ttname"><a href="opencv__space__conversions_8hpp.html">opencv_space_conversions.hpp</a></div><div class="ttdoc">Strongly-Typed Coordinate Space Definitions and Transformations.</div></div>
 <div class="ttc" id="aopencv__space__conversions_8hpp_html_a0491a44211152b05dd97f8d68ff790f7"><div class="ttname"><a href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">Gaze::GodotCameraVector3</a></div><div class="ttdeci">SpacedVector3&lt; Space::GodotCamera &gt; GodotCameraVector3</div><div class="ttdoc">Canonical Hub and Spoke Type Aliases.</div><div class="ttdef"><b>Definition</b> opencv_space_conversions.hpp:361</div></div>
 </div><!-- fragment --></div><!-- contents -->

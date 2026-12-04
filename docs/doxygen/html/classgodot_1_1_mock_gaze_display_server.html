@@ -137,23 +137,28 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('classgodot_1_1
   <div class="headertitle"><div class="title">godot::MockGazeDisplayServer Class Reference</div></div>
 </div><!--header-->
 <div class="contents">
+
+<p>Deterministic test double overriding <a class="el" href="classgodot_1_1_gaze_display_server.html" title="Singleton query server providing physical display geometry, scale factors, and hardware camera offset...">GazeDisplayServer</a> with injectable win_px/mm geometry and captured synthetic mouse events for headless test suites.  
+ <a href="#details">More...</a></p>
+
+<p><code>#include &lt;<a class="el" href="mock__gaze__display__server_8hpp_source.html">mock_gaze_display_server.hpp</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ab5a25d0e4dba60296abd18d7544345a2" id="r_ab5a25d0e4dba60296abd18d7544345a2"><td class="memItemLeft">virtual Vector2&#160;</td><td class="memItemRight"><a class="el" href="#ab5a25d0e4dba60296abd18d7544345a2">get_screen_size_mm</a> (int p_screen=-1) const override</td></tr>
 <tr class="memdesc:ab5a25d0e4dba60296abd18d7544345a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve physical screen dimensions in millimeters.  <br /></td></tr>
 <tr class="memitem:a5855a513786da0d611d1de43630ca20c" id="r_a5855a513786da0d611d1de43630ca20c"><td class="memItemLeft">virtual Vector2&#160;</td><td class="memItemRight"><a class="el" href="#a5855a513786da0d611d1de43630ca20c">get_screen_size_pixels</a> (int p_screen=-1) const override</td></tr>
-<tr class="memdesc:a5855a513786da0d611d1de43630ca20c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve screen logical pixel dimensions.  <br /></td></tr>
+<tr class="memdesc:a5855a513786da0d611d1de43630ca20c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve screen dimensions in Godot Window Pixels (win_px).  <br /></td></tr>
 <tr class="memitem:ae5e5f53314ead3fe8521c60656625769" id="r_ae5e5f53314ead3fe8521c60656625769"><td class="memItemLeft">virtual Vector2&#160;</td><td class="memItemRight"><a class="el" href="#ae5e5f53314ead3fe8521c60656625769">get_pixel_pitch_mm</a> (int p_screen=-1) const override</td></tr>
-<tr class="memdesc:ae5e5f53314ead3fe8521c60656625769"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve physical pixel pitch in millimeters per pixel.  <br /></td></tr>
+<tr class="memdesc:ae5e5f53314ead3fe8521c60656625769"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve physical pixel pitch in millimeters per Godot Window Pixel (mm / win_px).  <br /></td></tr>
 <tr class="memitem:a4e2f80ac63e79325e85a531e98f31549" id="r_a4e2f80ac63e79325e85a531e98f31549"><td class="memItemLeft">virtual double&#160;</td><td class="memItemRight"><a class="el" href="#a4e2f80ac63e79325e85a531e98f31549">get_screen_scale</a> (int p_screen=-1) const override</td></tr>
 <tr class="memdesc:a4e2f80ac63e79325e85a531e98f31549"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve screen HiDPI scale factor.  <br /></td></tr>
 <tr class="memitem:ac558a079342a017ee92b0db0c155a0ba" id="r_ac558a079342a017ee92b0db0c155a0ba"><td class="memItemLeft">virtual Rect2i&#160;</td><td class="memItemRight"><a class="el" href="#ac558a079342a017ee92b0db0c155a0ba">get_window_rect_pixels</a> (int p_window=0) const override</td></tr>
-<tr class="memdesc:ac558a079342a017ee92b0db0c155a0ba"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve application window bounding rectangle in logical pixels.  <br /></td></tr>
+<tr class="memdesc:ac558a079342a017ee92b0db0c155a0ba"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve application window client rectangle in Godot Window Pixels (win_px), relative to desktop origin and excluding OS borders/titlebar/chrome.  <br /></td></tr>
 <tr class="memitem:a9ef33ea07836903cd2d89632344907d7" id="r_a9ef33ea07836903cd2d89632344907d7"><td class="memItemLeft">virtual Vector2&#160;</td><td class="memItemRight"><a class="el" href="#a9ef33ea07836903cd2d89632344907d7">mouse_get_position</a> () const override</td></tr>
-<tr class="memdesc:a9ef33ea07836903cd2d89632344907d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve the current mouse cursor position in logical screen coordinates.  <br /></td></tr>
+<tr class="memdesc:a9ef33ea07836903cd2d89632344907d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve the current mouse cursor position in desktop Godot Window Pixels (win_px).  <br /></td></tr>
 <tr class="memitem:a647dcd08160452abf872d27fd364d9b2" id="r_a647dcd08160452abf872d27fd364d9b2"><td class="memItemLeft">virtual int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a647dcd08160452abf872d27fd364d9b2">mouse_get_button_state</a> () const override</td></tr>
-<tr class="memdesc:a647dcd08160452abf872d27fd364d9b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve the bitmask of currently pressed mouse buttons directly from hardware DisplayServer.  <br /></td></tr>
+<tr class="memdesc:a647dcd08160452abf872d27fd364d9b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve the bitmask of currently pressed mouse buttons directly from the OS/DisplayServer.  <br /></td></tr>
 <tr class="memitem:a28b0a8ed5b4fa05bced562c47130fbda" id="r_a28b0a8ed5b4fa05bced562c47130fbda"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a28b0a8ed5b4fa05bced562c47130fbda">parse_mouse_motion</a> (const Vector2 &amp;p_position, const Vector2 &amp;p_relative, const Vector2 &amp;p_velocity) override</td></tr>
 <tr class="memdesc:a28b0a8ed5b4fa05bced562c47130fbda"><td class="mdescLeft">&#160;</td><td class="mdescRight">Dispatch emulated synthetic mouse motion to the engine input queue.  <br /></td></tr>
 <tr class="memitem:a0523728bd4967d0edcbebb7e4832bed1" id="r_a0523728bd4967d0edcbebb7e4832bed1"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a0523728bd4967d0edcbebb7e4832bed1">parse_mouse_button</a> (int64_t p_button, bool p_pressed, const Vector2 &amp;p_position) override</td></tr>
@@ -178,9 +183,9 @@ void&#160;</td><td class="memItemRight"><b>clear_emitted_mouse_events</b> ()</td
 <tr class="memitem:a385facf0158530c6ae0fb7ddc0d4bf14 pub_methods_classgodot_1_1_gaze_display_server" id="r_a385facf0158530c6ae0fb7ddc0d4bf14"><td class="memItemLeft">virtual Vector3&#160;</td><td class="memItemRight"><a class="el" href="classgodot_1_1_gaze_display_server.html#a385facf0158530c6ae0fb7ddc0d4bf14">get_default_camera_offset_mm</a> (int p_screen=-1) const</td></tr>
 <tr class="memdesc:a385facf0158530c6ae0fb7ddc0d4bf14 pub_methods_classgodot_1_1_gaze_display_server"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve the default hardware camera placement offset for the display.  <br /></td></tr>
 <tr class="memitem:a2c065195e453e3fdc4e6b4c08a1563a5 pub_methods_classgodot_1_1_gaze_display_server" id="r_a2c065195e453e3fdc4e6b4c08a1563a5"><td class="memItemLeft">virtual Vector2&#160;</td><td class="memItemRight"><a class="el" href="classgodot_1_1_gaze_display_server.html#a2c065195e453e3fdc4e6b4c08a1563a5">get_window_mouse_position</a> (int p_window=0) const</td></tr>
-<tr class="memdesc:a2c065195e453e3fdc4e6b4c08a1563a5 pub_methods_classgodot_1_1_gaze_display_server"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve the current mouse cursor position relative to the application window in logical pixels.  <br /></td></tr>
+<tr class="memdesc:a2c065195e453e3fdc4e6b4c08a1563a5 pub_methods_classgodot_1_1_gaze_display_server"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve the current mouse cursor position relative to the application window client area in win_px.  <br /></td></tr>
 <tr class="memitem:ae6d36dd5c45e4a3cf05a9658d8c029ad pub_methods_classgodot_1_1_gaze_display_server" id="r_ae6d36dd5c45e4a3cf05a9658d8c029ad"><td class="memItemLeft">virtual Vector2&#160;</td><td class="memItemRight"><a class="el" href="classgodot_1_1_gaze_display_server.html#ae6d36dd5c45e4a3cf05a9658d8c029ad">window_px_to_canvas</a> (const Vector2 &amp;p_win_pos, const CanvasItem *p_local_to=nullptr) const</td></tr>
-<tr class="memdesc:ae6d36dd5c45e4a3cf05a9658d8c029ad pub_methods_classgodot_1_1_gaze_display_server"><td class="mdescLeft">&#160;</td><td class="mdescRight">Transform a window-local coordinate in logical pixels to canonical viewport canvas space.  <br /></td></tr>
+<tr class="memdesc:ae6d36dd5c45e4a3cf05a9658d8c029ad pub_methods_classgodot_1_1_gaze_display_server"><td class="mdescLeft">&#160;</td><td class="mdescRight">Transform a window-local coordinate in win_px to canonical viewport canvas space.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-static-methods" class="groupheader"><a id="pro-static-methods" name="pro-static-methods"></a>
 Static Protected Member Functions</h2></td></tr>
@@ -195,8 +200,33 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pub_static_methods_classgodot_1_1_gaze_display_server"><td colspan="2">Static Public Member Functions inherited from <a class="el" href="classgodot_1_1_gaze_display_server.html">godot::GazeDisplayServer</a></td></tr>
 <tr class="memitem:a0003a6a08e0d79e2f56a09550717f9eb pub_static_methods_classgodot_1_1_gaze_display_server" id="r_a0003a6a08e0d79e2f56a09550717f9eb"><td class="memItemLeft">static GazeDisplayServer *&#160;</td><td class="memItemRight"><a class="el" href="classgodot_1_1_gaze_display_server.html#a0003a6a08e0d79e2f56a09550717f9eb">get_singleton</a> ()</td></tr>
 <tr class="memdesc:a0003a6a08e0d79e2f56a09550717f9eb pub_static_methods_classgodot_1_1_gaze_display_server"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the <a class="el" href="classgodot_1_1_gaze_display_server.html" title="Singleton query server providing physical display geometry, scale factors, and hardware camera offset...">GazeDisplayServer</a> global singleton instance.  <br /></td></tr>
+<tr class="inherit_header pro_methods_classgodot_1_1_gaze_display_server"><td colspan="2">Protected Member Functions inherited from <a class="el" href="classgodot_1_1_gaze_display_server.html">godot::GazeDisplayServer</a></td></tr>
+<tr class="memitem:a4dcfe70334febbf31f354676ed672019 pro_methods_classgodot_1_1_gaze_display_server" id="r_a4dcfe70334febbf31f354676ed672019"><td class="memItemLeft">
+int&#160;</td><td class="memItemRight"><b>resolve_screen_index</b> (int p_screen) const</td></tr>
+<tr class="memitem:a603bde3d3f0908c6cf85d2ab671d753d pro_methods_classgodot_1_1_gaze_display_server" id="r_a603bde3d3f0908c6cf85d2ab671d753d"><td class="memItemLeft">
+bool&#160;</td><td class="memItemRight"><b>is_headless</b> () const</td></tr>
+<tr class="memitem:a4328fbdc0b29ea9bfc17a580d913759b pro_methods_classgodot_1_1_gaze_display_server" id="r_a4328fbdc0b29ea9bfc17a580d913759b"><td class="memItemLeft">
+uintptr_t&#160;</td><td class="memItemRight"><b>native_window_handle</b> (int p_window) const</td></tr>
+<tr class="memitem:a85d5e8d6e392a2850b986b040c4d1deb pro_methods_classgodot_1_1_gaze_display_server" id="r_a85d5e8d6e392a2850b986b040c4d1deb"><td class="memItemLeft">
+<a class="el" href="struct_gaze_1_1_gaze_display_metrics.html">Gaze::GazeDisplayMetrics</a>&#160;</td><td class="memItemRight"><b>default_display_metrics</b> (int p_screen) const</td></tr>
+<tr class="memitem:a44cf17986e4048f8cd729305e6d873c6 pro_methods_classgodot_1_1_gaze_display_server" id="r_a44cf17986e4048f8cd729305e6d873c6"><td class="memItemLeft">
+<a class="el" href="struct_gaze_1_1_gaze_window_rect.html">Gaze::GazeWindowRect</a>&#160;</td><td class="memItemRight"><b>default_window_rect</b> (int p_window) const</td></tr>
+<tr class="memitem:af611bb5e3de13b706fb9306a60abfa53 pro_methods_classgodot_1_1_gaze_display_server" id="r_af611bb5e3de13b706fb9306a60abfa53"><td class="memItemLeft">
+<a class="el" href="struct_gaze_1_1_gaze_mouse_point.html">Gaze::GazeMousePoint</a>&#160;</td><td class="memItemRight"><b>default_mouse_position</b> () const</td></tr>
+<tr class="memitem:ad5f8dcad4f80de3ab7c3117aebd5df2c pro_methods_classgodot_1_1_gaze_display_server" id="r_ad5f8dcad4f80de3ab7c3117aebd5df2c"><td class="memItemLeft">
+int64_t&#160;</td><td class="memItemRight"><b>default_mouse_button_state</b> () const</td></tr>
+<tr class="memitem:ac0bd61f627d9a090e5444ab6e0f2c404 pro_methods_classgodot_1_1_gaze_display_server" id="r_ac0bd61f627d9a090e5444ab6e0f2c404"><td class="memItemLeft">
+<a class="el" href="struct_gaze_1_1_gaze_display_metrics.html">Gaze::GazeDisplayMetrics</a>&#160;</td><td class="memItemRight"><b>query_display_metrics</b> (int p_screen) const</td></tr>
+<tr class="memitem:a2b155d9d014265c129f0c23e982b25ad pro_methods_classgodot_1_1_gaze_display_server" id="r_a2b155d9d014265c129f0c23e982b25ad"><td class="memItemLeft">
+<a class="el" href="struct_gaze_1_1_gaze_window_rect.html">Gaze::GazeWindowRect</a>&#160;</td><td class="memItemRight"><b>query_window_rect</b> (int p_window) const</td></tr>
+<tr class="memitem:a422dccabf5c6f202d683e5c443103367 pro_methods_classgodot_1_1_gaze_display_server" id="r_a422dccabf5c6f202d683e5c443103367"><td class="memItemLeft">
+<a class="el" href="struct_gaze_1_1_gaze_mouse_point.html">Gaze::GazeMousePoint</a>&#160;</td><td class="memItemRight"><b>query_mouse_position</b> () const</td></tr>
+<tr class="memitem:a454572d2fc039529d82d300bb5c06b8f pro_methods_classgodot_1_1_gaze_display_server" id="r_a454572d2fc039529d82d300bb5c06b8f"><td class="memItemLeft">
+int64_t&#160;</td><td class="memItemRight"><b>query_mouse_button_state</b> () const</td></tr>
 </table>
-<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>Deterministic test double overriding <a class="el" href="classgodot_1_1_gaze_display_server.html" title="Singleton query server providing physical display geometry, scale factors, and hardware camera offset...">GazeDisplayServer</a> with injectable win_px/mm geometry and captured synthetic mouse events for headless test suites. </p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="ae5e5f53314ead3fe8521c60656625769" name="ae5e5f53314ead3fe8521c60656625769"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ae5e5f53314ead3fe8521c60656625769">&#9670;&#160;</a></span>get_pixel_pitch_mm()</h2>
 
@@ -220,7 +250,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Retrieve physical pixel pitch in millimeters per pixel. </p>
+<p>Retrieve physical pixel pitch in millimeters per Godot Window Pixel (mm / win_px). </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">p_screen</td><td>Screen index (-1 for default/current screen). </td></tr>
@@ -328,7 +358,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Retrieve screen logical pixel dimensions. </p>
+<p>Retrieve screen dimensions in Godot Window Pixels (win_px). </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">p_screen</td><td>Screen index (-1 for default/current screen). </td></tr>
@@ -364,7 +394,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Retrieve application window bounding rectangle in logical pixels. </p>
+<p>Retrieve application window client rectangle in Godot Window Pixels (win_px), relative to desktop origin and excluding OS borders/titlebar/chrome. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">p_window</td><td>Window index. </td></tr>
@@ -400,7 +430,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Retrieve the bitmask of currently pressed mouse buttons directly from hardware DisplayServer. </p>
+<p>Retrieve the bitmask of currently pressed mouse buttons directly from the OS/DisplayServer. </p>
 <dl class="section return"><dt>Returns</dt><dd>Bitmask of pressed mouse buttons. </dd></dl>
 
 <p>Reimplemented from <a class="el" href="classgodot_1_1_gaze_display_server.html#af46c5c44cae47f6d06f276fe592c2a46">godot::GazeDisplayServer</a>.</p>
@@ -430,7 +460,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Retrieve the current mouse cursor position in logical screen coordinates. </p>
+<p>Retrieve the current mouse cursor position in desktop Godot Window Pixels (win_px). </p>
 <dl class="section return"><dt>Returns</dt><dd>Screen mouse position Vector2(x, y). </dd></dl>
 
 <p>Reimplemented from <a class="el" href="classgodot_1_1_gaze_display_server.html#a2db9b3ee7d0299b77e7279b609567824">godot::GazeDisplayServer</a>.</p>

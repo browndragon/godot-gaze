@@ -22,9 +22,9 @@ This document records architectural decisions, technical theories, and design pa
    * **False Assumption**: Streaming raw camera frames directly on GPU to ONNX Runtime without CPU memory roundtrips.
    * **Fact**: Partial CPU-GPU-CPU synchronization stalls for facial crop extraction negated any compute speedups. Abandoned in favor of the self-contained CPU pipeline (see `TODO.md` Item 8).
 
-5. **DisplayServer Coordinates on HiDPI / Retina Displays**:
-   * **False Assumption**: Assuming `DisplayServer.screen_get_size()` or `DisplayServer.window_get_position()` return physical hardware pixels that must be divided by `DisplayServer.screen_get_scale()`.
-   * **Fact**: In Godot 4 on macOS, `DisplayServer` coordinates are already expressed in logical screen points/pixels (`lpix`), matching 2D viewport coordinates. Dividing by `scale` halves the screen and window coordinates, causing projection misalignment by a factor of 2. All Godot-facing spatial APIs must consistently use logical pixels (`lpix`).
+5. **Ad-Hoc `* scale` / `/ scale` Compensation Around `window_px_to_canvas()`**:
+   * **False Assumption**: Assuming `GazeDisplayServer` coordinates and Godot's `root->get_final_transform()` differ by `DisplayServer.screen_get_scale()`, and multiplying/dividing `win_pos` or `mouse_pos` by `scale` in `src/godot/` (or dividing OS backing pixels by `scale` on Windows/macOS/iOS).
+   * **Fact**: Across all platforms, `GazeDisplayServer` operates strictly in **Godot Window Pixels (`win_px`)** — the exact 2D coordinate space expected by `root->get_final_transform()` and mouse events on that platform (backing pixels on macOS/Windows/Linux/Android/iOS; CSS px on Web). Every platform backend must emit `screen_size`, `window_rect`, and `mouse_pos` in `win_px`, keeping `pixel_pitch_mm = size_mm / size_win_px` consistent and keeping `window_px_to_canvas()` free of any scale multipliers. See [Platform Runtime Semantics Matrix](platform_matrix.md).
 
 6. **CameraFeed Formats & ONNX Model Color Spaces**:
    * **False Assumption**: Assuming all camera feeds deliver ready `FORMAT_RGB8` directly, or that all deep learning models take RGB.

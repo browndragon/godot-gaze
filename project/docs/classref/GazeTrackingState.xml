@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="GazeTrackingState">
+	<brief_description></brief_description>
+	<description></description>
+	<tutorials></tutorials>
+	<methods>
+		<method name="operator=">
+			<return type="GazeTrackingState &amp;"></return>
+			<param index="0" name="arg0" type="const GazeTrackingState &amp;"></param>
+			<description></description>
+		</method>
+		<method name="reset">
+			<return type="void"></return>
+			<description></description>
+		</method>
+		<method name="set_device_profile">
+			<return type="void"></return>
+			<param index="0" name="p_profile" type="const Ref&lt; GazeDeviceProfile &gt; &amp;"></param>
+			<description></description>
+		</method>
+		<method name="get_device_profile">
+			<return type="Ref&lt; GazeDeviceProfile &gt;"></return>
+			<description></description>
+		</method>
+		<method name="load_device_profile_from_settings">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="set_camera_vision_rid">
+			<return type="void"></return>
+			<param index="0" name="p_vision_camera" type="RID"></param>
+			<description></description>
+		</method>
+		<method name="get_camera_vision_rid">
+			<return type="RID"></return>
+			<description></description>
+		</method>
+		<method name="is_face_detected">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="get_head_transform">
+			<return type="Transform3D"></return>
+			<description></description>
+		</method>
+		<method name="get_head_position">
+			<return type="Vector3"></return>
+			<description></description>
+		</method>
+		<method name="get_head_rotation">
+			<return type="Vector3"></return>
+			<description></description>
+		</method>
+		<method name="get_head_pose_euler_deg">
+			<return type="Vector3"></return>
+			<description></description>
+		</method>
+		<method name="set_face_pose">
+			<return type="void"></return>
+			<param index="0" name="p_translation" type="Vector3"></param>
+			<param index="1" name="p_rotation" type="Vector3"></param>
+			<param index="2" name="p_detected" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="set_face_transform">
+			<return type="void"></return>
+			<param index="0" name="p_transform" type="const Transform3D &amp;"></param>
+			<param index="1" name="p_rotation" type="const Vector3 &amp;"></param>
+			<param index="2" name="p_detected" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="get_face_landmarks_2d">
+			<return type="PackedVector2Array"></return>
+			<description></description>
+		</method>
+		<method name="set_face_landmarks_2d">
+			<return type="void"></return>
+			<param index="0" name="p_landmarks" type="const PackedVector2Array &amp;"></param>
+			<description></description>
+		</method>
+		<method name="get_face_bbox">
+			<return type="Rect2"></return>
+			<description></description>
+		</method>
+		<method name="set_face_bbox">
+			<return type="void"></return>
+			<param index="0" name="p_bbox" type="const Rect2 &amp;"></param>
+			<description></description>
+		</method>
+		<method name="get_face_obb_2d">
+			<return type="PackedVector2Array"></return>
+			<description></description>
+		</method>
+		<method name="set_face_obb_2d">
+			<return type="void"></return>
+			<param index="0" name="p_obb" type="const PackedVector2Array &amp;"></param>
+			<description></description>
+		</method>
+		<method name="is_temporal_tracking">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="set_is_temporal_tracking">
+			<return type="void"></return>
+			<param index="0" name="p_temporal" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="set_roll_hint">
+			<return type="void"></return>
+			<param index="0" name="p_roll_hint_rad" type="float"></param>
+			<description></description>
+		</method>
+		<method name="get_roll_hint">
+			<return type="float"></return>
+			<description></description>
+		</method>
+		<method name="set_auto_roll_enabled">
+			<return type="void"></return>
+			<param index="0" name="p_enabled" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="is_auto_roll_enabled">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="get_roll_settings">
+			<return type="void"></return>
+			<param index="0" name="r_auto_roll_enabled" type="bool &amp;"></param>
+			<param index="1" name="r_roll_hint_rad" type="float &amp;"></param>
+			<description></description>
+		</method>
+		<method name="is_gaze_detected">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="get_gaze_origin">
+			<return type="Vector3"></return>
+			<description></description>
+		</method>
+		<method name="get_gaze_direction">
+			<return type="Vector3"></return>
+			<description></description>
+		</method>
+		<method name="set_gaze">
+			<return type="void"></return>
+			<param index="0" name="p_origin_cam" type="Vector3"></param>
+			<param index="1" name="p_direction_cam" type="Vector3"></param>
+			<description></description>
+		</method>
+		<method name="get_gaze_screen_px">
+			<return type="Vector2"></return>
+			<param index="0" name="p_smoothed" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="get_gaze_screen_mm">
+			<return type="Vector2"></return>
+			<param index="0" name="p_smoothed" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="get_left_eye_openness">
+			<return type="float"></return>
+			<description></description>
+		</method>
+		<method name="get_right_eye_openness">
+			<return type="float"></return>
+			<description></description>
+		</method>
+		<method name="set_eye_openness">
+			<return type="void"></return>
+			<param index="0" name="p_left" type="float"></param>
+			<param index="1" name="p_right" type="float"></param>
+			<description></description>
+		</method>
+		<method name="set_smoother">
+			<return type="void"></return>
+			<param index="0" name="p_smoother" type="const Ref&lt; Smoother &gt; &amp;"></param>
+			<description></description>
+		</method>
+		<method name="get_smoother">
+			<return type="Ref&lt; Smoother &gt;"></return>
+			<description></description>
+		</method>
+		<method name="set_crop_requested">
+			<return type="void"></return>
+			<param index="0" name="p_requested" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="is_crop_requested">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="get_eye_crops">
+			<return type="Array"></return>
+			<description></description>
+		</method>
+		<method name="set_eye_crops">
+			<return type="void"></return>
+			<param index="0" name="p_left_crop" type="const Ref&lt; Image &gt; &amp;"></param>
+			<param index="1" name="p_right_crop" type="const Ref&lt; Image &gt; &amp;"></param>
+			<description></description>
+		</method>
+		<method name="project_ray_to_camera_plane">
+			<return type="Vector3"></return>
+			<param index="0" name="p_origin_cam" type="const Vector3 &amp;"></param>
+			<param index="1" name="p_direction_cam" type="const Vector3 &amp;"></param>
+			<description></description>
+		</method>
+		<method name="project_ray_to_canvas">
+			<return type="Vector2"></return>
+			<param index="0" name="p_origin_cam" type="const Vector3 &amp;"></param>
+			<param index="1" name="p_direction_cam" type="const Vector3 &amp;"></param>
+			<param index="2" name="p_local_to" type="const CanvasItem *"></param>
+			<description></description>
+		</method>
+		<method name="project_ray_to_viewport">
+			<return type="Vector2"></return>
+			<param index="0" name="p_origin_cam" type="const Vector3 &amp;"></param>
+			<param index="1" name="p_direction_cam" type="const Vector3 &amp;"></param>
+			<description></description>
+		</method>
+		<method name="apply_completed_frame">
+			<return type="void"></return>
+			<param index="0" name="p_snap" type="const CompletedFrameSnapshot &amp;"></param>
+			<description></description>
+		</method>
+		<method name="set_most_recent_event">
+			<return type="void"></return>
+			<param index="0" name="p_event" type="const Ref&lt; InputEventGazeBase &gt; &amp;"></param>
+			<description></description>
+		</method>
+		<method name="get_most_recent_event">
+			<return type="Ref&lt; InputEventGazeBase &gt;"></return>
+			<description></description>
+		</method>
+		<method name="set_event_factory">
+			<return type="void"></return>
+			<param index="0" name="p_factory" type="const Ref&lt; GazeEventFactory &gt; &amp;"></param>
+			<description></description>
+		</method>
+		<method name="ensure_event_factory_loaded">
+			<return type="void"></return>
+			<description></description>
+		</method>
+		<method name="get_event_factory">
+			<return type="Ref&lt; GazeEventFactory &gt;"></return>
+			<description></description>
+		</method>
+		<method name="create_default_event">
+			<return type="Ref&lt; InputEventGaze &gt;"></return>
+			<description></description>
+		</method>
+		<method name="create_default_missing_event">
+			<return type="Ref&lt; InputEventGazeMissing &gt;"></return>
+			<param index="0" name="p_reason" type="int"></param>
+			<description></description>
+		</method>
+		<method name="get_last_event_time_usec">
+			<return type="uint64_t"></return>
+			<description></description>
+		</method>
+		<method name="commit_synthesized_event_meta">
+			<return type="void"></return>
+			<param index="0" name="p_now_usec" type="uint64_t"></param>
+			<param index="1" name="p_canvas_pos" type="const Vector2 &amp;"></param>
+			<param index="2" name="p_screen_pos" type="const Vector2 &amp;"></param>
+			<param index="3" name="r_frame_id" type="uint64_t &amp;"></param>
+			<description></description>
+		</method>
+	</methods>
+	<members></members>
+	<signals></signals>
+</class>

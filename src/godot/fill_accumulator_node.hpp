@@ -94,7 +94,7 @@ public:
 
     /** @brief Sets distance (px) at which positive target_error doubles drain acceleration (default 100.0). */
     void set_error_doubling_distance(double p_dist);
-    /** @brief Returns error doubling distance in logical pixels. */
+    /** @brief Returns error doubling distance in Godot viewport canvas pixels. */
     double get_error_doubling_distance() const;
 
     /** @brief Sets automatic stepping mode (PROCESS_MANUAL, PROCESS_IDLE, or PROCESS_PHYSICS). */
@@ -114,7 +114,7 @@ public:
 
     /**
      * @brief Advances the accumulator for a single time step given signed boundary error.
-     * @param p_error Signed distance outside target boundary in logical pixels (<= 0 fills, > 0 drains).
+     * @param p_error Signed distance outside target boundary in Godot viewport canvas pixels (<= 0 fills, > 0 drains).
      * @param p_delta Elapsed time in seconds.
      */
     void process_error_delta(double p_error, double p_delta);

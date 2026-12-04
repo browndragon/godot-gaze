@@ -16,22 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/camera_placement.hpp" line="18" column="24" bodyfile="src/core/camera_placement.hpp" bodystart="18" bodyend="-1"/>
-      </memberdef>
-      <memberdef kind="variable" id="struct_gaze_1_1_camera_placement_1a7e8aa4b3028c3b0d7e5edc3aab628b04" prot="public" static="no" mutable="no">
-        <type>double</type>
-        <definition>double Gaze::CameraPlacement::tilt_degrees</definition>
-        <argsstring></argsstring>
-        <name>tilt_degrees</name>
-        <qualifiedname>Gaze::CameraPlacement::tilt_degrees</qualifiedname>
-        <initializer>= 0.0</initializer>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="src/core/camera_placement.hpp" line="22" column="12" bodyfile="src/core/camera_placement.hpp" bodystart="22" bodyend="-1"/>
+        <location file="src/core/camera_placement.hpp" line="25" column="24" bodyfile="src/core/camera_placement.hpp" bodystart="25" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -47,21 +32,17 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/camera_placement.hpp" line="24" column="5"/>
+        <location file="src/core/camera_placement.hpp" line="27" column="5"/>
       </memberdef>
-      <memberdef kind="function" id="struct_gaze_1_1_camera_placement_1a869e12981f01268bf81754c668577466" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="struct_gaze_1_1_camera_placement_1a3cc39afc5112515066c301b4abc95c26" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
         <definition>Gaze::CameraPlacement::CameraPlacement</definition>
-        <argsstring>(const GodotCameraVector3 &amp;off, double tilt)</argsstring>
+        <argsstring>(const GodotCameraVector3 &amp;off)</argsstring>
         <name>CameraPlacement</name>
         <qualifiedname>Gaze::CameraPlacement::CameraPlacement</qualifiedname>
         <param>
           <type>const <ref refid="opencv__space__conversions_8hpp_1a0491a44211152b05dd97f8d68ff790f7" kindref="member">GodotCameraVector3</ref> &amp;</type>
           <declname>off</declname>
-        </param>
-        <param>
-          <type>double</type>
-          <declname>tilt</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -69,7 +50,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/camera_placement.hpp" line="25" column="5" bodyfile="src/core/camera_placement.hpp" bodystart="25" bodyend="25"/>
+        <location file="src/core/camera_placement.hpp" line="28" column="14" bodyfile="src/core/camera_placement.hpp" bodystart="28" bodyend="28"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -89,12 +70,11 @@
         <link refid="struct_gaze_1_1_spaced_vector3"/>
       </node>
     </collaborationgraph>
-    <location file="src/core/camera_placement.hpp" line="15" column="1" bodyfile="src/core/camera_placement.hpp" bodystart="15" bodyend="26"/>
+    <location file="src/core/camera_placement.hpp" line="15" column="1" bodyfile="src/core/camera_placement.hpp" bodystart="15" bodyend="29"/>
     <listofallmembers>
       <member refid="struct_gaze_1_1_camera_placement_1a2598f3827495d55bedb9a5b7107397d3" prot="public" virt="non-virtual"><scope>Gaze::CameraPlacement</scope><name>CameraPlacement</name></member>
-      <member refid="struct_gaze_1_1_camera_placement_1a869e12981f01268bf81754c668577466" prot="public" virt="non-virtual"><scope>Gaze::CameraPlacement</scope><name>CameraPlacement</name></member>
+      <member refid="struct_gaze_1_1_camera_placement_1a3cc39afc5112515066c301b4abc95c26" prot="public" virt="non-virtual"><scope>Gaze::CameraPlacement</scope><name>CameraPlacement</name></member>
       <member refid="struct_gaze_1_1_camera_placement_1a74ff6bc981be4a43b02ef22cecbdd53b" prot="public" virt="non-virtual"><scope>Gaze::CameraPlacement</scope><name>offset</name></member>
-      <member refid="struct_gaze_1_1_camera_placement_1a7e8aa4b3028c3b0d7e5edc3aab628b04" prot="public" virt="non-virtual"><scope>Gaze::CameraPlacement</scope><name>tilt_degrees</name></member>
     </listofallmembers>
   </compounddef>
 </doxygen>

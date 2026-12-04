@@ -11,11 +11,13 @@ Please adhere to the following guidelines to maintain library quality, testabili
 
 The codebase is organized as a strictly layered architecture to ensure complete testability, layer purity, and platform separation. For the complete specification, component topologies, and concurrency model, see [System Architecture & Technical Specification](docs/architecture.md).
 
-- `src/core/`: Zero-dependency, pure C++ structures, math, filters, and projection algorithms. **Must not depend on Godot-cpp or ONNX Runtime.**
-- `src/native/`: Platform-independent ML inference pipelines utilizing ONNX Runtime (CPU/XNNPACK).
-- `src/windows/`: Windows-specific C++ platform implementations (e.g., path mapping/conversions).
-- `src/android/`: Android-specific C++ platform implementations (e.g., NNAPI execution provider setup).
-- `src/web/`: Web/HTML5 stubs and browser Emscripten sidecar.
+- `src/core/`: Zero-dependency, pure C++ structures, math, filters, strided frame unpacking, display coordinate math, and projection algorithms. **Must not depend on `godot-cpp` or ONNX Runtime.**
+- `src/native/`: Platform-independent ML inference pipelines utilizing ONNX Runtime (CPU/XNNPACK) and shared OS abstractions.
+- `src/macos/`, `src/ios/`: Apple CoreGraphics/Cocoa (`gaze_display_macos.mm`), UIKit `UIWindowScene` (`gaze_display_ios.mm`), and per-target `gaze_display_server_{macos,ios}.cpp` adapters + CoreML/Apple helpers.
+- `src/windows/`: Windows-specific Per-Monitor DPI display metrics (`gaze_display_windows.cpp`, `gaze_display_server_windows.cpp`) and dedicated-thread `WMFCamera` (`wmf_camera.{hpp,cpp}`).
+- `src/linux/`: Linux `GazeDisplayServer` split adapter (`gaze_display_server_linux.cpp`, delegating to X11/Wayland `DisplayServer`).
+- `src/android/`: Android `GazeDisplayServer` split adapter (`gaze_display_server_android.cpp`, querying `AndroidRuntime` `DisplayMetrics`) and NNAPI setup (`platform_ort.android.cpp`).
+- `src/web/`: Browser Emscripten DOM/pointer display adapter (`gaze_display_server_web.cpp`), `gaze_bridge.js`, and Web Worker (`gaze_worker.js`, `gaze_worker_core.cpp`).
 - `src/godot/`: GDExtension bindings, input events (`InputEventGaze`), servers (`GazeServer`, `VisionServer`), and lifecycle orchestrations.
 - `project/`: The Godot project containing the editor addon (`addons/godot-gaze/`).
 - `tests/`: Standalone C++ and Python unit tests, regression benchmarks, and Godot headless/windowed integration tests.
@@ -136,16 +138,21 @@ If you want to test and run your compiled binary changes directly inside another
 All tests are integrated into SCons and should be run using the following targets:
 
 ```bash
-# Run the fast unit test suite (Native C++ + Python + Headless Godot)
+# Run the default local suite (python + style + native + benchmark + movies + headless + GUT)
 scons tests
 
 # Run specific test suites:
-scons tests/native           # Native C++ unit tests & regression benchmark
-scons tests/python           # Pytest unit tests (verifies models & coords)
-scons tests/godot/headless   # Headless GDScript tests
-scons tests/godot/windowed   # Windowed GPU/Compute GDScript tests
-scons tests/web              # Web E2E browser automated tests
-scons tests/android          # Android emulator/device E2E tests
+scons tests/native           # Native C++ doctest unit tests
+scons tests/style            # Static architectural/coordinate-space rules
+scons tests/python           # Pytest unit tests
+scons tests/godot/headless   # Headless GDScript integration tests
+scons tests/godot/gut        # GUT unit test suite
+scons tests/godot_movies     # Recorded trajectory regression tests
+scons tests/benchmark        # Accuracy benchmark vs. golden baseline
+scons tests/godot/windowed   # Windowed GPU/coordinate GDScript tests (run sequentially)
+scons tests/web              # Web Worker + exported Godot Chrome E2E tests
+scons tests/android          # Android device/emulator tests
+scons tests/android_managed  # Managed Android emulator E2E harness
 ```
 
 - Running a test target redirects its output to `build/tests/logs/tests.<target>.log` and mirrors it to the terminal.

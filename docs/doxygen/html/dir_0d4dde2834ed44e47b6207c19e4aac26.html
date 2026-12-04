@@ -138,32 +138,37 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('dir_0d4dde2834
 </div><!--header-->
 <div class="contents">
 
-<p><p>Web-specific GDExtension bridge -. </p>
+<p><p>Web Platform Layer &amp; Dedicated WASM Inference Worker *. </p>
  
 <a href="#details">More...</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-files" class="groupheader"><a id="files" name="files"></a>
 Files</h2></td></tr>
-<tr class="memitem:gaze_5Fdisplay_5Fserver_5Fweb_2Ehpp" id="r_gaze_5Fdisplay_5Fserver_5Fweb_2Ehpp"><td class="memItemLeft"><a href="gaze__display__server__web_8hpp_source.html"><span class="icondoc"><div class="doc-icon"></div></span></a>&#160;</td><td class="memItemRight"><b>gaze_display_server_web.hpp</b></td></tr>
-<tr class="memitem:web_5Fbinding_5Fstate_2Ehpp" id="r_web_5Fbinding_5Fstate_2Ehpp"><td class="memItemLeft"><a href="web__binding__state_8hpp_source.html"><span class="icondoc"><div class="doc-icon"></div></span></a>&#160;</td><td class="memItemRight"><a class="el" href="web__binding__state_8hpp.html">web_binding_state.hpp</a></td></tr>
-<tr class="memdesc:web__binding__state_8hpp"><td class="mdescLeft">&#160;</td><td class="mdescRight">Web Emscripten JavaScript Bindings structure (Web only). <br /></td></tr>
+<tr class="memitem:gaze_5Fworker_5Fcore_2Ecpp" id="r_gaze_5Fworker_5Fcore_2Ecpp"><td class="memItemLeft"><span class="icondoc"><div class="doc-icon"></div></span>&#160;</td><td class="memItemRight"><a class="el" href="gaze__worker__core_8cpp.html">gaze_worker_core.cpp</a></td></tr>
+<tr class="memdesc:gaze__worker__core_8cpp"><td class="mdescLeft">&#160;</td><td class="mdescRight">Standalone Emscripten WASM C-ABI wrapper around GazePipelineCore for the Web Worker. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Web-specific GDExtension bridge -. </p>
-<p>/**</p>
-<ul>
+<div class="textblock"><p>Web Platform Layer &amp; Dedicated WASM Inference Worker *. </p>
+<p>/**</p><ul>
 <li></li>
-</ul>
-<p>-- This directory contains the WebAssembly (WASM) compatibility bridge.</p><ul>
+<li>* When compiling for Web (<span class="tt">platform=web</span>), SCons omits native C++ ONNX Runtime sessions and delegates</li>
+<li>browser camera capture, neural inference, and shared C++ math to a modular Web Worker pipeline:</li>
 <li></li>
-<li>When compiling for the Web, SCons stub-out the native C++ ONNX Runtime and replaces them with a lightweight Emscripten JS data bridge.</li>
-<li>- The main thread interacts with the browser sidecar (<span class="tt">gaze_sidecar.js</span>).</li>
-<li>- The sidecar runs ONNX Runtime Web (YuNet face detection + OpenVINO ADAS gaze estimation) inside the browser.</li>
-<li>- Ingested coordinates are fed back to Godot through registered Emscripten callbacks on the <span class="tt">WebBindingState</span> class. */</li>
+<li>- <span class="tt">src/web/gaze_bridge.js</span>: Thin main-thread lifecycle, <span class="tt">getUserMedia</span> camera capture, CSS logical-pixel</li>
+<li>screen geometry (<span class="tt">getCanvasScreenRect()</span>), DOM pointer listeners, and typed-array marshaling.</li>
+<li>- <span class="tt">src/web/gaze_worker.js</span>: Dedicated ES Module Web Worker running self-hosted <span class="tt">onnxruntime-web@1.31.1</span></li>
+<li>(staged into gitignored <span class="tt">project/addons/godot-gaze/bin/web/ort/</span> via <span class="tt">scripts/setup_web_ort.sh</span>)</li>
+<li>against the 4 <span class="tt">.ort</span> models with zero external CDN requests.</li>
+<li>- <span class="tt"><a class="el" href="gaze__worker__core_8cpp.html" title="Standalone Emscripten WASM C-ABI wrapper around GazePipelineCore for the Web Worker.">src/web/gaze_worker_core.cpp</a></span>: Standalone Emscripten WASM wrapper (<span class="tt">gaze_worker_core.{mjs,wasm}</span> via</li>
+<li><span class="tt">scons web/worker</span>) compiling the exact same pure-C++ <span class="tt">GazePipelineCore</span> (<span class="tt">src/core/</span>) and</li>
+<li><span class="tt">model_codecs</span> as Native platforms (35-pt ADAS landmarks, SQPnP head pose, eye-state, ADAS gaze).</li>
+<li>- <span class="tt">src/web/gaze_display_server_web.cpp</span>: Zero-Godot CSS logical-pixel (<span class="tt">lpix</span>) display/mouse queries.</li>
+<li>- <span class="tt">src/godot/web_binding_state.{hpp,cpp}</span>: Godot-layer Emscripten <span class="tt">JavaScriptBridge</span> / <span class="tt">EM_ASM</span> bindings</li>
+<li>transferring the 128-float inference packet plus on-demand preview/eye-crop buffers into <span class="tt">GazePipelineRunner</span>. */</li>
 </ul>
 <h1 class="doxsection"><a class="anchor" id="autotoc_md3"></a>
 Web Platform Layer</h1>
-<p>Provides the Emscripten binding classes and Web Worker sidecar integration to support high-frequency gaze tracking inside web browsers. </p>
+<p>Provides the Emscripten CSS-<span class="tt">lpix</span> display backend, dedicated Web Worker WASM core (<span class="tt">gaze_worker_core.{mjs,wasm}</span>), and modular <span class="tt">gaze_bridge.js</span> / <span class="tt">gaze_worker.js</span> integration for full 4-model parity inside web browsers with zero CDN dependencies. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

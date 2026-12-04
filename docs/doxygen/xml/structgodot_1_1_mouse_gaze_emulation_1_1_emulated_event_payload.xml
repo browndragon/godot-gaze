@@ -1,0 +1,139 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.17.0" xml:lang="en-US">
+  <compounddef id="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload" kind="struct" language="C++" prot="public">
+    <compoundname>godot::MouseGazeEmulation::EmulatedEventPayload</compoundname>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a58481581f094dfa9ca16b321ea79362b" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool godot::MouseGazeEmulation::EmulatedEventPayload::valid</definition>
+        <argsstring></argsstring>
+        <name>valid</name>
+        <qualifiedname>godot::MouseGazeEmulation::EmulatedEventPayload::valid</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/mouse_gaze_emulation.hpp" line="20" column="14" bodyfile="src/godot/mouse_gaze_emulation.hpp" bodystart="20" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1af4e2798d4ac0bfe568d9a0a587c6ff8f" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t godot::MouseGazeEmulation::EmulatedEventPayload::now_usec</definition>
+        <argsstring></argsstring>
+        <name>now_usec</name>
+        <qualifiedname>godot::MouseGazeEmulation::EmulatedEventPayload::now_usec</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/mouse_gaze_emulation.hpp" line="21" column="18" bodyfile="src/godot/mouse_gaze_emulation.hpp" bodystart="21" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a796c06a230510197e67034b3348a0a90" prot="public" static="no" mutable="no">
+        <type>Vector2</type>
+        <definition>Vector2 godot::MouseGazeEmulation::EmulatedEventPayload::canvas_pos</definition>
+        <argsstring></argsstring>
+        <name>canvas_pos</name>
+        <qualifiedname>godot::MouseGazeEmulation::EmulatedEventPayload::canvas_pos</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/mouse_gaze_emulation.hpp" line="22" column="17" bodyfile="src/godot/mouse_gaze_emulation.hpp" bodystart="22" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a0c7be7bf029494c49515cb4240ffee58" prot="public" static="no" mutable="no">
+        <type>Vector2</type>
+        <definition>Vector2 godot::MouseGazeEmulation::EmulatedEventPayload::screen_pos</definition>
+        <argsstring></argsstring>
+        <name>screen_pos</name>
+        <qualifiedname>godot::MouseGazeEmulation::EmulatedEventPayload::screen_pos</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/mouse_gaze_emulation.hpp" line="23" column="17" bodyfile="src/godot/mouse_gaze_emulation.hpp" bodystart="23" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a0117d1c82b35473d5b2ad6b0d9b8c1a5" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float godot::MouseGazeEmulation::EmulatedEventPayload::left_openness</definition>
+        <argsstring></argsstring>
+        <name>left_openness</name>
+        <qualifiedname>godot::MouseGazeEmulation::EmulatedEventPayload::left_openness</qualifiedname>
+        <initializer>= 1.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/mouse_gaze_emulation.hpp" line="24" column="15" bodyfile="src/godot/mouse_gaze_emulation.hpp" bodystart="24" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1ae03e65ffe0eb5174f1320e488aad9619" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float godot::MouseGazeEmulation::EmulatedEventPayload::right_openness</definition>
+        <argsstring></argsstring>
+        <name>right_openness</name>
+        <qualifiedname>godot::MouseGazeEmulation::EmulatedEventPayload::right_openness</qualifiedname>
+        <initializer>= 1.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/mouse_gaze_emulation.hpp" line="25" column="15" bodyfile="src/godot/mouse_gaze_emulation.hpp" bodystart="25" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a89ff19a0aa7b63fbe65c10d6c93effab" prot="public" static="no" mutable="no">
+        <type>Transform3D</type>
+        <definition>Transform3D godot::MouseGazeEmulation::EmulatedEventPayload::head_transform</definition>
+        <argsstring></argsstring>
+        <name>head_transform</name>
+        <qualifiedname>godot::MouseGazeEmulation::EmulatedEventPayload::head_transform</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/mouse_gaze_emulation.hpp" line="26" column="21" bodyfile="src/godot/mouse_gaze_emulation.hpp" bodystart="26" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a5547c91ae36b738b1498ea6990fe40ce" prot="public" static="no" mutable="no">
+        <type>Transform3D</type>
+        <definition>Transform3D godot::MouseGazeEmulation::EmulatedEventPayload::eye_transform</definition>
+        <argsstring></argsstring>
+        <name>eye_transform</name>
+        <qualifiedname>godot::MouseGazeEmulation::EmulatedEventPayload::eye_transform</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/mouse_gaze_emulation.hpp" line="27" column="21" bodyfile="src/godot/mouse_gaze_emulation.hpp" bodystart="27" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="src/godot/mouse_gaze_emulation.hpp" line="19" column="5" bodyfile="src/godot/mouse_gaze_emulation.hpp" bodystart="19" bodyend="28"/>
+    <listofallmembers>
+      <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a796c06a230510197e67034b3348a0a90" prot="public" virt="non-virtual"><scope>godot::MouseGazeEmulation::EmulatedEventPayload</scope><name>canvas_pos</name></member>
+      <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a5547c91ae36b738b1498ea6990fe40ce" prot="public" virt="non-virtual"><scope>godot::MouseGazeEmulation::EmulatedEventPayload</scope><name>eye_transform</name></member>
+      <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a89ff19a0aa7b63fbe65c10d6c93effab" prot="public" virt="non-virtual"><scope>godot::MouseGazeEmulation::EmulatedEventPayload</scope><name>head_transform</name></member>
+      <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a0117d1c82b35473d5b2ad6b0d9b8c1a5" prot="public" virt="non-virtual"><scope>godot::MouseGazeEmulation::EmulatedEventPayload</scope><name>left_openness</name></member>
+      <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1af4e2798d4ac0bfe568d9a0a587c6ff8f" prot="public" virt="non-virtual"><scope>godot::MouseGazeEmulation::EmulatedEventPayload</scope><name>now_usec</name></member>
+      <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1ae03e65ffe0eb5174f1320e488aad9619" prot="public" virt="non-virtual"><scope>godot::MouseGazeEmulation::EmulatedEventPayload</scope><name>right_openness</name></member>
+      <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a0c7be7bf029494c49515cb4240ffee58" prot="public" virt="non-virtual"><scope>godot::MouseGazeEmulation::EmulatedEventPayload</scope><name>screen_pos</name></member>
+      <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a58481581f094dfa9ca16b321ea79362b" prot="public" virt="non-virtual"><scope>godot::MouseGazeEmulation::EmulatedEventPayload</scope><name>valid</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

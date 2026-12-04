@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.17.0" xml:lang="en-US">
+  <compounddef id="namespacegodot_1_1_0d224250147202232165157267330315145161013163122301" kind="namespace" language="C++">
+    <compoundname>godot::@224250147202232165157267330315145161013163122301</compoundname>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="src/godot/gaze_display_server.cpp" line="18" column="1"/>
+  </compounddef>
+</doxygen>

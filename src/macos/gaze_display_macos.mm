@@ -1,12 +1,11 @@
 #include "gaze_display_macos.hpp"
+#include "../core/display_metrics_math.hpp"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <AppKit/AppKit.h>
-#include <vector>
 #include <cmath>
 
 namespace Gaze {
-
 
 GazeDisplayMetrics gaze_macos_get_display_metrics(int screen_index) {
     GazeDisplayMetrics metrics;
@@ -44,9 +43,8 @@ GazeDisplayMetrics gaze_macos_get_display_metrics(int screen_index) {
         metrics.scale_factor = 1.0;
     }
 
-    // Fallback if physical millimeters is 0 (e.g. headless/virtual displays)
+    // Fallback if physical millimeters is 0 (e.g. headless/virtual displays without EDID)
     if (metrics.width_mm <= 0.0 || metrics.height_mm <= 0.0) {
-        // Default to typical MacBook Retina pitch (~0.20 mm/pt)
         double pt_pitch = 0.20;
         metrics.width_mm = (metrics.pixel_width / metrics.scale_factor) * pt_pitch;
         metrics.height_mm = (metrics.pixel_height / metrics.scale_factor) * pt_pitch;
@@ -84,26 +82,26 @@ GazeWindowRect gaze_macos_get_window_rect(int window_index) {
             }
         }
 
-
-        if (window) {
-            NSScreen *screen = [window screen];
-            if (!screen) {
-                screen = [NSScreen mainScreen];
-            }
-            double scale = screen ? [screen backingScaleFactor] : 1.0;
+        NSScreen *primary = [[NSScreen screens] firstObject];
+        if (window && primary) {
+            NSScreen *win_screen = [window screen] ? [window screen] : primary;
+            double scale = [win_screen backingScaleFactor];
             if (scale <= 0.0) scale = 1.0;
 
-            // Client content rectangle in Cocoa coordinates (bottom-left origin)
             NSRect content_rect = [window contentRectForFrameRect:[window frame]];
-            NSRect screen_rect = screen ? [screen frame] : NSMakeRect(0, 0, 1512, 982);
+            NSRect primary_rect = [primary frame];
 
-            // Convert Cocoa bottom-left origin to Top-Left display origin, scaled to match Godot window pixels
-            rect.x = (int)std::round((content_rect.origin.x - screen_rect.origin.x) * scale);
-            rect.y = (int)std::round((screen_rect.origin.y + screen_rect.size.height - (content_rect.origin.y + content_rect.size.height)) * scale);
-            rect.width = (int)std::round(content_rect.size.width * scale);
-            rect.height = (int)std::round(content_rect.size.height * scale);
+            rect = cocoa_rect_to_desktop_px(
+                content_rect.origin.x,
+                content_rect.origin.y,
+                content_rect.size.width,
+                content_rect.size.height,
+                primary_rect.origin.x,
+                primary_rect.origin.y,
+                primary_rect.size.height,
+                scale
+            );
         } else {
-            // Fallback to primary screen metrics if no window is active yet
             GazeDisplayMetrics metrics = gaze_macos_get_display_metrics(0);
             rect.x = 0;
             rect.y = 0;
@@ -119,13 +117,32 @@ GazeMousePoint gaze_macos_get_mouse_position() {
     GazeMousePoint pt;
     @autoreleasepool {
         NSPoint mouse_loc = [NSEvent mouseLocation];
-        NSScreen *primary = [[NSScreen screens] firstObject];
-        NSRect screen_frame = primary ? [primary frame] : NSMakeRect(0, 0, 1512, 982);
-        double scale = primary ? [primary backingScaleFactor] : 1.0;
+        NSArray<NSScreen *> *screens = [NSScreen screens];
+        NSScreen *primary = [screens firstObject];
+        if (!primary) {
+            return GazeMousePoint{0.0, 0.0, false};
+        }
+
+        NSScreen *cursor_screen = primary;
+        for (NSScreen *screen in screens) {
+            if (NSPointInRect(mouse_loc, [screen frame])) {
+                cursor_screen = screen;
+                break;
+            }
+        }
+
+        double scale = [cursor_screen backingScaleFactor];
         if (scale <= 0.0) scale = 1.0;
-        pt.x = (mouse_loc.x - screen_frame.origin.x) * scale;
-        pt.y = (screen_frame.origin.y + screen_frame.size.height - mouse_loc.y) * scale;
-        pt.valid = true;
+        NSRect primary_frame = [primary frame];
+
+        pt = cocoa_point_to_desktop_px(
+            mouse_loc.x,
+            mouse_loc.y,
+            primary_frame.origin.x,
+            primary_frame.origin.y,
+            primary_frame.size.height,
+            scale
+        );
     }
     return pt;
 }
@@ -142,4 +159,3 @@ int64_t gaze_macos_get_mouse_button_state() {
 }
 
 } // namespace Gaze
-

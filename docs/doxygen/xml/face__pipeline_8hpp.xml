@@ -11,6 +11,7 @@
     <includedby refid="cpu__image__warper_8hpp" local="yes">src/core/cpu_image_warper.hpp</includedby>
     <includedby refid="gaze__frame__data_8hpp" local="yes">src/core/gaze_frame_data.hpp</includedby>
     <includedby refid="gaze__model_8hpp" local="yes">src/core/gaze_model.hpp</includedby>
+    <includedby refid="model__codecs_8hpp" local="yes">src/core/model_codecs.hpp</includedby>
     <incdepgraph>
       <node id="4">
         <label>camera_interface.hpp</label>
@@ -18,14 +19,6 @@
         <childnode refid="3" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
-        </childnode>
-      </node>
-      <node id="13">
-        <label>face_model_geometry.hpp</label>
-        <link refid="face__model__geometry_8hpp"/>
-        <childnode refid="10" relation="include">
-        </childnode>
-        <childnode refid="9" relation="include">
         </childnode>
       </node>
       <node id="1">
@@ -71,8 +64,6 @@
       <node id="12">
         <label>pipeline_config.hpp</label>
         <link refid="pipeline__config_8hpp"/>
-        <childnode refid="13" relation="include">
-        </childnode>
       </node>
       <node id="8">
         <label>algorithm</label>
@@ -100,74 +91,124 @@
       <node id="2">
         <label>src/core/cpu_image_warper.hpp</label>
         <link refid="cpu__image__warper_8hpp_source"/>
-        <childnode refid="3" relation="include">
-        </childnode>
       </node>
       <node id="1">
         <label>src/core/face_pipeline.hpp</label>
         <link refid="face__pipeline_8hpp"/>
         <childnode refid="2" relation="include">
         </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="10" relation="include">
+        </childnode>
+        <childnode refid="13" relation="include">
+        </childnode>
+      </node>
+      <node id="3">
+        <label>src/core/gaze_frame_data.hpp</label>
+        <link refid="gaze__frame__data_8hpp_source"/>
         <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
-      </node>
-      <node id="4">
-        <label>src/core/gaze_frame_data.hpp</label>
-        <link refid="gaze__frame__data_8hpp_source"/>
+        <childnode refid="9" relation="include">
+        </childnode>
         <childnode refid="5" relation="include">
         </childnode>
         <childnode refid="6" relation="include">
         </childnode>
       </node>
-      <node id="7">
+      <node id="10">
         <label>src/core/gaze_model.hpp</label>
         <link refid="gaze__model_8hpp"/>
-        <childnode refid="8" relation="include">
+        <childnode refid="11" relation="include">
         </childnode>
-        <childnode refid="9" relation="include">
+        <childnode refid="12" relation="include">
         </childnode>
       </node>
-      <node id="5">
-        <label>src/godot/gaze_server.hpp</label>
-        <link refid="gaze__server_8hpp_source"/>
-      </node>
-      <node id="6">
-        <label>src/native/gaze_tracking_pipeline.hpp</label>
-        <link refid="gaze__tracking__pipeline_8hpp_source"/>
-      </node>
-      <node id="8">
-        <label>src/native/ort_eye_state_model.hpp</label>
-        <link refid="ort__eye__state__model_8hpp"/>
+      <node id="4">
+        <label>src/core/gaze_pipeline_core.hpp</label>
+        <link refid="gaze__pipeline__core_8hpp"/>
+        <childnode refid="5" relation="include">
+        </childnode>
         <childnode refid="6" relation="include">
         </childnode>
       </node>
-      <node id="9">
-        <label>src/native/ort_gaze_model.hpp</label>
-        <link refid="ort__gaze__model_8hpp_source"/>
-        <childnode refid="6" relation="include">
-        </childnode>
-        <childnode refid="10" relation="include">
-        </childnode>
-        <childnode refid="3" relation="include">
-        </childnode>
-      </node>
-      <node id="11">
-        <label>src/native/ort_landmark_model.cpp</label>
-        <link refid="ort__landmark__model_8cpp"/>
-      </node>
-      <node id="10">
-        <label>src/native/ort_landmark_model.hpp</label>
-        <link refid="ort__landmark__model_8hpp"/>
-        <childnode refid="6" relation="include">
+      <node id="13">
+        <label>src/core/model_codecs.hpp</label>
+        <link refid="model__codecs_8hpp"/>
+        <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="11" relation="include">
         </childnode>
+        <childnode refid="12" relation="include">
+        </childnode>
+        <childnode refid="14" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
+        <childnode refid="6" relation="include">
+        </childnode>
       </node>
-      <node id="3">
+      <node id="7">
+        <label>src/godot/gaze_pipeline_runner.hpp</label>
+        <link refid="gaze__pipeline__runner_8hpp_source"/>
+        <childnode refid="8" relation="include">
+        </childnode>
+      </node>
+      <node id="8">
+        <label>src/godot/gaze_server.hpp</label>
+        <link refid="gaze__server_8hpp_source"/>
+      </node>
+      <node id="9">
+        <label>src/godot/gaze_tracking_state.hpp</label>
+        <link refid="gaze__tracking__state_8hpp_source"/>
+        <childnode refid="8" relation="include">
+        </childnode>
+      </node>
+      <node id="5">
+        <label>src/native/gaze_tracking_pipeline.hpp</label>
+        <link refid="gaze__tracking__pipeline_8hpp_source"/>
+      </node>
+      <node id="11">
+        <label>src/native/ort_eye_state_model.hpp</label>
+        <link refid="ort__eye__state__model_8hpp"/>
+        <childnode refid="5" relation="include">
+        </childnode>
+      </node>
+      <node id="12">
+        <label>src/native/ort_gaze_model.hpp</label>
+        <link refid="ort__gaze__model_8hpp_source"/>
+        <childnode refid="5" relation="include">
+        </childnode>
+      </node>
+      <node id="15">
+        <label>src/native/ort_landmark_model.cpp</label>
+        <link refid="ort__landmark__model_8cpp"/>
+      </node>
+      <node id="14">
+        <label>src/native/ort_landmark_model.hpp</label>
+        <link refid="ort__landmark__model_8hpp"/>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="15" relation="include">
+        </childnode>
+      </node>
+      <node id="17">
         <label>src/native/ort_yunet_detector.cpp</label>
         <link refid="ort__yunet__detector_8cpp"/>
+      </node>
+      <node id="16">
+        <label>src/native/ort_yunet_detector.hpp</label>
+        <link refid="ort__yunet__detector_8hpp"/>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="17" relation="include">
+        </childnode>
+      </node>
+      <node id="6">
+        <label>src/web/gaze_worker_core.cpp</label>
+        <link refid="gaze__worker__core_8cpp"/>
       </node>
     </invincdepgraph>
     <innerclass refid="class_gaze_1_1_image_warper" prot="public">Gaze::ImageWarper</innerclass>

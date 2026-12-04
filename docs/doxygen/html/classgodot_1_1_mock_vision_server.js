@@ -6,6 +6,6 @@ var classgodot_1_1_mock_vision_server =
     [ "camera_stop", "classgodot_1_1_mock_vision_server.html#aa043038fb3f8f4b57a8df1ed58643b8b", null ],
     [ "get_camera_current_frame", "classgodot_1_1_mock_vision_server.html#a6b5ba75e0437cfe2a71a6dd89900ddbc", null ],
     [ "get_camera_current_texture", "classgodot_1_1_mock_vision_server.html#aacade9a5fbef9962053deb89231cdcd4", null ],
-    [ "inject_texture", "classgodot_1_1_mock_vision_server.html#a6b5b3db71732c984c4393f0c87de7a6d", null ],
+    [ "inject_texture", "classgodot_1_1_mock_vision_server.html#acb358611cd86c171b357adbb5e6d548b", null ],
     [ "set_simulated_acceleration", "classgodot_1_1_mock_vision_server.html#ac9ecd69c6d4fa719955a2b662ae0dec9", null ]
 ];

@@ -20,7 +20,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="21" column="24" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="21" bodyend="-1"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="22" column="24" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="22" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a4e52e6adc8f9ac42121775c2b5f84184" prot="private" static="no" mutable="no">
         <type>T</type>
@@ -34,7 +34,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="22" column="7" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="22" bodyend="-1"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="23" column="7" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="23" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a98109c0a9130e61f20178c59d2943381" prot="private" static="no" mutable="no">
         <type>bool</type>
@@ -49,7 +49,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="23" column="10" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="23" bodyend="-1"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="24" column="10" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="24" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -65,7 +65,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="26" column="5"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="27" column="5"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a4abd882075a4eda3112f7c72e012c34e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -79,7 +79,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="27" column="5"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="28" column="5"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a0bfe1983f7a339e4f72ead468fa04091" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -96,7 +96,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="29" column="5"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="30" column="5"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a837bd62f599704c7565750ea3f3bbbba" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>AtomicMailbox &amp;</type>
@@ -113,7 +113,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="30" column="19"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="31" column="19"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1ad15d5386225ba400b49d64e8e68bc685" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -130,7 +130,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="32" column="5"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="33" column="5"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a0819f2ef026609e9f8090e208348a442" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>AtomicMailbox &amp;</type>
@@ -147,11 +147,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="33" column="19"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="34" column="19"/>
       </memberdef>
-      <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a5d9f5dc5baaa30dc38dccf0cfb8ebaca" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type>void</type>
-        <definition>void Gaze::Concurrency::AtomicMailbox&lt; T &gt;::put</definition>
+      <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1ab96db653839b4426813609fea38229af" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>std::optional&lt; T &gt;</type>
+        <definition>std::optional&lt; T &gt; Gaze::Concurrency::AtomicMailbox&lt; T &gt;::put</definition>
         <argsstring>(T value)</argsstring>
         <name>put</name>
         <qualifiedname>Gaze::Concurrency::AtomicMailbox::put</qualifiedname>
@@ -166,7 +166,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="38" column="10" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="38" bodyend="42"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="39" column="19" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="39" bodyend="48"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a20e672521d98fcce24394dca4844f604" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>bool</type>
@@ -197,7 +197,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="49" column="10" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="49" bodyend="57"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="55" column="10" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="55" bodyend="63"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1abbae97910f3f83690e897b7f0a464b10" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -212,7 +212,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="62" column="10" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="62" bodyend="66"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="68" column="10" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="68" bodyend="72"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a5e07c054a87963e1f6a2dc1e706dca99" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>bool</type>
@@ -227,14 +227,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/concurrency/atomic_mailbox.hpp" line="71" column="10" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="71" bodyend="74"/>
+        <location file="src/core/concurrency/atomic_mailbox.hpp" line="77" column="10" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="77" bodyend="80"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="src/core/concurrency/atomic_mailbox.hpp" line="19" column="1" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="19" bodyend="75"/>
+    <location file="src/core/concurrency/atomic_mailbox.hpp" line="20" column="1" bodyfile="src/core/concurrency/atomic_mailbox.hpp" bodystart="20" bodyend="81"/>
     <listofallmembers>
       <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a555f713394ea2d4a4ab3ee8f3a80752b" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>AtomicMailbox</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a0bfe1983f7a339e4f72ead468fa04091" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>AtomicMailbox</name></member>
@@ -245,7 +245,7 @@
       <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a837bd62f599704c7565750ea3f3bbbba" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>operator=</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a0819f2ef026609e9f8090e208348a442" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>operator=</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a98109c0a9130e61f20178c59d2943381" prot="private" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>pending</name></member>
-      <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a5d9f5dc5baaa30dc38dccf0cfb8ebaca" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>put</name></member>
+      <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1ab96db653839b4426813609fea38229af" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>put</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a4e52e6adc8f9ac42121775c2b5f84184" prot="private" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>slot</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a20e672521d98fcce24394dca4844f604" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>take</name></member>
       <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a4abd882075a4eda3112f7c72e012c34e" prot="public" virt="non-virtual"><scope>Gaze::Concurrency::AtomicMailbox</scope><name>~AtomicMailbox</name></member>

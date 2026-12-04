@@ -6,6 +6,11 @@
 
 namespace godot {
 
+/**
+ * @class MockGazeDisplayServer
+ * @brief Deterministic test double overriding GazeDisplayServer with injectable win_px/mm geometry
+ *        and captured synthetic mouse events for headless test suites.
+ */
 class MockGazeDisplayServer : public GazeDisplayServer {
     GDCLASS(MockGazeDisplayServer, GazeDisplayServer);
 

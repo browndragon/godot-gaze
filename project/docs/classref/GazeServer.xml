@@ -47,7 +47,7 @@
 			<description></description>
 		</method>
 		<method name="start_processing">
-			<return type="void"></return>
+			<return type="bool"></return>
 			<description></description>
 		</method>
 		<method name="stop_processing">
@@ -73,7 +73,7 @@
 		</method>
 		<method name="load_device_profile_from_settings">
 			<return type="bool"></return>
-			<description>Loads and validates the GazeDeviceProfile Resource at gaze/calibration/device_profile_path into the active server profile.</description>
+			<description></description>
 		</method>
 		<method name="set_camera_vision_rid">
 			<return type="void"></return>

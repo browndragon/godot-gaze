@@ -6,7 +6,6 @@ var classgodot_1_1_gaze_server =
     [ "get_emulate_gaze_from_mouse", "classgodot_1_1_gaze_server.html#af9941e2c6bfebf948eeacbac67648750", null ],
     [ "get_emulate_mouse_from_gaze", "classgodot_1_1_gaze_server.html#a1435b15bf7bf0ff0c874284fdcfe3eb5", null ],
     [ "get_event_factory", "classgodot_1_1_gaze_server.html#a338a0aa6c726acedd3b84c5af25dad89", null ],
-    [ "get_mouse_emulation_dwell_sec", "classgodot_1_1_gaze_server.html#ae0e1af81160134c07f3e6d8e8a9dde24", null ],
     [ "get_mouse_emulation_transition_sec", "classgodot_1_1_gaze_server.html#a8fb306926594759c067502e92a386e71", null ],
     [ "get_mouse_stillness_duration", "classgodot_1_1_gaze_server.html#a4ae8bf0792397a56e3f32ff842da35f8", null ],
     [ "get_mouse_stillness_threshold_px", "classgodot_1_1_gaze_server.html#a1bbf59a09b2596bbb043310011e478ec", null ],
@@ -21,7 +20,6 @@ var classgodot_1_1_gaze_server =
     [ "set_emulate_gaze_from_mouse", "classgodot_1_1_gaze_server.html#afba19bd41e7e4bb6bb5af21b4e1f872c", null ],
     [ "set_emulate_mouse_from_gaze", "classgodot_1_1_gaze_server.html#a01d82ad0c25e44ee8534ef2bd97c96ae", null ],
     [ "set_event_factory", "classgodot_1_1_gaze_server.html#a8df80b0cde997e9fb236f6d66ef8a828", null ],
-    [ "set_mouse_emulation_dwell_sec", "classgodot_1_1_gaze_server.html#a69aea5a350ec6f94e19994b549cc6d19", null ],
     [ "set_mouse_emulation_transition_sec", "classgodot_1_1_gaze_server.html#a5a2a0eaa64ef70ccb6890350e1dd35fd", null ],
     [ "set_mouse_stillness_duration", "classgodot_1_1_gaze_server.html#a388bece8825868e659bcd416df160e93", null ],
     [ "set_mouse_stillness_threshold_px", "classgodot_1_1_gaze_server.html#a8e179acc82ed2a105a70f6b74630d272", null ]

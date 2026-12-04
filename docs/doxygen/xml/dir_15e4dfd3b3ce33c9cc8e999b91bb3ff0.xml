@@ -14,12 +14,16 @@
     <innerfile refid="gaze__frame_8hpp">gaze_frame.hpp</innerfile>
     <innerfile refid="gaze__pipeline__config_8cpp">gaze_pipeline_config.cpp</innerfile>
     <innerfile refid="gaze__pipeline__config_8hpp">gaze_pipeline_config.hpp</innerfile>
-    <innerfile refid="gaze__profile_8cpp">gaze_profile.cpp</innerfile>
-    <innerfile refid="gaze__profile_8hpp">gaze_profile.hpp</innerfile>
+    <innerfile refid="gaze__pipeline__runner_8cpp">gaze_pipeline_runner.cpp</innerfile>
+    <innerfile refid="gaze__pipeline__runner_8hpp">gaze_pipeline_runner.hpp</innerfile>
+    <innerfile refid="gaze__pointer__controller_8cpp">gaze_pointer_controller.cpp</innerfile>
+    <innerfile refid="gaze__pointer__controller_8hpp">gaze_pointer_controller.hpp</innerfile>
     <innerfile refid="gaze__server_8cpp">gaze_server.cpp</innerfile>
     <innerfile refid="gaze__server_8hpp">gaze_server.hpp</innerfile>
     <innerfile refid="gaze__tracker_8cpp">gaze_tracker.cpp</innerfile>
     <innerfile refid="gaze__tracker_8hpp">gaze_tracker.hpp</innerfile>
+    <innerfile refid="gaze__tracking__state_8cpp">gaze_tracking_state.cpp</innerfile>
+    <innerfile refid="gaze__tracking__state_8hpp">gaze_tracking_state.hpp</innerfile>
     <innerfile refid="godot__camera_8cpp">godot_camera.cpp</innerfile>
     <innerfile refid="godot__camera_8hpp">godot_camera.hpp</innerfile>
     <innerfile refid="godot__files_8hpp">godot_files.hpp</innerfile>
@@ -39,6 +43,8 @@
     <innerfile refid="vision__server_8hpp">vision_server.hpp</innerfile>
     <innerfile refid="vision__server__native_8cpp">vision_server_native.cpp</innerfile>
     <innerfile refid="vision__server__web_8cpp">vision_server_web.cpp</innerfile>
+    <innerfile refid="web__binding__state_8cpp">web_binding_state.cpp</innerfile>
+    <innerfile refid="web__binding__state_8hpp">web_binding_state.hpp</innerfile>
     <briefdescription>
 <para>Godot GDExtension Class Bindings -. </para>
     </briefdescription>

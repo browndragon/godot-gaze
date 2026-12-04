@@ -177,8 +177,6 @@ virtual void&#160;</td><td class="memItemRight"><b>camera_set_fov</b> (RID p_cam
 <tr class="memitem:a646a7355c2c87ce6214284b1078cd5ca" id="r_a646a7355c2c87ce6214284b1078cd5ca"><td class="memItemLeft"><a id="a646a7355c2c87ce6214284b1078cd5ca" name="a646a7355c2c87ce6214284b1078cd5ca"></a>
 virtual double&#160;</td><td class="memItemRight"><b>camera_get_fov</b> (RID p_camera)</td></tr>
 <tr class="memdesc:a646a7355c2c87ce6214284b1078cd5ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the camera lens fov parameter. <br /></td></tr>
-<tr class="memitem:a2f08934369e54b58cbed71c8427f4364" id="r_a2f08934369e54b58cbed71c8427f4364"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a2f08934369e54b58cbed71c8427f4364">inject_texture</a> (RID p_camera, const Ref&lt; Texture2D &gt; &amp;p_texture)</td></tr>
-<tr class="memdesc:a2f08934369e54b58cbed71c8427f4364"><td class="mdescLeft">&#160;</td><td class="mdescRight">Manually inject a frame texture into the camera (supported on <a class="el" href="classgodot_1_1_mock_vision_server.html" title="Subclass of VisionServer enabling manual frame injection for unit testing and virtualization.">MockVisionServer</a>).  <br /></td></tr>
 <tr class="memitem:a6a077be45fb502ef66adbd69a9b1baf0" id="r_a6a077be45fb502ef66adbd69a9b1baf0"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="#a6a077be45fb502ef66adbd69a9b1baf0">camera_start</a> (RID p_camera)</td></tr>
 <tr class="memdesc:a6a077be45fb502ef66adbd69a9b1baf0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Start frame capture capture on the camera.  <br /></td></tr>
 <tr class="memitem:a03c288b98c40f01d8686ff087d6e9085" id="r_a03c288b98c40f01d8686ff087d6e9085"><td class="memItemLeft"><a id="a03c288b98c40f01d8686ff087d6e9085" name="a03c288b98c40f01d8686ff087d6e9085"></a>
@@ -225,11 +223,11 @@ Vector3&#160;</td><td class="memItemRight"><b>gravity_vector</b> = Vector3(0.0, 
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Singleton server coordinating all platform camera configurations and image capture operations. </p>
-<p><a class="el" href="classgodot_1_1_vision_server.html" title="Singleton server coordinating all platform camera configurations and image capture operations.">VisionServer</a> manages raw camera feeds (OpenCV or platform-specific drivers) using an RID-based resource model. It provides double-buffered frame texture cache queries to GDScript client nodes and supports virtual camera injection.</p>
-<p>NOTE: The implementation of <a class="el" href="classgodot_1_1_vision_server.html" title="Singleton server coordinating all platform camera configurations and image capture operations.">VisionServer</a> is split across three platform layers:</p><ul>
-<li>src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, RID registration, and virtual cameras.</li>
-<li>src/native/vision_server.cpp : Implements native OpenCV camera capture and frame grabbing.</li>
-<li>src/web/vision_server.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks. </li>
+<p><a class="el" href="classgodot_1_1_vision_server.html" title="Singleton server coordinating all platform camera configurations and image capture operations.">VisionServer</a> manages hardware camera feeds (Godot CameraFeed, WMF, or Web) using an RID-based resource model. It provides double-buffered frame texture cache queries to GDScript client nodes.</p>
+<p>NOTE: The implementation of <a class="el" href="classgodot_1_1_vision_server.html" title="Singleton server coordinating all platform camera configurations and image capture operations.">VisionServer</a> is split across three layers:</p><ul>
+<li>src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, and RID registration.</li>
+<li>src/godot/vision_server_native.cpp : Implements native camera capture and frame grabbing.</li>
+<li>src/godot/vision_server_web.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks. </li>
 </ul>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a2833cfaf158dfc50c0a7c96d974ade5e" name="a2833cfaf158dfc50c0a7c96d974ade5e"></a>
@@ -416,46 +414,6 @@ Vector3&#160;</td><td class="memItemRight"><b>gravity_vector</b> = Vector3(0.0, 
 <p>Retrieve the latest captured frame texture for Godot rendering. </p>
 
 <p>Reimplemented in <a class="el" href="classgodot_1_1_mock_vision_server.html#aacade9a5fbef9962053deb89231cdcd4">godot::MockVisionServer</a>.</p>
-
-</div>
-</div>
-<a id="a2f08934369e54b58cbed71c8427f4364" name="a2f08934369e54b58cbed71c8427f4364"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2f08934369e54b58cbed71c8427f4364">&#9670;&#160;</a></span>inject_texture()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void godot::VisionServer::inject_texture </td>
-          <td>(</td>
-          <td class="paramtype">RID</td>          <td class="paramname"><span class="paramname"><em>p_camera</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const Ref&lt; Texture2D &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>p_texture</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Manually inject a frame texture into the camera (supported on <a class="el" href="classgodot_1_1_mock_vision_server.html" title="Subclass of VisionServer enabling manual frame injection for unit testing and virtualization.">MockVisionServer</a>). </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">p_camera</td><td>The camera RID. </td></tr>
-    <tr><td class="paramname">p_texture</td><td>The frame texture to inject. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-<p>Reimplemented in <a class="el" href="classgodot_1_1_mock_vision_server.html#a6b5b3db71732c984c4393f0c87de7a6d">godot::MockVisionServer</a>.</p>
 
 </div>
 </div>

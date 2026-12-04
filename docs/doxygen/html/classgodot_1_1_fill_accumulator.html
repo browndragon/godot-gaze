@@ -209,7 +209,7 @@ void&#160;</td><td class="memItemRight"><b>set_error_doubling_distance</b> (doub
 <tr class="memdesc:a14d7dcead6d3723b64325ab0a2e81eac"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets distance (px) at which positive target_error doubles drain acceleration (default 100.0). <br /></td></tr>
 <tr class="memitem:ad4a95af8e6354e90674d4ce85a0eb05a" id="r_ad4a95af8e6354e90674d4ce85a0eb05a"><td class="memItemLeft"><a id="ad4a95af8e6354e90674d4ce85a0eb05a" name="ad4a95af8e6354e90674d4ce85a0eb05a"></a>
 double&#160;</td><td class="memItemRight"><b>get_error_doubling_distance</b> () const</td></tr>
-<tr class="memdesc:ad4a95af8e6354e90674d4ce85a0eb05a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns error doubling distance in logical pixels. <br /></td></tr>
+<tr class="memdesc:ad4a95af8e6354e90674d4ce85a0eb05a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns error doubling distance in Godot viewport canvas pixels. <br /></td></tr>
 <tr class="memitem:ae2a1a4200e7d8575fee812bdd210e6fe" id="r_ae2a1a4200e7d8575fee812bdd210e6fe"><td class="memItemLeft"><a id="ae2a1a4200e7d8575fee812bdd210e6fe" name="ae2a1a4200e7d8575fee812bdd210e6fe"></a>
 void&#160;</td><td class="memItemRight"><b>set_process_callback</b> (<a class="el" href="#a25955743466c26eeb2374d212109f2c0">ProcessCallback</a> p_callback)</td></tr>
 <tr class="memdesc:ae2a1a4200e7d8575fee812bdd210e6fe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets automatic stepping mode (PROCESS_MANUAL, PROCESS_IDLE, or PROCESS_PHYSICS). <br /></td></tr>
@@ -329,7 +329,7 @@ static void&#160;</td><td class="memItemRight"><b>_bind_methods</b> ()</td></tr>
 <p>Advances the accumulator for a single time step given signed boundary error. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">p_error</td><td>Signed distance outside target boundary in logical pixels (&lt;= 0 fills, &gt; 0 drains). </td></tr>
+    <tr><td class="paramname">p_error</td><td>Signed distance outside target boundary in Godot viewport canvas pixels (&lt;= 0 fills, &gt; 0 drains). </td></tr>
     <tr><td class="paramname">p_delta</td><td>Elapsed time in seconds. </td></tr>
   </table>
   </dd>

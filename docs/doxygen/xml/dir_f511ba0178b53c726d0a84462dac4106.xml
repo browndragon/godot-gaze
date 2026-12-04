@@ -2,8 +2,6 @@
 <doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.17.0" xml:lang="en-US">
   <compounddef id="dir_f511ba0178b53c726d0a84462dac4106" kind="dir">
     <compoundname>src/native</compoundname>
-    <innerfile refid="gaze__display__fallback_8cpp">gaze_display_fallback.cpp</innerfile>
-    <innerfile refid="gaze__display__fallback_8hpp">gaze_display_fallback.hpp</innerfile>
     <innerfile refid="gaze__tracking__pipeline_8cpp">gaze_tracking_pipeline.cpp</innerfile>
     <innerfile refid="gaze__tracking__pipeline_8hpp">gaze_tracking_pipeline.hpp</innerfile>
     <innerfile refid="ort__eye__state__model_8cpp">ort_eye_state_model.cpp</innerfile>

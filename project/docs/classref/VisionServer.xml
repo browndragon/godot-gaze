@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="VisionServer" inherits="Object">
 	<brief_description>Singleton server coordinating all platform camera configurations and image capture operations.</brief_description>
-	<description>VisionServer manages raw camera feeds (OpenCV or platform-specific drivers) using an RID-based resource model. It provides double-buffered frame texture cache queries to GDScript client nodes and supports virtual camera injection.
+	<description>VisionServer manages hardware camera feeds (Godot CameraFeed, WMF, or Web) using an RID-based resource model. It provides double-buffered frame texture cache queries to GDScript client nodes.
 
-NOTE: The implementation of VisionServer is split across three platform layers:src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, RID registration, and virtual cameras.src/native/vision_server.cpp : Implements native OpenCV camera capture and frame grabbing.src/web/vision_server.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks.
+NOTE: The implementation of VisionServer is split across three layers:src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, and RID registration.src/godot/vision_server_native.cpp : Implements native camera capture and frame grabbing.src/godot/vision_server_web.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks.
 
-src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, RID registration, and virtual cameras.
+src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, and RID registration.
 
-src/native/vision_server.cpp : Implements native OpenCV camera capture and frame grabbing.
+src/godot/vision_server_native.cpp : Implements native camera capture and frame grabbing.
 
-src/web/vision_server.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks.</description>
+src/godot/vision_server_web.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks.</description>
 	<tutorials></tutorials>
 	<methods>
 		<method name="get_raw_acceleration">

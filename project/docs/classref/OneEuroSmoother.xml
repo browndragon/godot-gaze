@@ -32,6 +32,10 @@
 			<description></description>
 		</method>
 	</methods>
-	<members></members>
+	<members>
+		<member name="DEFAULT_MIN_CUTOFF" type="double" default="0.1"></member>
+		<member name="DEFAULT_BETA" type="double" default="0.005"></member>
+		<member name="DEFAULT_D_CUTOFF" type="double" default="1.0"></member>
+	</members>
 	<signals></signals>
 </class>

@@ -81,7 +81,7 @@
       </memberdef>
     </sectiondef>
     <briefdescription>
-<para>Represents physical dimensions and logical resolution of a display. </para>
+<para>Represents physical dimensions (mm), resolution in Godot Window Pixels (win_px), and HiDPI scale factor of a display. </para>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>

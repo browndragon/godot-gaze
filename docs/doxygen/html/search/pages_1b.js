@@ -2,7 +2,7 @@ var searchData=
 [
   ['ram_20is_20the_20common_20denominator_0',['4. Hardware &amp;amp; Memory Model: Why CPU RAM is the Common Denominator',['../md_docs_2architecture.html#autotoc_md40',1,'']]],
   ['range_20vs_20automotive_20bias_1',['3. Peripheral Dynamic Range vs. Automotive Bias',['../md_docs_2gaze__model__evaluation.html#autotoc_md119',1,'']]],
-  ['rationale_3a_20why_20not_20rely_20on_20godot_20s_20displayserver_2',['7.1. Architectural Rationale: Why Not Rely on Godot&apos;s &lt;span class=&quot;tt&quot;&gt;DisplayServer&lt;/span&gt;?',['../md_docs_2architecture.html#autotoc_md51',1,'']]],
+  ['rationale_3a_20override_20only_20where_20needed_2',['7.1. Architectural Rationale: Override Only Where Needed',['../md_docs_2architecture.html#autotoc_md51',1,'']]],
   ['ray_20plane_20intersection_3',['3.1. 3D Ray-Plane Intersection',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md82',1,'']]],
   ['ray_20plane_20projection_4',['3. Physical Geometry &amp;amp; Ray-Plane Projection',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md81',1,'']]],
   ['readiness_3a_20blueprint_20for_20directfacegazeestimator_5',['B. Future Readiness: Blueprint for &lt;span class=&quot;tt&quot;&gt;DirectFaceGazeEstimator&lt;/span&gt;',['../md_docs_2gaze__model__evaluation.html#autotoc_md126',1,'']]],
@@ -14,13 +14,13 @@ var searchData=
   ['rejected_11',['Why Zero-Copy GPU Roundtrips Were Rejected',['../md_docs_2architecture.html#autotoc_md41',1,'']]],
   ['rejected_20designs_20anti_20patterns_12',['Rejected Designs &amp;amp; Anti-Patterns',['../md_docs_2rejected__designs.html',1,'']]],
   ['release_20godot_20gaze_20zip_13',['Option 1: Prebuilt Release (&lt;span class=&quot;tt&quot;&gt;godot-gaze.zip&lt;/span&gt;)',['../index.html#autotoc_md9',1,'']]],
-  ['rely_20on_20godot_20s_20displayserver_14',['7.1. Architectural Rationale: Why Not Rely on Godot&apos;s &lt;span class=&quot;tt&quot;&gt;DisplayServer&lt;/span&gt;?',['../md_docs_2architecture.html#autotoc_md51',1,'']]],
-  ['remains_20default_15',['A. Production Decision: OpenVINO ADAS-0002 Remains Default',['../md_docs_2gaze__model__evaluation.html#autotoc_md125',1,'']]],
-  ['resolution_20scaling_20optimization_20opportunities_16',['4. Resolution Scaling &amp;amp; Optimization Opportunities',['../md_docs_2gaze__model__evaluation.html#autotoc_md121',1,'']]],
-  ['retired_17',['4. Biological Angle Kappa &amp;amp; Calibration [RETIRED]',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md87',1,'']]],
-  ['roadmap_3a_20pluggable_20gaze_20estimator_20strategy_18',['5. Architectural Roadmap: Pluggable Gaze Estimator Strategy',['../md_docs_2gaze__model__evaluation.html#autotoc_md123',1,'']]],
-  ['roll_20un_20rotation_20feedback_20loop_19',['1.5. Continuous Head Roll Un-Rotation Feedback Loop',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md74',1,'']]],
-  ['rotation_20feedback_20loop_20',['1.5. Continuous Head Roll Un-Rotation Feedback Loop',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md74',1,'']]],
-  ['roundtrips_20were_20rejected_21',['Why Zero-Copy GPU Roundtrips Were Rejected',['../md_docs_2architecture.html#autotoc_md41',1,'']]],
-  ['rules_22',['2. Layer Isolation &amp;amp; Purity Rules',['../md_docs_2architecture.html#autotoc_md36',1,'']]]
+  ['remains_20default_14',['A. Production Decision: OpenVINO ADAS-0002 Remains Default',['../md_docs_2gaze__model__evaluation.html#autotoc_md125',1,'']]],
+  ['resolution_20scaling_20optimization_20opportunities_15',['4. Resolution Scaling &amp;amp; Optimization Opportunities',['../md_docs_2gaze__model__evaluation.html#autotoc_md121',1,'']]],
+  ['retired_16',['4. Biological Angle Kappa &amp;amp; Calibration [RETIRED]',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md87',1,'']]],
+  ['roadmap_3a_20pluggable_20gaze_20estimator_20strategy_17',['5. Architectural Roadmap: Pluggable Gaze Estimator Strategy',['../md_docs_2gaze__model__evaluation.html#autotoc_md123',1,'']]],
+  ['roll_20un_20rotation_20feedback_20loop_18',['1.5. Continuous Head Roll Un-Rotation Feedback Loop',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md74',1,'']]],
+  ['rotation_20feedback_20loop_19',['1.5. Continuous Head Roll Un-Rotation Feedback Loop',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md74',1,'']]],
+  ['roundtrips_20were_20rejected_20',['Why Zero-Copy GPU Roundtrips Were Rejected',['../md_docs_2architecture.html#autotoc_md41',1,'']]],
+  ['rules_21',['2. Layer Isolation &amp;amp; Purity Rules',['../md_docs_2architecture.html#autotoc_md36',1,'']]],
+  ['runtime_20semantics_20matrix_22',['7.3. Platform Runtime Semantics Matrix',['../md_docs_2architecture.html#autotoc_md53',1,'']]]
 ];

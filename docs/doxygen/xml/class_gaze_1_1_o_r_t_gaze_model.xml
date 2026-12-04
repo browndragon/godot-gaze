@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="22" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="22" bodyend="-1"/>
+        <location file="src/native/ort_gaze_model.hpp" line="17" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="17" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1a18c92c0859a9adc1b92d14e2dd38ecdb" prot="private" static="no" mutable="no">
         <type>std::vector&lt; uint8_t &gt;</type>
@@ -30,7 +30,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="23" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="23" bodyend="-1"/>
+        <location file="src/native/ort_gaze_model.hpp" line="18" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="18" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1a72fbc5414f8b362b17dd491760b5ec2d" prot="private" static="no" mutable="no">
         <type>bool</type>
@@ -45,7 +45,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="24" column="14" bodyfile="src/native/ort_gaze_model.hpp" bodystart="24" bodyend="-1"/>
+        <location file="src/native/ort_gaze_model.hpp" line="19" column="14" bodyfile="src/native/ort_gaze_model.hpp" bodystart="19" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1a592b15277ef56e5bccc9bb4cb8ee4056" prot="private" static="no" mutable="no">
         <type>std::unique_ptr&lt; Ort::Session &gt;</type>
@@ -59,7 +59,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="26" column="25" bodyfile="src/native/ort_gaze_model.hpp" bodystart="26" bodyend="-1"/>
+        <location file="src/native/ort_gaze_model.hpp" line="21" column="25" bodyfile="src/native/ort_gaze_model.hpp" bodystart="21" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1a04fcd9f13cd8f5af2840e09386deb10e" prot="private" static="no" mutable="no">
         <type>Ort::MemoryInfo</type>
@@ -74,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="27" column="25" bodyfile="src/native/ort_gaze_model.hpp" bodystart="27" bodyend="27"/>
+        <location file="src/native/ort_gaze_model.hpp" line="22" column="25" bodyfile="src/native/ort_gaze_model.hpp" bodystart="22" bodyend="22"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1adaea253d279af97a43636d10f43cea57" prot="private" static="no" mutable="no">
         <type><ref refid="struct_gaze_1_1_pipeline_config" kindref="compound">PipelineConfig</ref></type>
@@ -88,7 +88,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="28" column="24" bodyfile="src/native/ort_gaze_model.hpp" bodystart="28" bodyend="-1"/>
+        <location file="src/native/ort_gaze_model.hpp" line="23" column="24" bodyfile="src/native/ort_gaze_model.hpp" bodystart="23" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1a658f8e289bd38928ca1adb620ff03005" prot="private" static="no" mutable="no">
         <type>const std::vector&lt; const char * &gt;</type>
@@ -103,7 +103,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="31" column="27" bodyfile="src/native/ort_gaze_model.hpp" bodystart="31" bodyend="31"/>
+        <location file="src/native/ort_gaze_model.hpp" line="25" column="27" bodyfile="src/native/ort_gaze_model.hpp" bodystart="25" bodyend="25"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1ab13eab164a52e50cbdc25f159c05606b" prot="private" static="no" mutable="no">
         <type>const std::vector&lt; const char * &gt;</type>
@@ -118,7 +118,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="32" column="27" bodyfile="src/native/ort_gaze_model.hpp" bodystart="32" bodyend="32"/>
+        <location file="src/native/ort_gaze_model.hpp" line="26" column="27" bodyfile="src/native/ort_gaze_model.hpp" bodystart="26" bodyend="26"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1a9152fe5a2d89ef5222ab55454510b3d2" prot="private" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -132,7 +132,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="35" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="35" bodyend="-1"/>
+        <location file="src/native/ort_gaze_model.hpp" line="28" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="28" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1a9eeba06a1992868a55c1fd248717e913" prot="private" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -146,7 +146,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="36" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="36" bodyend="-1"/>
+        <location file="src/native/ort_gaze_model.hpp" line="29" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="29" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1a42c750b4eb5e05f870e94b1d10d8392c" prot="private" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -160,7 +160,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="37" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="37" bodyend="-1"/>
+        <location file="src/native/ort_gaze_model.hpp" line="30" column="21" bodyfile="src/native/ort_gaze_model.hpp" bodystart="30" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1a558c9e74efdabe224ce6c1131b1641a3" prot="private" static="no" mutable="no">
         <type>const std::vector&lt; int64_t &gt;</type>
@@ -175,7 +175,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="38" column="27" bodyfile="src/native/ort_gaze_model.hpp" bodystart="38" bodyend="38"/>
+        <location file="src/native/ort_gaze_model.hpp" line="31" column="27" bodyfile="src/native/ort_gaze_model.hpp" bodystart="31" bodyend="31"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_gaze_model_1ad36b1b31c13ee5822164b61063d0e156" prot="private" static="no" mutable="no">
         <type>const std::vector&lt; int64_t &gt;</type>
@@ -190,7 +190,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="39" column="27" bodyfile="src/native/ort_gaze_model.hpp" bodystart="39" bodyend="39"/>
+        <location file="src/native/ort_gaze_model.hpp" line="32" column="27" bodyfile="src/native/ort_gaze_model.hpp" bodystart="32" bodyend="32"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-func">
@@ -214,7 +214,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="42" column="21" bodyfile="src/native/ort_gaze_model.cpp" bodystart="89" bodyend="98"/>
+        <location file="src/native/ort_gaze_model.hpp" line="35" column="21" bodyfile="src/native/ort_gaze_model.cpp" bodystart="65" bodyend="67"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -234,7 +234,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="44" column="9" bodyfile="src/native/ort_gaze_model.cpp" bodystart="11" bodyend="14"/>
+        <location file="src/native/ort_gaze_model.hpp" line="37" column="9" bodyfile="src/native/ort_gaze_model.cpp" bodystart="8" bodyend="11"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_gaze_model_1ac161a5ba84b50679276dce4d511438ef" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -252,29 +252,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="45" column="9" bodyfile="src/native/ort_gaze_model.cpp" bodystart="16" bodyend="19"/>
-      </memberdef>
-      <memberdef kind="function" id="class_gaze_1_1_o_r_t_gaze_model_1ad07c4803d77b91af848e81f4cfa2a851" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type></type>
-        <definition>Gaze::ORTGazeModel::ORTGazeModel</definition>
-        <argsstring>(const std::vector&lt; uint8_t &gt; &amp;xml_buffer, const std::vector&lt; uint8_t &gt; &amp;bin_buffer)</argsstring>
-        <name>ORTGazeModel</name>
-        <qualifiedname>Gaze::ORTGazeModel::ORTGazeModel</qualifiedname>
-        <param>
-          <type>const std::vector&lt; uint8_t &gt; &amp;</type>
-          <declname>xml_buffer</declname>
-        </param>
-        <param>
-          <type>const std::vector&lt; uint8_t &gt; &amp;</type>
-          <declname>bin_buffer</declname>
-        </param>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="46" column="9" bodyfile="src/native/ort_gaze_model.cpp" bodystart="21" bodyend="24"/>
+        <location file="src/native/ort_gaze_model.hpp" line="38" column="9" bodyfile="src/native/ort_gaze_model.cpp" bodystart="13" bodyend="16"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_gaze_model_1ac5e0e7134c4e97b8d89b3adfee344da4" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type></type>
@@ -288,7 +266,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="47" column="17"/>
+        <location file="src/native/ort_gaze_model.hpp" line="39" column="17"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_gaze_model_1a3e605a670506add0f7a4b4aa916d5060" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>bool</type>
@@ -303,7 +281,37 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="49" column="22" bodyfile="src/native/ort_gaze_model.cpp" bodystart="26" bodyend="87"/>
+        <location file="src/native/ort_gaze_model.hpp" line="41" column="22" bodyfile="src/native/ort_gaze_model.cpp" bodystart="18" bodyend="63"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_o_r_t_gaze_model_1ab3ff70fdc47503b24f3e6e123d7d7995" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::ORTGazeModel::infer_raw_tensors</definition>
+        <argsstring>(const float *left_eye_3x60x60, const float *right_eye_3x60x60, const float *head_pose_angles_3, std::vector&lt; float &gt; &amp;out_raw_gaze)</argsstring>
+        <name>infer_raw_tensors</name>
+        <qualifiedname>Gaze::ORTGazeModel::infer_raw_tensors</qualifiedname>
+        <param>
+          <type>const float *</type>
+          <declname>left_eye_3x60x60</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>right_eye_3x60x60</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>head_pose_angles_3</declname>
+        </param>
+        <param>
+          <type>std::vector&lt; float &gt; &amp;</type>
+          <declname>out_raw_gaze</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/native/ort_gaze_model.hpp" line="43" column="14" bodyfile="src/native/ort_gaze_model.cpp" bodystart="69" bodyend="118"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_gaze_model_1a89dc0e7b31bc054b43e42a8fe6f734c1" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>bool</type>
@@ -326,7 +334,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="50" column="22" bodyfile="src/native/ort_gaze_model.cpp" bodystart="100" bodyend="179"/>
+        <location file="src/native/ort_gaze_model.hpp" line="49" column="22" bodyfile="src/native/ort_gaze_model.cpp" bodystart="120" bodyend="133"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_gaze_model_1a90a87379c8b415212f8abc4349386087" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -345,7 +353,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_gaze_model.hpp" line="51" column="22" bodyfile="src/native/ort_gaze_model.hpp" bodystart="51" bodyend="51"/>
+        <location file="src/native/ort_gaze_model.hpp" line="50" column="22" bodyfile="src/native/ort_gaze_model.hpp" bodystart="50" bodyend="50"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -376,13 +384,14 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="src/native/ort_gaze_model.hpp" line="19" column="5" bodyfile="src/native/ort_gaze_model.hpp" bodystart="20" bodyend="52"/>
+    <location file="src/native/ort_gaze_model.hpp" line="14" column="5" bodyfile="src/native/ort_gaze_model.hpp" bodystart="15" bodyend="51"/>
     <listofallmembers>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1adaea253d279af97a43636d10f43cea57" prot="private" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>config</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1a89dc0e7b31bc054b43e42a8fe6f734c1" prot="public" virt="virtual"><scope>Gaze::ORTGazeModel</scope><name>estimate_raw_gaze</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1a558c9e74efdabe224ce6c1131b1641a3" prot="private" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>eye_shape</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1a42c750b4eb5e05f870e94b1d10d8392c" prot="private" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>head_pose_tensor_data</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1ad36b1b31c13ee5822164b61063d0e156" prot="private" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>head_shape</name></member>
+      <member refid="class_gaze_1_1_o_r_t_gaze_model_1ab3ff70fdc47503b24f3e6e123d7d7995" prot="public" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>infer_raw_tensors</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1a3e605a670506add0f7a4b4aa916d5060" prot="public" virt="virtual"><scope>Gaze::ORTGazeModel</scope><name>initialize</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1a658f8e289bd38928ca1adb620ff03005" prot="private" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>input_names</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1a9152fe5a2d89ef5222ab55454510b3d2" prot="private" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>left_eye_tensor_data</name></member>
@@ -392,7 +401,6 @@
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1a386f31f7497825f384b5e0810cfed248" prot="private" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>model_path</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1abb79047badbd7ab8ce5c621d8711e879" prot="public" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>ORTGazeModel</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1ac161a5ba84b50679276dce4d511438ef" prot="public" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>ORTGazeModel</name></member>
-      <member refid="class_gaze_1_1_o_r_t_gaze_model_1ad07c4803d77b91af848e81f4cfa2a851" prot="public" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>ORTGazeModel</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1ab13eab164a52e50cbdc25f159c05606b" prot="private" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>output_names</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1a6fcb187332769b4c79a523bcef7d2591" prot="public" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>preprocess_eye_crop</name></member>
       <member refid="class_gaze_1_1_o_r_t_gaze_model_1a9eeba06a1992868a55c1fd248717e913" prot="private" virt="non-virtual"><scope>Gaze::ORTGazeModel</scope><name>right_eye_tensor_data</name></member>

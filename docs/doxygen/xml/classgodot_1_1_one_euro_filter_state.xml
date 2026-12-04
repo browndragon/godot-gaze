@@ -71,7 +71,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/one_euro_smoother.hpp" line="19" column="9" bodyfile="src/godot/one_euro_smoother.cpp" bodystart="14" bodyend="16"/>
+        <location file="src/godot/one_euro_smoother.hpp" line="19" column="9" bodyfile="src/godot/one_euro_smoother.cpp" bodystart="14" bodyend="21"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_one_euro_filter_state_1ad447f8ddb5690f5cff04228510e27809" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type></type>
@@ -85,7 +85,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/one_euro_smoother.hpp" line="20" column="17" bodyfile="src/godot/one_euro_smoother.cpp" bodystart="18" bodyend="23"/>
+        <location file="src/godot/one_euro_smoother.hpp" line="20" column="17" bodyfile="src/godot/one_euro_smoother.cpp" bodystart="23" bodyend="28"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

@@ -20,7 +20,7 @@
 </listitem><listitem><para><bold>Mouse &amp; Gaze Coexistence</bold>: Built-in <computeroutput>MouseStillnessArbitrator</computeroutput> and bi-directional mouse emulation (<computeroutput>emulate_mouse_from_gaze</computeroutput>, <computeroutput>emulate_gaze_from_mouse</computeroutput>) so physical mouse input takes instant priority and mouse-only dev machines can test gaze UIs without a webcam.</para>
 </listitem><listitem><para><bold>Calibration &amp; Visual Debugger</bold>: Interactive <computeroutput>GazeCalibrationWizard</computeroutput>, persistent <computeroutput>GazeDeviceProfile</computeroutput>, and live <computeroutput>debug_cam_feed.tscn</computeroutput> camera overlay.</para>
 </listitem><listitem><para><bold>Headless CI Testing (<computeroutput>MockVisionServer</computeroutput>)</bold>: Deterministic synthetic camera/gaze driver for automated testing without hardware webcams.</para>
-</listitem><listitem><para><bold>Cross-Platform</bold>: Windows, macOS, Linux, Android, iOS, and Web (WebAssembly + <computeroutput>gaze_sidecar.js</computeroutput>).</para>
+</listitem><listitem><para><bold>Cross-Platform</bold>: Windows, macOS, Linux, Android, iOS, and Web (WebAssembly + Dedicated <computeroutput>GazePipelineCore</computeroutput> WASM Worker &amp; self-hosted <computeroutput>onnxruntime-web</computeroutput>).</para>
 </listitem></itemizedlist>
 </para>
 <para><hruler/>
@@ -56,7 +56,14 @@
 </sect1>
 <sect1 id="index_1autotoc_md12">
 <title>Quick Start</title><sect2 id="index_1autotoc_md13">
-<title>1. Lifecycle Management with <computeroutput>GazeTracker</computeroutput></title><para>By default, <computeroutput>gaze/general/autostart</computeroutput> is <computeroutput>true</computeroutput>, so tracking starts automatically on startup. For explicit scene-scoped tracking (or if you disable <computeroutput>autostart</computeroutput>), attach a <computeroutput>GazeTracker</computeroutput> node or call <computeroutput>GazeTracker.track_node(self)</computeroutput>. When all active <computeroutput>GazeTracker</computeroutput> nodes have <computeroutput>enabled = false</computeroutput> or exit the tree, <computeroutput>GazeServer</computeroutput> releases the camera automatically.</para>
+<title>1. Lifecycle Management with <computeroutput>GazeTracker</computeroutput></title><para>Gaze tracking does <bold>not</bold> autostart on boot (allowing your application to run OS camera permission prompts or opt-in flows before opening the camera). To activate the camera and receive <computeroutput>InputEventGaze</computeroutput> / <computeroutput>InputEventGazeMissing</computeroutput> events, do one of the following:</para>
+<para><itemizedlist>
+<listitem><para>Attach a <computeroutput>GazeTracker</computeroutput> node to your scene (with <computeroutput>enabled = true</computeroutput>),</para>
+</listitem><listitem><para>Call <computeroutput>GazeTracker.track_node(self)</computeroutput> from a node&apos;s <computeroutput>_ready()</computeroutput>, or</para>
+</listitem><listitem><para>Call <computeroutput>GazeServer.start_tracking()</computeroutput> directly (paired with <computeroutput>GazeServer.stop_tracking()</computeroutput>).</para>
+</listitem></itemizedlist>
+</para>
+<para><computeroutput>GazeServer</computeroutput> reference-counts active trackers: when the first tracker activates (<computeroutput>0 -&gt; 1</computeroutput>), the camera and inference pipeline start; when all active <computeroutput>GazeTracker</computeroutput> nodes have <computeroutput>enabled = false</computeroutput> or exit the tree, <computeroutput>GazeServer</computeroutput> releases the camera automatically.</para>
 <para><programlisting filename=".gdscript"><codeline><highlight class="normal">extends<sp/>Control</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">func<sp/>_ready()<sp/>-&gt;<sp/>void:</highlight></codeline>
@@ -89,7 +96,7 @@
 <codeline></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>#<sp/>3D<sp/>transforms<sp/>in<sp/>camera-space<sp/>millimeters</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>var<sp/>_head_xform:<sp/>Transform3D<sp/>=<sp/>event.head_transform</highlight></codeline>
-<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>var<sp/>_gaze_xform:<sp/>Transform3D<sp/>=<sp/>event.gaze_transform</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>var<sp/>_eye_xform:<sp/>Transform3D<sp/>=<sp/>event.eye_transform</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/>elif<sp/>event<sp/>is<sp/>InputEventGazeMissing:</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>reticle.visible<sp/>=<sp/>false</highlight></codeline>
@@ -153,7 +160,7 @@
 </sect1>
 <sect1 id="index_1autotoc_md17">
 <title>Mouse &amp; Gaze Coexistence</title><para><itemizedlist>
-<listitem><para><bold>Gaze -&gt; Mouse (<computeroutput>gaze/pointing/emulate_mouse_from_gaze</computeroutput>, default <computeroutput>true</computeroutput>)</bold>: Drives Godot&apos;s pointer position from gaze when the physical mouse is idle, with optional dwell clicks (<computeroutput>gaze/pointing/mouse_emulation_dwell_sec</computeroutput>, default <computeroutput>1.5</computeroutput>s). Moving the physical mouse outside the anchor bubble (<computeroutput>gaze/pointing/mouse_stillness_threshold_px</computeroutput>, default <computeroutput>3.0</computeroutput> px) immediately returns pointer authority to the mouse; remaining still for <computeroutput>gaze/pointing/mouse_stillness_duration_sec</computeroutput> (<computeroutput>1.5</computeroutput>s) blends control back to gaze over <computeroutput>gaze/pointing/mouse_emulation_transition_sec</computeroutput> (<computeroutput>0.3</computeroutput>s).</para>
+<listitem><para><bold>Gaze -&gt; Mouse (<computeroutput>gaze/pointing/emulate_mouse_from_gaze</computeroutput>, default <computeroutput>true</computeroutput>)</bold>: Drives Godot&apos;s pointer position and blink clicks from gaze when the physical mouse is idle. Moving the physical mouse outside the anchor bubble (<computeroutput>gaze/pointing/mouse_stillness_threshold_px</computeroutput>, default <computeroutput>3.0</computeroutput> px) immediately returns pointer authority to the mouse; remaining still for <computeroutput>gaze/pointing/mouse_stillness_duration_sec</computeroutput> (<computeroutput>1.5</computeroutput>s) blends control back to gaze over <computeroutput>gaze/pointing/mouse_emulation_transition_sec</computeroutput> (<computeroutput>0.3</computeroutput>s).</para>
 </listitem><listitem><para><bold>Mouse -&gt; Gaze (<computeroutput>gaze/pointing/emulate_gaze_from_mouse</computeroutput>, default <computeroutput>true</computeroutput>)</bold>: When no face/webcam feed is tracking, mouse movement synthesizes <computeroutput>InputEventGaze</computeroutput> events so you can develop and test gaze interactions with a regular mouse. Inspect runtime authority with <computeroutput>GazeServer.is_physical_mouse_still()</computeroutput>, <computeroutput>GazeServer.is_physical_mouse_active()</computeroutput>, and <computeroutput>GazeServer.is_mouse_emulated()</computeroutput>.</para>
 </listitem></itemizedlist>
 </para>
@@ -183,31 +190,30 @@
 </sect1>
 <sect1 id="index_1autotoc_md21">
 <title>Device Calibration &amp; Visual Debugging</title><sect2 id="index_1autotoc_md22">
-<title>Device Profiles &amp; Interactive Calibration Wizard</title><para>Accurate projection relies on physical display pitch, resolution, and camera offset/tilt represented by <computeroutput>GazeDeviceProfile</computeroutput> (default storage path: <computeroutput>user://calibrations/device_profile.cfg</computeroutput> via <computeroutput>gaze/calibration/device_profile_path</computeroutput>).</para>
+<title>Device Profiles &amp; Interactive Calibration Wizard</title><para>Accurate projection relies on physical display pitch, resolution, camera offset, and camera mounting roll represented by <computeroutput>GazeDeviceProfile</computeroutput> (default storage path: <computeroutput>user://calibrations/device_profile.tres</computeroutput> via <computeroutput>gaze/calibration/device_profile_path</computeroutput>).</para>
 <para><itemizedlist>
 <listitem><para><bold>Built-in Wizard Scene</bold>: Instantiate <computeroutput>res://addons/godot-gaze/calibration/gaze_calibration_wizard.tscn</computeroutput> (<computeroutput>GazeCalibrationWizard</computeroutput>), connect <computeroutput>wizard_completed(profile)</computeroutput> / <computeroutput>wizard_canceled()</computeroutput>, and call <computeroutput>start_wizard()</computeroutput>.</para>
 </listitem><listitem><para><bold>Programmatic Configuration</bold>: <programlisting filename=".gdscript"><codeline><highlight class="normal">var<sp/>profile<sp/>:=<sp/>GazeDeviceProfile.create_system_guess()</highlight></codeline>
 <codeline><highlight class="normal">profile.camera_offset_mm<sp/>=<sp/>Vector3(0.0,<sp/>12.0,<sp/>0.0)</highlight></codeline>
-<codeline><highlight class="normal">profile.camera_tilt_deg<sp/>=<sp/>-4.0</highlight></codeline>
+<codeline><highlight class="normal">profile.camera_roll_deg<sp/>=<sp/>0.0</highlight></codeline>
 <codeline><highlight class="normal">GazeServer.set_device_profile(profile)</highlight></codeline>
-<codeline><highlight class="normal">profile.save_to_file(&quot;user://calibrations/device_profile.cfg&quot;)</highlight></codeline>
-</programlisting></para>
+<codeline><highlight class="normal">ResourceSaver.save(profile,<sp/>&quot;user://calibrations/device_profile.tres&quot;)</highlight></codeline>
+</programlisting> On startup, <computeroutput>GazeServer.load_device_profile_from_settings()</computeroutput> reloads the saved <computeroutput>.tres</computeroutput> profile if present.</para>
 </listitem></itemizedlist>
 </para>
 </sect2>
 <sect2 id="index_1autotoc_md23">
-<title>Camera &amp; Landmark Overlay (<computeroutput>debug_cam_feed.tscn</computeroutput>)</title><para>Instance <computeroutput>res://addons/godot-gaze/debug_cam_feed.tscn</computeroutput> (<computeroutput>DebugCamFeed</computeroutput>, configured by <computeroutput>gaze/debug/overlay_scene_path</computeroutput>) in your scene to visualize the live BGR camera preview, face bounding box, 35 facial landmarks, eye crops, and stage timings (<computeroutput>GazeServer.get_pipeline_stage_timings()</computeroutput>).</para>
+<title>Camera &amp; Landmark Overlay (<computeroutput>debug_cam_feed.tscn</computeroutput>)</title><para>Instance <computeroutput>res://addons/godot-gaze/debug_cam_feed.tscn</computeroutput> (<computeroutput>DebugCamFeed</computeroutput>) in your scene to visualize the live BGR camera preview, face bounding box, 35 facial landmarks, eye crops, and stage timings (<computeroutput>GazeServer.get_pipeline_stage_timings()</computeroutput>).</para>
 <para><hruler/>
 </para>
 </sect2>
 </sect1>
 <sect1 id="index_1autotoc_md25">
-<title>Headless Testing &amp; CI (<computeroutput>MockVisionServer</computeroutput>)</title><para>The vision driver automatically switches to <computeroutput>MockVisionServer</computeroutput> when any of the following is true:<itemizedlist>
-<listitem><para>Godot is running headless (<computeroutput>DisplayServer</computeroutput> name is <computeroutput>"headless"</computeroutput>), e.g., <computeroutput>--headless</computeroutput> unit tests.</para>
-</listitem><listitem><para><computeroutput>--mock-camera</computeroutput> or <computeroutput>--mock-vision</computeroutput> is passed on the command line.</para>
-</listitem><listitem><para>Environment variable <computeroutput>GAZE_VISION_DRIVER=mock</computeroutput> is set.</para>
-</listitem><listitem><para>Project setting <computeroutput>gaze/vision/driver</computeroutput> is set to <computeroutput>"mock"</computeroutput>.</para>
-</listitem></itemizedlist>
+<title>Headless Testing &amp; CI (<computeroutput>MockVisionServer</computeroutput>)</title><para>Vision driver selection follows strict precedence:<orderedlist>
+<listitem><para>Command-line flags: <computeroutput>--mock-camera</computeroutput> or <computeroutput>--native-camera</computeroutput></para>
+</listitem><listitem><para>Environment variable: <computeroutput>GAZE_VISION_DRIVER</computeroutput> (<computeroutput>"mock"</computeroutput> or <computeroutput>"native"</computeroutput>)</para>
+</listitem><listitem><para>Automatic headless default: <computeroutput>MockVisionServer</computeroutput> when <computeroutput>DisplayServer</computeroutput> is <computeroutput>"headless"</computeroutput> (e.g., <computeroutput>--headless</computeroutput> unit tests); native <computeroutput>VisionServer</computeroutput> otherwise.</para>
+</listitem></orderedlist>
 </para>
 <para>In tests, you can inject synthetic tracking state directly into <computeroutput>GazeServer</computeroutput>:</para>
 <para><programlisting filename=".gdscript"><codeline><highlight class="normal">GazeServer.set_face_pose(Vector3(0.0,<sp/>0.0,<sp/>500.0),<sp/>Vector3.ZERO,<sp/>true)</highlight></codeline>
@@ -220,17 +226,11 @@
 </sect1>
 <sect1 id="index_1autotoc_md27">
 <title>Project Settings Reference</title><para>All settings are registered under the <computeroutput>gaze/</computeroutput> namespace in <bold>Project -&gt; Project Settings</bold> (<computeroutput>Advanced Settings</computeroutput> enabled):</para>
-<para><table rows="33" cols="4"><row>
+<para><table rows="22" cols="4"><row>
 <entry thead="yes" align='left'><para>Setting Key  </para>
 </entry><entry thead="yes" align='left'><para>Type  </para>
 </entry><entry thead="yes" align='left'><para>Default  </para>
 </entry><entry thead="yes" align='left'><para>Description  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/general/autostart</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>bool</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>true</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Automatically start gaze tracking when the engine boots.  </para>
 </entry></row>
 <row>
 <entry thead="no" align='left'><para><computeroutput>gaze/pointing/emulate_gaze_from_mouse</computeroutput>  </para>
@@ -251,6 +251,24 @@
 </entry><entry thead="no" align='left'><para>Default behavior for <computeroutput>InputEventGaze.CLAMPING_DEFAULT</computeroutput>.  </para>
 </entry></row>
 <row>
+<entry thead="no" align='left'><para><computeroutput>gaze/pointing/smoother_min_cutoff</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>0.1</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para>1-Euro filter minimum cutoff frequency (Hz) for gaze smoothing.  </para>
+</entry></row>
+<row>
+<entry thead="no" align='left'><para><computeroutput>gaze/pointing/smoother_beta</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>0.005</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para>1-Euro filter speed coefficient (<computeroutput>beta</computeroutput>) for gaze smoothing.  </para>
+</entry></row>
+<row>
+<entry thead="no" align='left'><para><computeroutput>gaze/pointing/smoother_d_cutoff</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>1.0</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para>1-Euro filter derivative cutoff frequency (Hz).  </para>
+</entry></row>
+<row>
 <entry thead="no" align='left'><para><computeroutput>gaze/pointing/mouse_stillness_duration_sec</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para><computeroutput>1.5</computeroutput>  </para>
@@ -261,12 +279,6 @@
 </entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para><computeroutput>3.0</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para>Anchor bubble radius (px) above which physical mouse motion claims control.  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/pointing/mouse_emulation_dwell_sec</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>1.5</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Dwell duration (s) for synthesized gaze-to-mouse clicks.  </para>
 </entry></row>
 <row>
 <entry thead="no" align='left'><para><computeroutput>gaze/pointing/mouse_emulation_transition_sec</computeroutput>  </para>
@@ -287,16 +299,10 @@
 </entry><entry thead="no" align='left'><para>Filename prefix for face detector model.  </para>
 </entry></row>
 <row>
-<entry thead="no" align='left'><para><computeroutput>gaze/models/yunet_prefix</computeroutput>  </para>
+<entry thead="no" align='left'><para><computeroutput>gaze/models/eye_openness_prefix</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para><computeroutput>String</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>"face_detection_yunet_2023mar"</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Legacy YuNet prefix key (mirrors <computeroutput>face_detector_prefix</computeroutput>).  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/models/landmarks_prefix</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>String</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>"facial-landmarks-35-adas-0002"</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Filename prefix for 35-point facial landmarker model.  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>"open_closed_eye"</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para>Filename prefix for eye openness classifier model.  </para>
 </entry></row>
 <row>
 <entry thead="no" align='left'><para><computeroutput>gaze/models/gaze_prefix</computeroutput>  </para>
@@ -305,46 +311,16 @@
 </entry><entry thead="no" align='left'><para>Filename prefix for gaze estimation model.  </para>
 </entry></row>
 <row>
-<entry thead="no" align='left'><para><computeroutput>gaze/models/eye_openness_prefix</computeroutput>  </para>
+<entry thead="no" align='left'><para><computeroutput>gaze/models/landmarks_prefix</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para><computeroutput>String</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>"open_closed_eye"</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Filename prefix for eye openness classifier model.  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>"facial-landmarks-35-adas-0002"</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para>Filename prefix for 35-point facial landmarker model.  </para>
 </entry></row>
 <row>
 <entry thead="no" align='left'><para><computeroutput>gaze/models/acceptable_suffixes</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para><computeroutput>PackedStringArray</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>[".ort", ".xml"]</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>[".ort"]</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para>Allowed model file extensions during resolution.  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/config/pitch_t_gain</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>0.0</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Head-pitch compensation gain for gaze estimation.  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/config/yaw_t_gain</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>0.0</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Head-yaw compensation gain for gaze estimation.  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/config/nose_y</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>-0.5</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Nose anchor Y ratio for head-pose estimation.  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/config/nose_z</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>-52.0</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Nose anchor Z offset (mm).  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/config/ipd_mm</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>63.0</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Default interpupillary distance (mm).  </para>
 </entry></row>
 <row>
 <entry thead="no" align='left'><para><computeroutput>gaze/config/debug_image_throttle_interval</computeroutput>  </para>
@@ -365,40 +341,10 @@
 </entry><entry thead="no" align='left'><para>Requested hardware capture height (px).  </para>
 </entry></row>
 <row>
-<entry thead="no" align='left'><para><computeroutput>gaze/config/force_cpu</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>bool</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>false</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Force CPU ONNX Runtime execution provider instead of CoreML/NNAPI/DirectML.  </para>
-</entry></row>
-<row>
 <entry thead="no" align='left'><para><computeroutput>gaze/calibration/device_profile_path</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para><computeroutput>String</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>"user://calibrations/device_profile.cfg"</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>"user://calibrations/device_profile.tres"</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para>Default file path for saved <computeroutput>GazeDeviceProfile</computeroutput> resources.  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/debug/overlay_scene_path</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>String</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>"res://addons/godot-gaze/debug_cam_feed.tscn"</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Scene path used by the debug camera overlay.  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/blink/openness_threshold</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>0.50</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Openness probability threshold (<computeroutput>[0.0, 1.0]</computeroutput>).  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/blink/allow_single_eye</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>bool</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>true</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Allow single-eye winks when classifying blink state.  </para>
-</entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/blink/min_duration</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>float</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>0.05</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Minimum blink duration (seconds).  </para>
 </entry></row>
 <row>
 <entry thead="no" align='left'><para><computeroutput>gaze/debug/verbosity</computeroutput>  </para>
@@ -412,12 +358,6 @@
 </entry><entry thead="no" align='left'><para><computeroutput>""</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para>Optional path to a custom <computeroutput>GazeEventFactory</computeroutput> <computeroutput>.tres</computeroutput>/<computeroutput>.gd</computeroutput> resource.  </para>
 </entry></row>
-<row>
-<entry thead="no" align='left'><para><computeroutput>gaze/vision/driver</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>String</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>"native"</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Vision backend (<computeroutput>"native"</computeroutput> or <computeroutput>"mock"</computeroutput>).  </para>
-</entry></row>
 </table>
 </para>
 <para><hruler/>
@@ -426,7 +366,9 @@
 <sect1 id="index_1autotoc_md29">
 <title>Web Export Guidelines</title><para>When exporting a project to <bold>Web (HTML5 / WebAssembly)</bold>:</para>
 <para><orderedlist>
-<listitem><para><bold>Enable the Godot Gaze Editor Plugin</bold>: Activating the plugin registers <computeroutput>GodotGazeExportPlugin</computeroutput>, which automatically copies <computeroutput>res://addons/godot-gaze/bin/gaze_sidecar.js</computeroutput> into your export output folder alongside the HTML/JS bundle.</para>
+<listitem><para><bold>Stage Web Worker &amp; Self-Hosted ORT Assets</bold>: Run <computeroutput>bash scripts/setup_web_ort.sh</computeroutput> and <computeroutput>scons web/worker</computeroutput> (also invoked automatically when building <computeroutput>platform=web</computeroutput>) to stage pinned <computeroutput>onnxruntime-web@1.31.1</computeroutput> and <computeroutput>gaze_worker_core.{mjs,wasm}</computeroutput> into <computeroutput>project/addons/godot-gaze/bin/web/</computeroutput>. Deployed Web exports make zero external CDN requests.</para>
+</listitem><listitem><para><bold>Match Emscripten Version to Godot Web Templates</bold>: Check toolchain alignment with <computeroutput>python3 scripts/verify_web_toolchain.py</computeroutput> (Godot <computeroutput>4.8</computeroutput> templates require Emscripten <computeroutput>6.0.12</computeroutput>).</para>
+</listitem><listitem><para><bold>Enable the Godot Gaze Editor Plugin</bold>: Activating the plugin registers <computeroutput>GodotGazeExportPlugin</computeroutput>, which automatically copies <computeroutput>res://addons/godot-gaze/bin/web/</computeroutput> (including <computeroutput>gaze_bridge.js</computeroutput>, <computeroutput>gaze_worker.js</computeroutput>, <computeroutput>gaze_worker_core.{mjs,wasm}</computeroutput>, and <computeroutput>ort/</computeroutput>) into <computeroutput>&lt;export_dir&gt;/web/</computeroutput>.</para>
 </listitem><listitem><para><bold>Thread Support &amp; Cross-Origin Isolation Headers</bold>:<itemizedlist>
 <listitem><para>If you enable <bold>Thread Support</bold> in your Godot Web export preset, browsers require <computeroutput>SharedArrayBuffer</computeroutput> cross-origin isolation. Your web server <bold>must</bold> send: <programlisting filename=".http"><codeline><highlight class="normal">Cross-Origin-Opener-Policy:<sp/>same-origin</highlight></codeline>
 <codeline><highlight class="normal">Cross-Origin-Embedder-Policy:<sp/>require-corp</highlight></codeline>
@@ -434,7 +376,8 @@
 </listitem><listitem><para>If your static host does not let you configure custom HTTP headers, <bold>disable Thread Support</bold> in the Web export preset so Godot uses the single-threaded <computeroutput>.wasm</computeroutput> GDExtension binary.</para>
 </listitem></itemizedlist>
 </para>
-</listitem><listitem><para><bold>Web Model Assets</bold>: Web exports initialize <computeroutput>gaze_sidecar.js</computeroutput> (<computeroutput>onnxruntime-web</computeroutput>) against <computeroutput>res://models/face_detection_yunet_2023mar.onnx</computeroutput> and <computeroutput>res://models/gaze-estimation-adas-0002.onnx</computeroutput>. Ensure those non-resource model files are included in your Web export preset&apos;s non-resource file filter (<computeroutput>*.onnx, *.ort</computeroutput>).</para>
+</listitem><listitem><para><bold>Web Model Assets</bold>: Web exports resolve all 4 <computeroutput>.ort</computeroutput> models from <computeroutput>ProjectSettings</computeroutput> (<computeroutput>gaze/models/*_prefix</computeroutput>) via <computeroutput>GazePipelineRunner</computeroutput> and stream their bytes directly into the Web Worker (<computeroutput>onnxruntime-web</computeroutput> WASM EP). Ensure <computeroutput>*.ort</computeroutput> is included in your Web export preset&apos;s non-resource file filter (<computeroutput>include_filter="*.ort"</computeroutput>).</para>
+</listitem><listitem><para><bold>Automated Web Tests</bold>: Run <computeroutput>scons tests/web</computeroutput> (<computeroutput>tests/web/sidecar</computeroutput> real 4-model Worker parity + <computeroutput>tests/web/godot</computeroutput> exported <computeroutput>WebTest</computeroutput> preset in headless Chrome). Use <computeroutput>./scripts/export_web_test.sh</computeroutput> to build/update <computeroutput>project/exports/web/</computeroutput>.</para>
 </listitem></orderedlist>
 </para>
 <para><hruler/>
@@ -443,6 +386,7 @@
 <sect1 id="index_1autotoc_md31">
 <title>Documentation &amp; Deep Dives</title><para><itemizedlist>
 <listitem><para><ref refid="md_docs_2architecture" kindref="compound">Architecture Overview</ref></para>
+</listitem><listitem><para>Platform Runtime Semantics Matrix</para>
 </listitem><listitem><para><ref refid="md_docs_2mathematical__model" kindref="compound">Mathematical Model &amp; Camera-to-Display Projection</ref></para>
 </listitem><listitem><para><ref refid="md_docs_2vision__models" kindref="compound">Vision Models &amp; Camera Ingestion Specification</ref></para>
 </listitem><listitem><para><ref refid="md_docs_2lifecycle__tracking" kindref="compound">Lifecycle &amp; Reference-Counted Tracking</ref></para>

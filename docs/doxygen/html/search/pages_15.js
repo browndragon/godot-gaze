@@ -9,8 +9,5 @@ var searchData=
   ['lifecycle_20model_6',['1. Overview: The Reference-Counted Lifecycle Model',['../md_docs_2lifecycle__tracking.html#autotoc_md56',1,'']]],
   ['lifecycle_20reference_20counted_20architecture_7',['Gaze Tracking Lifecycle &amp;amp; Reference-Counted Architecture',['../md_docs_2lifecycle__tracking.html',1,'']]],
   ['local_20space_8',['1.6. Physical Display Space (Monitor Local Space)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md75',1,'']]],
-  ['logical_20pixels_9',['3.2. Screen-Center Virtual Projection Anchor &amp;amp; OS Window Space (Logical Pixels)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md83',1,'']]],
-  ['logical_20pixels_20lpix_10',['Logical Pixels lpix',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md76',1,'1.7. OS Window Space (Logical Pixels / &lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)'],['../md_docs_2architecture.html#autotoc_md52',1,'7.2. The Unified Coordinate Contract: Logical Pixels (&lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)']]],
-  ['loop_11',['1.5. Continuous Head Roll Un-Rotation Feedback Loop',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md74',1,'']]],
-  ['lpix_12',['lpix',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md76',1,'1.7. OS Window Space (Logical Pixels / &lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)'],['../md_docs_2architecture.html#autotoc_md52',1,'7.2. The Unified Coordinate Contract: Logical Pixels (&lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)']]]
+  ['loop_9',['1.5. Continuous Head Roll Un-Rotation Feedback Loop',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md74',1,'']]]
 ];

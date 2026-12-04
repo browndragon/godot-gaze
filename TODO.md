@@ -71,12 +71,14 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 
 ## X. Full multiplat strategy
 
-- **Android implementation/testing**: stub display backend — pending work
-- **iOS implementation/testing**: unverified on hardware & deprecated UIKit APIs — pending work
-- **Linux implementation/testing**: hardcoded fallback stub — pending work
-- **Windows implementation/testing**: DPI unit mismatch & untested `WMFCamera` — pending work
-- **macOS implementation/testing**: status: **primary dev platform** (runtime fixes pending)
-- **Web implementation/testing**: status: **Subphase 5.4 parity verified** (Dedicated Web Worker running shared C++ `GazePipelineCore` WASM + self-hosted `onnxruntime-web@1.31.1` across all 4 `.ort` models; automated `scons tests/web/sidecar` & `scons tests/web/godot` passing on Godot `4.8rc1` / Emscripten `6.0.12`; live browser webcam QA tracked in Phase 6)
+See [`docs/platform_matrix.md`](docs/platform_matrix.md) for the per-platform runtime semantics across all six targets (`win_px` coordinate contract, physical `mm` sources, camera ingestion, and ONNX Execution Providers). Follow-up emulator/container/hardware verification (`5.5b` in `eyecandy/TODO.md`) tracks live execution on targets beyond macOS & Chrome Web:
+
+- **macOS (`src/macos/`)**: **Primary dev platform & hardware verified** (multi-monitor global desktop origins & per-monitor `backingScaleFactor` fixed in Subphase 5.5).
+- **Web (`src/web/`)**: **Subphase 5.4/5.5 parity verified** (Dedicated Web Worker running `GazePipelineCore` WASM + self-hosted `onnxruntime-web@1.31.1`; CSS `win_px` adapter; `scons tests/web` passing in headless Chrome).
+- **Android (`src/android/`)**: **Subphase 5.5 implemented & NDK-compiled** (`AndroidRuntime` `DisplayMetrics` `xdpi`/`ydpi` + `DisplayServerAndroid` delegation; emulator E2E `tests/android_managed` tracked in follow-up `5.5b`).
+- **iOS (`src/ios/`)**: **Subphase 5.5 modernized** (iOS 15+ `UIWindowScene` backing pixels matching `DisplayServerIOS`; local Xcode Simulator build & verification tracked in follow-up `5.5b`).
+- **Linux (`src/linux/`)**: **Subphase 5.5 implemented & compiled** (`DisplayServerX11`/`DisplayServerWayland` EDID DPI + client `win_px`; Colima Linux container & desktop check tracked in follow-up `5.5b`).
+- **Windows (`src/windows/`)**: **Subphase 5.5 implemented & unit-tested** (`EnumDisplayMonitors` + `Shcore` Per-Monitor DPI + `HWND` client rect + async strided `WMFCamera`; live Windows PC webcam verification tracked in follow-up `5.5b`).
 
 ## 9. Simplify Backend Directory Layouts
 

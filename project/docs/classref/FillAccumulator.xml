@@ -90,7 +90,7 @@ Signals emitted: fill_changed(fill: float), fill_started(), filled(), emptied().
 		</method>
 		<method name="get_error_doubling_distance">
 			<return type="double"></return>
-			<description>Returns error doubling distance in logical pixels.</description>
+			<description>Returns error doubling distance in Godot viewport canvas pixels.</description>
 		</method>
 		<method name="set_process_callback">
 			<return type="void"></return>
@@ -126,11 +126,11 @@ Signals emitted: fill_changed(fill: float), fill_started(), filled(), emptied().
 			<description>Advances the accumulator for a single time step given signed boundary error.
 
 p_error
-Signed distance outside target boundary in logical pixels (&lt;= 0 fills, &gt; 0 drains).
+Signed distance outside target boundary in Godot viewport canvas pixels (&lt;= 0 fills, &gt; 0 drains).
 p_delta
 Elapsed time in seconds.
 
-Signed distance outside target boundary in logical pixels (&lt;= 0 fills, &gt; 0 drains).
+Signed distance outside target boundary in Godot viewport canvas pixels (&lt;= 0 fills, &gt; 0 drains).
 
 Elapsed time in seconds.</description>
 		</method>

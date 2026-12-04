@@ -19,12 +19,11 @@ var searchData=
   ['direct_20server_20apis_20advanced_16',['3. Direct Server APIs (Advanced)',['../md_docs_2lifecycle__tracking.html#autotoc_md66',1,'']]],
   ['directfacegazeestimator_17',['B. Future Readiness: Blueprint for &lt;span class=&quot;tt&quot;&gt;DirectFaceGazeEstimator&lt;/span&gt;',['../md_docs_2gaze__model__evaluation.html#autotoc_md126',1,'']]],
   ['discrepancy_18',['2. Deconstructing the 800 FPS vs 12–150 ms Discrepancy',['../md_docs_2gaze__model__evaluation.html#autotoc_md115',1,'']]],
-  ['display_20orientation_20side_20bezel_20geometry_20_24t_5f_20camera_20viewport_20_24_19',['3.3. Unified Gravity-Aware Display Orientation &amp;amp; Side-Bezel Geometry ($T_{\\text{camera} \\to \\text{viewport}}$)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md84',1,'']]],
+  ['display_20orientation_20side_20bezel_20geometry_20_24t_5f_20camera_20viewport_20_24_19',['3.3. Display Orientation &amp;amp; Side-Bezel Geometry ($T_{\\text{camera} \\to \\text{viewport}}$)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md84',1,'']]],
   ['display_20space_20monitor_20local_20space_20',['1.6. Physical Display Space (Monitor Local Space)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md75',1,'']]],
-  ['displayserver_21',['7.1. Architectural Rationale: Why Not Rely on Godot&apos;s &lt;span class=&quot;tt&quot;&gt;DisplayServer&lt;/span&gt;?',['../md_docs_2architecture.html#autotoc_md51',1,'']]],
-  ['dives_22',['Documentation &amp;amp; Deep Dives',['../index.html#autotoc_md31',1,'']]],
-  ['documentation_20deep_20dives_23',['Documentation &amp;amp; Deep Dives',['../index.html#autotoc_md31',1,'']]],
-  ['dwell_20interactions_20fillaccumulator_24',['3. Inertial Dwell Interactions (&lt;span class=&quot;tt&quot;&gt;FillAccumulator&lt;/span&gt;)',['../index.html#autotoc_md15',1,'']]],
-  ['dwell_20mechanics_20fillaccumulator_25',['6.3. Inertial Dwell Mechanics (&lt;span class=&quot;tt&quot;&gt;FillAccumulator&lt;/span&gt;)',['../md_docs_2architecture.html#autotoc_md48',1,'']]],
-  ['dynamic_20range_20vs_20automotive_20bias_26',['3. Peripheral Dynamic Range vs. Automotive Bias',['../md_docs_2gaze__model__evaluation.html#autotoc_md119',1,'']]]
+  ['dives_21',['Documentation &amp;amp; Deep Dives',['../index.html#autotoc_md31',1,'']]],
+  ['documentation_20deep_20dives_22',['Documentation &amp;amp; Deep Dives',['../index.html#autotoc_md31',1,'']]],
+  ['dwell_20interactions_20fillaccumulator_23',['3. Inertial Dwell Interactions (&lt;span class=&quot;tt&quot;&gt;FillAccumulator&lt;/span&gt;)',['../index.html#autotoc_md15',1,'']]],
+  ['dwell_20mechanics_20fillaccumulator_24',['6.3. Inertial Dwell Mechanics (&lt;span class=&quot;tt&quot;&gt;FillAccumulator&lt;/span&gt;)',['../md_docs_2architecture.html#autotoc_md48',1,'']]],
+  ['dynamic_20range_20vs_20automotive_20bias_25',['3. Peripheral Dynamic Range vs. Automotive Bias',['../md_docs_2gaze__model__evaluation.html#autotoc_md119',1,'']]]
 ];

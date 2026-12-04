@@ -138,9 +138,10 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('class_gaze_1_1
 </div><!--header-->
 <div class="contents">
 <table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
-Classes</h2></td></tr>
-<tr class="memitem:Anchor" id="r_Anchor"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="struct_gaze_1_1_o_r_t_yu_net_detector_1_1_anchor.html">Anchor</a></td></tr>
+<tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
+Public Types</h2></td></tr>
+<tr class="memitem:afd97fffaf8a84d5b8151ec62eb6f6b98" id="r_afd97fffaf8a84d5b8151ec62eb6f6b98"><td class="memItemLeft"><a id="afd97fffaf8a84d5b8151ec62eb6f6b98" name="afd97fffaf8a84d5b8151ec62eb6f6b98"></a>
+using&#160;</td><td class="memItemRight"><b>Anchor</b> = <a class="el" href="struct_gaze_1_1_yu_net_anchor.html">YuNetAnchor</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -152,6 +153,8 @@ Public Member Functions</h2></td></tr>
 bool&#160;</td><td class="memItemRight"><b>initialize</b> ()</td></tr>
 <tr class="memitem:ab51e8e86c9fa6074405bab05191df5d0" id="r_ab51e8e86c9fa6074405bab05191df5d0"><td class="memItemLeft"><a id="ab51e8e86c9fa6074405bab05191df5d0" name="ab51e8e86c9fa6074405bab05191df5d0"></a>
 void&#160;</td><td class="memItemRight"><b>set_config</b> (const <a class="el" href="struct_gaze_1_1_pipeline_config.html">PipelineConfig</a> &amp;p_config)</td></tr>
+<tr class="memitem:a3ca455bbdd019a94e82e0bf36b00e028" id="r_a3ca455bbdd019a94e82e0bf36b00e028"><td class="memItemLeft"><a id="a3ca455bbdd019a94e82e0bf36b00e028" name="a3ca455bbdd019a94e82e0bf36b00e028"></a>
+bool&#160;</td><td class="memItemRight"><b>infer_from_tensor</b> (const float *input_tensor_data, size_t input_tensor_count, int frame_w, int frame_h, float roll_deg, const std::vector&lt; Anchor &gt; &amp;anchors, <a class="el" href="struct_gaze_1_1_yu_net_result.html">YuNetResult</a> &amp;out_result)</td></tr>
 <tr class="memitem:a199784aca9aa4f4998b3a99f7356c2fc" id="r_a199784aca9aa4f4998b3a99f7356c2fc"><td class="memItemLeft"><a id="a199784aca9aa4f4998b3a99f7356c2fc" name="a199784aca9aa4f4998b3a99f7356c2fc"></a>
 bool&#160;</td><td class="memItemRight"><b>process_frame_single_pass</b> (const <a class="el" href="struct_gaze_1_1_frame.html">Frame</a> &amp;frame, <a class="el" href="struct_gaze_1_1_yu_net_result.html">YuNetResult</a> &amp;out_result, float roll_deg)</td></tr>
 <tr class="memitem:a42f80f15d7a076385a0ce159fdea47ac" id="r_a42f80f15d7a076385a0ce159fdea47ac"><td class="memItemLeft"><a id="a42f80f15d7a076385a0ce159fdea47ac" name="a42f80f15d7a076385a0ce159fdea47ac"></a>

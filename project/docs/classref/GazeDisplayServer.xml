@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="GazeDisplayServer" inherits="Object">
 	<brief_description>Singleton query server providing physical display geometry, scale factors, and hardware camera offsets.</brief_description>
-	<description></description>
+	<description>All pixel-denominated methods operate in Godot Window Pixels (win_px) — the exact coordinate space expected by root-&gt;get_final_transform() and mouse events on the active platform (native backing pixels on macOS/Windows/Linux/Android/iOS, CSS pixels on Web).
+
+Platform-specific overrides are compiled statically via src/&lt;platform&gt;/gaze_display_server_&lt;platform&gt;.cpp, defining the protected query_* methods below and forwarding uncustomized queries to default_*.</description>
 	<tutorials></tutorials>
 	<methods>
 		<method name="get_screen_size_mm">
@@ -20,7 +22,7 @@ Screen size Vector2(width_mm, height_mm).</description>
 		<method name="get_screen_size_pixels">
 			<return type="Vector2"></return>
 			<param index="0" name="p_screen" type="int"></param>
-			<description>Retrieve screen logical pixel dimensions.
+			<description>Retrieve screen dimensions in Godot Window Pixels (win_px).
 
 p_screen
 Screen index (-1 for default/current screen).
@@ -33,7 +35,7 @@ Screen resolution Vector2(width_px, height_px).</description>
 		<method name="get_pixel_pitch_mm">
 			<return type="Vector2"></return>
 			<param index="0" name="p_screen" type="int"></param>
-			<description>Retrieve physical pixel pitch in millimeters per pixel.
+			<description>Retrieve physical pixel pitch in millimeters per Godot Window Pixel (mm / win_px).
 
 p_screen
 Screen index (-1 for default/current screen).
@@ -59,7 +61,7 @@ Scale factor double.</description>
 		<method name="get_window_rect_pixels">
 			<return type="Rect2i"></return>
 			<param index="0" name="p_window" type="int"></param>
-			<description>Retrieve application window bounding rectangle in logical pixels.
+			<description>Retrieve application window client rectangle in Godot Window Pixels (win_px), relative to desktop origin and excluding OS borders/titlebar/chrome.
 
 p_window
 Window index.
@@ -84,7 +86,7 @@ Camera offset Vector3 in millimeters.</description>
 		</method>
 		<method name="mouse_get_position">
 			<return type="Vector2"></return>
-			<description>Retrieve the current mouse cursor position in logical screen coordinates.
+			<description>Retrieve the current mouse cursor position in desktop Godot Window Pixels (win_px).
 
 Screen mouse position Vector2(x, y).
 
@@ -93,7 +95,7 @@ Screen mouse position Vector2(x, y).</description>
 		<method name="get_window_mouse_position">
 			<return type="Vector2"></return>
 			<param index="0" name="p_window" type="int"></param>
-			<description>Retrieve the current mouse cursor position relative to the application window in logical pixels.
+			<description>Retrieve the current mouse cursor position relative to the application window client area in win_px.
 
 p_window
 Window index.
@@ -105,7 +107,7 @@ Window mouse position Vector2(x, y).</description>
 		</method>
 		<method name="mouse_get_button_state">
 			<return type="int64_t"></return>
-			<description>Retrieve the bitmask of currently pressed mouse buttons directly from hardware DisplayServer.
+			<description>Retrieve the bitmask of currently pressed mouse buttons directly from the OS/DisplayServer.
 
 Bitmask of pressed mouse buttons.
 
@@ -155,15 +157,15 @@ Canvas position where the click occurred.</description>
 			<return type="Vector2"></return>
 			<param index="0" name="p_win_pos" type="const Vector2 &amp;"></param>
 			<param index="1" name="p_local_to" type="const CanvasItem *"></param>
-			<description>Transform a window-local coordinate in logical pixels to canonical viewport canvas space.
+			<description>Transform a window-local coordinate in win_px to canonical viewport canvas space.
 
 p_win_pos
-Window position in logical pixels.
+Window position in win_px.
 p_local_to
 Optional target CanvasItem (null for root viewport canvas space).
 Canonical canvas coordinate.
 
-Window position in logical pixels.
+Window position in win_px.
 
 Optional target CanvasItem (null for root viewport canvas space).
 

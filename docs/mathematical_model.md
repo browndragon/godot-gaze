@@ -13,7 +13,7 @@ graph TD
     INF_FACE["Canonical 35-pt 3D Face Model"] -- "Head Pose (rvec, tvec)" --> INF_CAM["Inference Camera Space (OpenCV)"]
     INF_CAM -- "180° Pitch (X-axis Flip)" --> GG_CAM["Godot Camera Space"]
     GG_CAM -- "Camera Offset (O_cam) & Tilt (theta)" --> DISP["Physical Display Space (mm)"]
-    DISP -- "Pixel Pitch (s_x, s_y) & Window Offset" --> WIN["OS Window Space (lpix)"]
+    DISP -- "Pixel Pitch (s_x, s_y) & Window Offset" --> WIN["Godot Window Space (win_px)"]
     WIN -- "Viewport Canvas Transform (M_canvas^-1)" --> CANV["Godot Viewport Canvas Space (2D)"]
 ```
 
@@ -63,19 +63,16 @@ This centered millimeter coordinate system defines symmetric screen planes:
 * **Z-axis**: Perpendicular to the screen plane, pointing toward the user (in mm).
 * The flat display plane is defined by the equation $z_{\text{screen}} = 0$.
 
-### 1.7. OS Window Space (Logical Pixels / `lpix`)
-* **Origin**: Top-left corner of the application's OS window client area.
-* **Units**: Logical screen pixels (`lpix` / points / CSS pixels), governed authoritatively by `GazeDisplayServer` (see [architecture.md Section 7](architecture.md#7-gazedisplayserver--platform-windowing-abstraction)).
-* **Platform Invariance**: On Retina, HiDPI, and multi-monitor setups, `GazeDisplayServer` guarantees that `get_screen_size_pixels()`, `get_window_rect_pixels()`, and `mouse_get_position()` operate in identical logical units. Spatial projection math maintains 1:1 scale invariance by working exclusively in `lpix`.
+### 1.7. Godot Window Space (`win_px`)
+* **Origin**: Top-left corner of the application's drawable window client area (excluding OS titlebars, borders, and browser chrome).
+* **Units**: **Godot Window Pixels (`win_px`)** — the exact 2D pixel coordinate space shared by Godot's `Window`, `root->get_final_transform()`, and mouse events on the active platform (native backing pixels on macOS/Windows/Linux/Android/iOS; CSS pixels on Web). Governed authoritatively by `GazeDisplayServer` (see [architecture.md Section 7](architecture.md#7-gazedisplayserver--platform-windowing-abstraction) and [platform_matrix.md](platform_matrix.md)).
+* **Platform Invariance**: Because `pixel_pitch_mm = size_mm / size_win_px` is denominated directly in `mm / win_px`, spatial projection math maintains exact 1:1 geometric consistency across all platforms.
 
 ### 1.8. Godot Viewport Canvas 2D Space
 * **Origin**: Top-left corner of the Godot Viewport 2D drawing canvas.
 * **Units**: Virtual canvas coordinates used by `Control` nodes, 2D nodes, and `_draw()` methods.
-* **Transformation Pipeline**: To convert an OS Window coordinate $\mathbf{p}_{\text{win}} \in \text{lpix}$ to Canvas space $\mathbf{p}_{\text{canvas}}$:
-  1. Convert window logical pixels to window physical framebuffer pixels using screen scale factor $S = \text{GazeDisplayServer.get\_screen\_scale()}$:
-     $$\mathbf{p}_{\text{phys}} = \mathbf{p}_{\text{win}} \cdot S$$
-  2. Invert the Viewport's affine transformation matrix $M_{\text{canvas}} = \text{Viewport.get\_final\_transform()}$:
-     $$\mathbf{p}_{\text{canvas}} = M_{\text{canvas}}^{-1} \cdot \mathbf{p}_{\text{phys}}$$
+* **Transformation Pipeline**: Because `win_px` is already in the domain expected by $M_{\text{canvas}} = \text{Viewport.get\_final\_transform()}$, mapping window-local $\mathbf{p}_{\text{win}} \in \text{win\_px}$ to Canvas space $\mathbf{p}_{\text{canvas}}$ is a single inverse transform with **no scale multiplier** (per [Rejected Designs #5](rejected_designs.md)):
+  $$\mathbf{p}_{\text{canvas}} = M_{\text{canvas}}^{-1} \cdot \mathbf{p}_{\text{win}}$$
 * **Closed-Loop Pointer Consistency**: For mouse-gaze emulation, the synthetic camera-space gaze target $(X_s, Y_s)$ projects through `ProjectionEngine` directly to $\mathbf{p}_{\text{win}}$, guaranteeing that $\mathbf{p}_{\text{canvas}}$ matches the native Godot mouse cursor with zero mathematical divergence.
 
 ---
@@ -113,22 +110,22 @@ $$t = \frac{z_{\text{off}} - z_0}{v_z}$$
 If $v_z \le 10^{-6}$ or $t \le 0$, the gaze ray points away from the screen (no intersection). Otherwise, the camera-space intersection point is:
 $$P_{\text{int\_cam}} = P_{0\_\text{cam}} + t \cdot V_{\text{cam}}$$
 
-### 3.2. Screen-Center Virtual Projection Anchor & OS Window Space (Logical Pixels)
+### 3.2. Screen-Center Virtual Projection Anchor & Godot Window Space (`win_px`)
 In physical setups, webcams are mounted on the top bezel. However, appearance-based neural gaze estimators (e.g. OpenVINO ADAS-0002) produce compressed pitch angular distributions ($\approx \pm 5^\circ - 8^\circ$) for intra-socket eye movements when the head is stationary.
 
-If projected from the top bezel ($Y = 0$), a maximum $-5^\circ$ downward gaze at $500\text{ mm}$ user distance covers only $500 \cdot \tan(5^\circ) = 43.7\text{ mm} \approx 218\text{ px}$, which physically prevents eye gaze from ever crossing below the screen midpoint ($Y = 540\text{ px}$ on a $1080\text{p}$ monitor).
+If projected from the top bezel ($Y = 0$), a maximum $-5^\circ$ downward gaze at $500\text{ mm}$ user distance covers only $500 \cdot \tan(5^\circ) = 43.7\text{ mm} \approx 218\text{ px}$ on a typical desktop pitch, which physically prevents eye gaze from ever crossing below the screen midpoint.
 
-To ensure full, symmetric vertical accessibility across the screen without requiring synthetic non-linear gain multipliers, `godot-gaze` anchors the neutral optical axis by default to **Screen Center** (`camera_offset_mm = (0, 0, 0)` $\to (W_{\text{lpix}}/2, H_{\text{lpix}}/2)$):
+To ensure full, symmetric vertical accessibility across the screen without requiring synthetic non-linear gain multipliers, `godot-gaze` anchors the neutral optical axis by default to **Screen Center** (`camera_offset_mm = (0, 0, 0)` $\to (W_{\text{win\_px}}/2, H_{\text{win\_px}}/2)$):
 $$x_{\text{disp\_mm}} = \frac{W_{\text{phys}}}{2} - (P_{\text{int\_cam}}.x - x_{\text{off}})$$
 $$y_{\text{disp\_mm}} = \frac{H_{\text{phys}}}{2} - (P_{\text{int\_cam}}.y - y_{\text{off}})$$
 
-This maps a neutral straight-ahead gaze ($V_{\text{cam}} = (0, 0, 1)$ at zero offset) to the center of the display, and symmetrically maps the $\pm 5^\circ$ eye pitch range across the upper and lower halves of the screen ($Y \approx 250\text{ px} \dots 830\text{ px}$).
+This maps a neutral straight-ahead gaze ($V_{\text{cam}} = (0, 0, 1)$ at zero offset) to the center of the display, and symmetrically maps the $\pm 5^\circ$ eye pitch range across the upper and lower halves of the screen without saturation.
 
-The application window-local coordinate $\mathbf{p}_{\text{window}} = (x_{\text{win}}, y_{\text{win}})$ is computed by subtracting the window top-left desktop offset:
-$$x_{\text{win}} = x_{\text{lpix}} - \text{window\_pos.x}$$
-$$y_{\text{win}} = y_{\text{lpix}} - \text{window\_pos.y}$$
+The application window-local coordinate $\mathbf{p}_{\text{win}} = (x_{\text{win}}, y_{\text{win}})$ is computed by subtracting the drawable client-area top-left desktop offset:
+$$x_{\text{win}} = x_{\text{screen\_win\_px}} - \text{window\_rect.x}$$
+$$y_{\text{win}} = y_{\text{screen\_win\_px}} - \text{window\_rect.y}$$
 
-On HiDPI / Retina displays, all desktop quantities ($W_{\text{lpix}}, H_{\text{lpix}}, \text{window\_pos}$) are processed in logical screen points (`lpix`).
+All desktop quantities ($W_{\text{win\_px}}, H_{\text{win\_px}}, \text{window\_rect}$) operate uniformly in **Godot Window Pixels (`win_px`)**.
 
 ### 3.3. Display Orientation & Side-Bezel Geometry ($T_{\text{camera} \to \text{viewport}}$)
 When devices are rotated into portrait or landscape orientations ($0^\circ, 90^\circ, 180^\circ, 270^\circ$), the physical panel dimensions ($W_{\text{phys}}, H_{\text{phys}}$) and camera mechanical mount offset ($\mathbf{O}$) remain invariant physical constants of the hardware chassis. Fixed camera sensor rotation (`camera_roll_deg`) is resolved in Stage 0 of the tracking pipeline, while the display's OS viewport orientation is modeled strictly as a software coordinate mapping $R_{\text{display}}$ between physical display millimeter coordinates and viewport millimeter coordinates:
@@ -150,19 +147,19 @@ When devices are rotated into portrait or landscape orientations ($0^\circ, 90^\
    * **$270^\circ$ (ORIENTATION_270 / Counter-Clockwise Landscape)**:
      $$x_{\text{vp\_mm}} = y_{\text{disp\_mm}}, \quad y_{\text{vp\_mm}} = W_{\text{phys}} - x_{\text{disp\_mm}}$$
 
-4. **Pixel Pitch Scaling & Window Offset**:
-   $$x_{\text{vp\_px}} = x_{\text{vp\_mm}} \cdot \frac{W_{\text{lpix}}}{W_{\text{phys}}} - \text{window\_pos.x}$$
-   $$y_{\text{vp\_px}} = y_{\text{vp\_mm}} \cdot \frac{H_{\text{lpix}}}{H_{\text{phys}}} - \text{window\_pos.y}$$
+4. **Pixel Pitch Scaling & Window Offset (`win_px`)**:
+   $$x_{\text{win}} = x_{\text{vp\_mm}} \cdot \frac{W_{\text{win\_px}}}{W_{\text{phys}}} - \text{window\_rect.x}$$
+   $$y_{\text{win}} = y_{\text{vp\_mm}} \cdot \frac{H_{\text{win\_px}}}{H_{\text{phys}}} - \text{window\_rect.y}$$
 
-### 3.4. OS Window Space to Godot Viewport Canvas 2D Space (Stretch Modes)
-When Godot project stretch modes are configured (e.g., `window/stretch/mode = "canvas_items"` or `"viewport"` with `aspect = "expand"` / `"keep"`), the 2D Viewport Canvas maintains a virtual base coordinate space that is scaled and letterboxed relative to the physical OS window backing render buffer:
+### 3.4. Godot Window Space to Viewport Canvas 2D Space (Stretch Modes)
+When Godot project stretch modes are configured (e.g., `window/stretch/mode = "canvas_items"` or `"viewport"` with `aspect = "expand"` / `"keep"`), `Viewport.get_final_transform()` transforms directly from **2D Canvas coordinates** to **Godot Window Pixels (`win_px`)**:
 $$M_{\text{canvas}} = \text{Viewport.get\_final\_transform()}$$
 
-Because $M_{\text{canvas}}$ transforms from 2D Canvas coordinates to **physical backing render buffer pixels**, mapping an OS Window coordinate $\mathbf{p}_{\text{window}}$ (in logical points `lpix`, such as the output from `GazeServer.project_ray_to_viewport()`) into 2D drawing canvas space $\mathbf{p}_{\text{canvas}}$ requires converting logical points to physical pixels first via display scale $s_{\text{scale}} = \text{DisplayServer.screen\_get\_scale()}$:
-$$\mathbf{p}_{\text{canvas}} = M_{\text{canvas}}^{-1} \cdot (\mathbf{p}_{\text{window}} \cdot s_{\text{scale}})$$
+Therefore, [`GazeDisplayServer::window_px_to_canvas()`](architecture.md#72-the-unified-coordinate-contract-godot-window-pixels-win_px) applies a single scale-free inverse matrix with **no** extra scale factor:
+$$\mathbf{p}_{\text{canvas}} = M_{\text{canvas}}^{-1} \cdot \mathbf{p}_{\text{win}}$$
 
-* **Windowed Mode ($1152 \times 648$ at $2\times$ scale, render target $2304 \times 1296$)**: $M_{\text{canvas}}$ scales by $2.0$. Multiplying by $s_{\text{scale}} = 2.0$ and applying $M_{\text{canvas}}^{-1}$ yields $\mathbf{p}_{\text{canvas}} = \frac{1}{2.0} \cdot (\mathbf{p}_{\text{window}} \cdot 2.0) = \mathbf{p}_{\text{window}}$.
-* **Fullscreen Mode (e.g. $1512 \times 945\text{ pt}$ at $2\times$ scale, render target $3024 \times 1890$)**: $M_{\text{canvas}}$ applies a uniform scale factor $s = \frac{3024}{1152} = 2.625$. Multiplying by $s_{\text{scale}} = 2.0$ maps window center ($756\text{ pt}$) to physical render center ($1512\text{ px}$); applying $M_{\text{canvas}}^{-1}$ yields $\frac{1512}{2.625} = 576\text{ px}$ (exact Canvas Center), keeping 2D visual projections centered and invariant across all display modes and window sizes.
+* **Windowed Mode on 2× Retina ($1152 \times 648$ base canvas, `2304 × 1296 win_px` client window)**: $M_{\text{canvas}}$ scales by $2.0$. Applying $M_{\text{canvas}}^{-1}$ to window center $(1152, 648)_{\text{win\_px}}$ yields $\frac{1}{2.0} \cdot (1152, 648) = (576, 324)$ (exact Canvas Center).
+* **Fullscreen Mode on 2× Retina ($3024 \times 1890\text{ win\_px}$)**: $M_{\text{canvas}}$ applies scale $s = \frac{3024}{1152} = 2.625$. Applying $M_{\text{canvas}}^{-1}$ to window center $(1512, 945)_{\text{win\_px}}$ yields $\frac{1512}{2.625} = 576\text{ px}$ (exact Canvas Center), keeping 2D visual projections centered and invariant across all display modes, HiDPI scales, and window sizes.
 
 ---
 

@@ -41,6 +41,12 @@
         </childnode>
       </node>
       <node id="3">
+        <label>src/godot/gaze_pointer_controller.hpp</label>
+        <link refid="gaze__pointer__controller_8hpp_source"/>
+        <childnode refid="4" relation="include">
+        </childnode>
+      </node>
+      <node id="4">
         <label>src/godot/gaze_server.hpp</label>
         <link refid="gaze__server_8hpp_source"/>
       </node>

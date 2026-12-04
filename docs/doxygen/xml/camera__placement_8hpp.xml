@@ -68,8 +68,6 @@
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
-        <childnode refid="6" relation="include">
-        </childnode>
       </node>
       <node id="4">
         <label>src/core/screen_projector.cpp</label>
@@ -85,10 +83,6 @@
         <label>src/godot/gaze_device_profile.cpp</label>
         <link refid="gaze__device__profile_8cpp"/>
       </node>
-      <node id="6">
-        <label>src/godot/gaze_server.hpp</label>
-        <link refid="gaze__server_8hpp_source"/>
-      </node>
     </invincdepgraph>
     <innerclass refid="struct_gaze_1_1_camera_placement" prot="public">Gaze::CameraPlacement</innerclass>
     <innernamespace refid="namespace_gaze">Gaze</innernamespace>
@@ -96,7 +90,7 @@
 <para>Camera Placement configuration (Layer 4). </para>
     </briefdescription>
     <detaileddescription>
-<para>Defines the physical position and orientation offset of the hardware camera relative to the center of the display screen. Used by the projection engine to map camera-space coordinates back to the physical screen coordinate system. </para>
+<para>Defines the physical position of the display screen center relative to the hardware camera optical center (0, 0, 0) in Display-Aligned GodotCamera space. Used by the projection engine to map camera-space coordinates to display coordinates. </para>
     </detaileddescription>
     <programlisting>
 <codeline lineno="1"><highlight class="normal"></highlight></codeline>
@@ -107,19 +101,22 @@
 <codeline lineno="13"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">Gaze<sp/>{</highlight></codeline>
 <codeline lineno="14"><highlight class="normal"></highlight></codeline>
 <codeline lineno="15" refid="struct_gaze_1_1_camera_placement" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">CameraPlacement<sp/>{</highlight></codeline>
-<codeline lineno="16"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>Camera<sp/>position<sp/>offset<sp/>relative<sp/>to<sp/>top-bezel<sp/>center<sp/>in<sp/>GodotCamera<sp/>space<sp/>(in<sp/>mm)</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="17"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>+X<sp/>is<sp/>camera<sp/>right<sp/>/<sp/>display<sp/>left,<sp/>+Y<sp/>is<sp/>camera<sp/>up,<sp/>-Z<sp/>is<sp/>forward<sp/>towards<sp/>user</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="18"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="opencv__space__conversions_8hpp_1a0491a44211152b05dd97f8d68ff790f7" kindref="member">GodotCameraVector3</ref><sp/>offset<sp/>=<sp/><ref refid="opencv__space__conversions_8hpp_1a0491a44211152b05dd97f8d68ff790f7" kindref="member">GodotCameraVector3</ref>(0.0,<sp/>0.0,<sp/>0.0);</highlight></codeline>
-<codeline lineno="19"><highlight class="normal"></highlight></codeline>
-<codeline lineno="20"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>Camera<sp/>tilt<sp/>angle<sp/>in<sp/>degrees<sp/>(rotated<sp/>about<sp/>its<sp/>local<sp/>X-axis).</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="21"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>Positive<sp/>values<sp/>represent<sp/>a<sp/>downward<sp/>tilt<sp/>toward<sp/>the<sp/>user.</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="22"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/>tilt_degrees<sp/>=<sp/>0.0;</highlight></codeline>
-<codeline lineno="23"><highlight class="normal"></highlight></codeline>
-<codeline lineno="24"><highlight class="normal"><sp/><sp/><sp/><sp/>CameraPlacement()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
-<codeline lineno="25"><highlight class="normal"><sp/><sp/><sp/><sp/>CameraPlacement(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="opencv__space__conversions_8hpp_1a0491a44211152b05dd97f8d68ff790f7" kindref="member">GodotCameraVector3</ref>&amp;<sp/>off,<sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/>tilt)<sp/>:<sp/>offset(off),<sp/>tilt_degrees(tilt)<sp/>{}</highlight></codeline>
-<codeline lineno="26"><highlight class="normal">};</highlight></codeline>
-<codeline lineno="27"><highlight class="normal"></highlight></codeline>
-<codeline lineno="28"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>Gaze</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="16"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>Physical<sp/>display<sp/>screen<sp/>center<sp/>position<sp/>relative<sp/>to<sp/>camera<sp/>optical<sp/>center<sp/>(0,<sp/>0,<sp/>0)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="17"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>in<sp/>Display-Aligned<sp/>GodotCamera<sp/>space<sp/>(in<sp/>mm):</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="18"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/><sp/><sp/>+X<sp/>=<sp/>display<sp/>left,<sp/>+Y<sp/>=<sp/>display<sp/>up,<sp/>-Z<sp/>=<sp/>forward<sp/>toward<sp/>user</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="19"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>Examples<sp/>(coplanar<sp/>Z<sp/>=<sp/>0):</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="20"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/><sp/><sp/>(0,<sp/>0,<sp/>0)<sp/><sp/><sp/><sp/><sp/><sp/><sp/>=<sp/>virtual<sp/>center<sp/>anchor<sp/>(standard<sp/>default)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="21"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/><sp/><sp/>(+W/2,<sp/>0,<sp/>0)<sp/><sp/><sp/><sp/>=<sp/>camera<sp/>on<sp/>right<sp/>bezel</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="22"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/><sp/><sp/>(-W/2,<sp/>0,<sp/>0)<sp/><sp/><sp/><sp/>=<sp/>camera<sp/>on<sp/>left<sp/>bezel</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="23"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/><sp/><sp/>(0,<sp/>+H/2,<sp/>0)<sp/><sp/><sp/><sp/>=<sp/>camera<sp/>on<sp/>bottom<sp/>bezel</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="24"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/><sp/><sp/>(0,<sp/>-H/2,<sp/>0)<sp/><sp/><sp/><sp/>=<sp/>camera<sp/>on<sp/>top<sp/>bezel</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="25"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="opencv__space__conversions_8hpp_1a0491a44211152b05dd97f8d68ff790f7" kindref="member">GodotCameraVector3</ref><sp/>offset<sp/>=<sp/><ref refid="opencv__space__conversions_8hpp_1a0491a44211152b05dd97f8d68ff790f7" kindref="member">GodotCameraVector3</ref>(0.0,<sp/>0.0,<sp/>0.0);</highlight></codeline>
+<codeline lineno="26"><highlight class="normal"></highlight></codeline>
+<codeline lineno="27"><highlight class="normal"><sp/><sp/><sp/><sp/>CameraPlacement()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="28"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/>CameraPlacement(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="opencv__space__conversions_8hpp_1a0491a44211152b05dd97f8d68ff790f7" kindref="member">GodotCameraVector3</ref>&amp;<sp/>off)<sp/>:<sp/>offset(off)<sp/>{}</highlight></codeline>
+<codeline lineno="29"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="30"><highlight class="normal"></highlight></codeline>
+<codeline lineno="31"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>Gaze</highlight><highlight class="normal"></highlight></codeline>
     </programlisting>
     <location file="src/core/camera_placement.hpp"/>
   </compounddef>

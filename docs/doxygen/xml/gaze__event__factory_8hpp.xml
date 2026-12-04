@@ -6,7 +6,7 @@
     <includes refid="input__event__gaze_8hpp" local="yes">input_event_gaze.hpp</includes>
     <includedby refid="gaze__event__factory_8cpp" local="yes">src/godot/gaze_event_factory.cpp</includedby>
     <includedby refid="gaze__server_8hpp" local="yes">src/godot/gaze_server.hpp</includedby>
-    <includedby refid="mouse__gaze__emulation_8hpp" local="yes">src/godot/mouse_gaze_emulation.hpp</includedby>
+    <includedby refid="gaze__tracking__state_8hpp" local="yes">src/godot/gaze_tracking_state.hpp</includedby>
     <includedby refid="register__types_8cpp" local="yes">src/godot/register_types.cpp</includedby>
     <incdepgraph>
       <node id="1">
@@ -64,8 +64,8 @@
         <link refid="gaze__server_8hpp_source"/>
       </node>
       <node id="3">
-        <label>src/godot/mouse_gaze_emulation.hpp</label>
-        <link refid="mouse__gaze__emulation_8hpp_source"/>
+        <label>src/godot/gaze_tracking_state.hpp</label>
+        <link refid="gaze__tracking__state_8hpp_source"/>
         <childnode refid="2" relation="include">
         </childnode>
       </node>

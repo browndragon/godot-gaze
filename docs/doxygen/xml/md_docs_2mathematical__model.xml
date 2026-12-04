@@ -16,7 +16,7 @@
     INF_FACE[&quot;Canonical 35-pt 3D Face Model&quot;] -- &quot;Head Pose (rvec, tvec)&quot; --&gt; INF_CAM[&quot;Inference Camera Space (OpenCV)&quot;]
     INF_CAM -- &quot;180° Pitch (X-axis Flip)&quot; --&gt; GG_CAM[&quot;Godot Camera Space&quot;]
     GG_CAM -- &quot;Camera Offset (O_cam) &amp; Tilt (theta)&quot; --&gt; DISP[&quot;Physical Display Space (mm)&quot;]
-    DISP -- &quot;Pixel Pitch (s_x, s_y) &amp; Window Offset&quot; --&gt; WIN[&quot;OS Window Space (lpix)&quot;]
+    DISP -- &quot;Pixel Pitch (s_x, s_y) &amp; Window Offset&quot; --&gt; WIN[&quot;Godot Window Space (win_px)&quot;]
     WIN -- &quot;Viewport Canvas Transform (M_canvas^-1)&quot; --&gt; CANV[&quot;Godot Viewport Canvas Space (2D)&quot;]</mermaid>
 </para>
 <sect2 id="md_docs_2mathematical__model_1autotoc_md70">

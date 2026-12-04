@@ -288,6 +288,7 @@ When exporting a project to **Web (HTML5 / WebAssembly)**:
 ## Documentation & Deep Dives
 
 - [Architecture Overview](docs/architecture.md)
+- [Platform Runtime Semantics Matrix](docs/platform_matrix.md)
 - [Mathematical Model & Camera-to-Display Projection](docs/mathematical_model.md)
 - [Vision Models & Camera Ingestion Specification](docs/vision_models.md)
 - [Lifecycle & Reference-Counted Tracking](docs/lifecycle_tracking.md)

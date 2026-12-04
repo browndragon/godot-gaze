@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.17.0" xml:lang="en-US">
+  <compounddef id="namespacegodot_1_1_0d170275124055235226375061360033272142366154332145" kind="namespace" language="C++">
+    <compoundname>godot::@170275124055235226375061360033272142366154332145</compoundname>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="src/godot/gaze_pipeline_runner.cpp" line="17" column="1"/>
+  </compounddef>
+</doxygen>

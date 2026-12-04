@@ -236,26 +236,22 @@ if env["platform"] != "javascript":
         filename = os.path.basename(str(f))
         if filename in native_excludes:
             continue
-        if filename.endswith(".fallback.cpp"):
-            continue
         rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
         obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
         test_objs.append(core_env.Object(target=obj_file, source=f))
-        
-    if env["platform"] not in ["windows", "android"]:
-        for f in Glob("#src/native/*.fallback.cpp"):
-            rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
-            obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".fallback.cpp", core_env["OBJSUFFIX"]))
-            test_objs.append(core_env.Object(target=obj_file, source=f))
 
     if env["platform"] == "windows":
         for f in Glob("#src/windows/*.cpp"):
+            if os.path.basename(str(f)).startswith("gaze_display_server_"):
+                continue
             rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
             obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
             test_objs.append(core_env.Object(target=obj_file, source=f))
 
     if env["platform"] == "android":
         for f in Glob("#src/android/*.cpp"):
+            if os.path.basename(str(f)).startswith("gaze_display_server_"):
+                continue
             rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
             obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
             test_objs.append(core_env.Object(target=obj_file, source=f))

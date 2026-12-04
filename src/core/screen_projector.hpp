@@ -13,9 +13,9 @@ namespace Gaze
     class ScreenProjector
     {
     public:
-        GodotDisplayVector2 window_position_px;                       // Logical screen pixels
-        SpacedVector2<Space::GodotViewportPx> viewport_scale;         // Maps logical viewport units to window logical pixels
-        SpacedVector2<Space::GodotViewportPx> viewport_offset_px;     // Viewport offset (origin) in window logical pixels
+        GodotDisplayVector2 window_position_px;                       // Drawable window client origin in desktop win_px
+        SpacedVector2<Space::GodotViewportPx> viewport_scale;         // Maps Godot viewport canvas units to window client win_px
+        SpacedVector2<Space::GodotViewportPx> viewport_offset_px;     // Viewport origin offset in window client win_px
 
         ScreenProjector() = default;
         ScreenProjector(

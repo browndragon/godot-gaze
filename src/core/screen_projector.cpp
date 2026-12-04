@@ -35,16 +35,16 @@ bool ScreenProjector::project_to_viewport(
 ) const {
     GodotDisplayVector2 screen_pixel;
     
-    // 1. Project 3D gaze ray onto screen plane in logical screen pixels
+    // 1. Project 3D gaze ray onto screen plane in desktop Godot Window Pixels (win_px)
     if (!engine.project_gaze(origin_cam, dir_cam, screen_pixel)) {
         return false;
     }
 
-    // 2. Subtract window position to get window-local logical pixels
+    // 2. Subtract drawable window client origin to get window-local win_px
     double local_x = screen_pixel.x - window_position_px.x;
     double local_y = screen_pixel.y - window_position_px.y;
 
-    // 3. Map window-local logical pixels to logical viewport coordinates
+    // 3. Map window-local win_px to Godot Viewport Canvas coordinates
     if (std::abs(viewport_scale.x) < 1e-6 || std::abs(viewport_scale.y) < 1e-6) {
         return false;
     }

@@ -6,7 +6,7 @@ var searchData=
   ['baking_20upstream_20offload_20illusion_3',['A. The &quot;Baking / Upstream Offload&quot; Illusion',['../md_docs_2gaze__model__evaluation.html#autotoc_md116',1,'']]],
   ['behavior_4',['Invariants &amp;amp; Behavior',['../md_docs_2lifecycle__tracking.html#autotoc_md61',1,'']]],
   ['benchmark_20matrix_5',['1. Executive Summary &amp;amp; Benchmark Matrix',['../md_docs_2gaze__model__evaluation.html#autotoc_md113',1,'']]],
-  ['bezel_20geometry_20_24t_5f_20camera_20viewport_20_24_6',['3.3. Unified Gravity-Aware Display Orientation &amp;amp; Side-Bezel Geometry ($T_{\\text{camera} \\to \\text{viewport}}$)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md84',1,'']]],
+  ['bezel_20geometry_20_24t_5f_20camera_20viewport_20_24_6',['3.3. Display Orientation &amp;amp; Side-Bezel Geometry ($T_{\\text{camera} \\to \\text{viewport}}$)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md84',1,'']]],
   ['bias_7',['3. Peripheral Dynamic Range vs. Automotive Bias',['../md_docs_2gaze__model__evaluation.html#autotoc_md119',1,'']]],
   ['biological_20angle_20kappa_20calibration_20retired_8',['4. Biological Angle Kappa &amp;amp; Calibration [RETIRED]',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md87',1,'']]],
   ['blueprint_20for_20directfacegazeestimator_9',['B. Future Readiness: Blueprint for &lt;span class=&quot;tt&quot;&gt;DirectFaceGazeEstimator&lt;/span&gt;',['../md_docs_2gaze__model__evaluation.html#autotoc_md126',1,'']]],

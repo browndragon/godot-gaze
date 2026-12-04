@@ -49,7 +49,7 @@
 <title>1.1. Zero-Allocation Memory Model</title><para>All frame payloads, intermediate hint-rotation scratchpads (<computeroutput>rotated_frame_bgr</computeroutput>), dense eye crops, and neural input tensor memory (<computeroutput>input_tensor_data</computeroutput>) are <bold>statically preallocated</bold> within <computeroutput>GazeFrameData</computeroutput> instances managed by a lock-free <computeroutput>Pool&lt;GazeFrameData&gt;</computeroutput>. No heap allocations or dynamic reallocations occur during the steady-state per-frame inference loop.</para>
 </sect2>
 <sect2 id="md_docs_2vision__models_1autotoc_md98">
-<title>1.2. Platform-Specific Camera Ingestion Details</title><para><table rows="5" cols="4"><row>
+<title>1.2. Platform-Specific Camera Ingestion Details</title><para><table rows="7" cols="4"><row>
 <entry thead="yes" align='left'><para>Backend / OS  </para>
 </entry><entry thead="yes" align='left'><para>Raw Capture Format  </para>
 </entry><entry thead="yes" align='left'><para>Initialization Characteristics  </para>
@@ -63,21 +63,33 @@
 </entry></row>
 <row>
 <entry thead="no" align='left'><para><bold>Windows (WMF)</bold>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>MFVideoFormat_RGB24</computeroutput> / <computeroutput>NV12</computeroutput>  </para>
-</entry><entry thead="no" align='left'><para>Immediate full-resolution stream via Media Foundation source reader.  </para>
-</entry><entry thead="no" align='left'><para>Direct BGR24 copy or NV12$\to$BGR conversion.  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>MFVideoFormat_RGB24</computeroutput> (<computeroutput>[B, G, R]</computeroutput> bytes, via <computeroutput>MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING</computeroutput> from <computeroutput>NV12</computeroutput>/<computeroutput>YUY2</computeroutput>/<computeroutput>MJPG</computeroutput>)  </para>
+</entry><entry thead="no" align='left'><para>Dedicated MTA capture thread with closest-match <computeroutput>MF_MT_FRAME_SIZE</computeroutput> negotiation; non-blocking latest-frame swap in <computeroutput>grab_frame()</computeroutput>.  </para>
+</entry><entry thead="no" align='left'><para>Unpack signed/padded <computeroutput>MF_MT_DEFAULT_STRIDE</computeroutput> (<computeroutput>stride &lt; 0</computeroutput> bottom-up DIB or <computeroutput>stride &gt; 0</computeroutput> top-down) via <computeroutput>unpack_bgr24_strided()</computeroutput> to packed BGR8.  </para>
+</entry></row>
+<row>
+<entry thead="no" align='left'><para><bold>Linux (V4L2)</bold>  </para>
+</entry><entry thead="no" align='left'><para>Godot <computeroutput>CameraServer</computeroutput> / <computeroutput>GodotCamera</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para>Enumerates Linux Video4Linux2 feeds via Godot <computeroutput>CameraServer</computeroutput>.  </para>
+</entry><entry thead="no" align='left'><para>Normalize RGBA/RGB/R8/NV12 feeds into packed BGR8.  </para>
 </entry></row>
 <row>
 <entry thead="no" align='left'><para><bold>Web (Emscripten / Canvas)</bold>  </para>
 </entry><entry thead="no" align='left'><para><computeroutput>HTMLVideoElement</computeroutput> / RGBA Canvas  </para>
 </entry><entry thead="no" align='left'><para>Browser <computeroutput>getUserMedia</computeroutput> video element streams into OffscreenCanvas.  </para>
-</entry><entry thead="no" align='left'><para>Read RGBA pixel data, extract 3-channel BGR buffer.  </para>
+</entry><entry thead="no" align='left'><para>Read RGBA pixel data, extract 3-channel BGR buffer in Worker WASM core.  </para>
 </entry></row>
 <row>
 <entry thead="no" align='left'><para><bold>Android (Camera2)</bold>  </para>
-</entry><entry thead="no" align='left'><para><computeroutput>YUV_420_888</computeroutput> / <computeroutput>NV21</computeroutput>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>YUV_420_888</computeroutput> / <computeroutput>NV21</computeroutput> via Godot <computeroutput>CameraServer</computeroutput>  </para>
 </entry><entry thead="no" align='left'><para>ImageReader surface with stride padding.  </para>
-</entry><entry thead="no" align='left'><para>Convert YUV/NV21 to packed BGR8.  </para>
+</entry><entry thead="no" align='left'><para>Convert YUV/NV21 or RGBA to packed BGR8.  </para>
+</entry></row>
+<row>
+<entry thead="no" align='left'><para><bold>iOS (AVFoundation)</bold>  </para>
+</entry><entry thead="no" align='left'><para><computeroutput>CameraServer</computeroutput> (<computeroutput>FEED_YCBCR_IMAGE</computeroutput> / <computeroutput>FEED_RGBA_IMAGE</computeroutput>)  </para>
+</entry><entry thead="no" align='left'><para>Mobile front-camera feed via Godot <computeroutput>CameraServer</computeroutput>.  </para>
+</entry><entry thead="no" align='left'><para>Convert YCbCr (BT.601 NV12) or RGBA to packed BGR8.  </para>
 </entry></row>
 </table>
 </para>
@@ -220,7 +232,7 @@
 </para>
 </listitem><listitem><para><bold>Output</bold>:<itemizedlist>
 <listitem><para>Extracts index <computeroutput>1</computeroutput> (<computeroutput>out_data[1]</computeroutput>, clamped to $[0.0, 1.0]$) as scalar openness probability $P(\text{open}) \in [0.0, 1.0]$.</para>
-</listitem><listitem><para>Default blink threshold is configured via <computeroutput>gaze/blink/openness_threshold</computeroutput> (<computeroutput>0.50</computeroutput>), with calibration/validation tests enforcing clear signal separation ($\ge 0.70$ open, $\le 0.20$ closed). </para>
+</listitem><listitem><para><computeroutput>BlinkStateMachine</computeroutput> applies hysteresis (<computeroutput>open_threshold = 0.35</computeroutput>, <computeroutput>close_threshold = 0.25</computeroutput>) to track open/closed eye transitions, with calibration/validation tests enforcing clear signal separation ($\ge 0.70$ open, $\le 0.20$ closed). </para>
 </listitem></itemizedlist>
 </para>
 </listitem></itemizedlist>

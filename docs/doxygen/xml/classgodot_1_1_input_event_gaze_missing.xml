@@ -47,7 +47,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="210" column="5" bodyfile="src/godot/input_event_gaze.hpp" bodystart="210" bodyend="215"/>
+        <location file="src/godot/input_event_gaze.hpp" line="200" column="5" bodyfile="src/godot/input_event_gaze.hpp" bodystart="200" bodyend="205"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="private-attrib">
@@ -64,7 +64,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="218" column="19" bodyfile="src/godot/input_event_gaze.hpp" bodystart="218" bodyend="-1"/>
+        <location file="src/godot/input_event_gaze.hpp" line="208" column="19" bodyfile="src/godot/input_event_gaze.hpp" bodystart="208" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="private-func">
@@ -86,7 +86,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="207" column="5"/>
+        <location file="src/godot/input_event_gaze.hpp" line="197" column="5"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="protected-static-func">
@@ -102,7 +102,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="221" column="17" bodyfile="src/godot/input_event_gaze.cpp" bodystart="185" bodyend="195"/>
+        <location file="src/godot/input_event_gaze.hpp" line="211" column="17" bodyfile="src/godot/input_event_gaze.cpp" bodystart="181" bodyend="191"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -118,7 +118,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="224" column="5" bodyfile="src/godot/input_event_gaze.cpp" bodystart="179" bodyend="183"/>
+        <location file="src/godot/input_event_gaze.hpp" line="214" column="5" bodyfile="src/godot/input_event_gaze.cpp" bodystart="175" bodyend="179"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_input_event_gaze_missing_1adda7853381d69d9b211e3ab1aa26301e" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type></type>
@@ -132,7 +132,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="225" column="13"/>
+        <location file="src/godot/input_event_gaze.hpp" line="215" column="13"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_input_event_gaze_missing_1a280adacd326f635970e784b5eb6c06c1" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>bool</type>
@@ -151,7 +151,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="227" column="18" bodyfile="src/godot/input_event_gaze.hpp" bodystart="227" bodyend="227"/>
+        <location file="src/godot/input_event_gaze.hpp" line="217" column="18" bodyfile="src/godot/input_event_gaze.hpp" bodystart="217" bodyend="217"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_input_event_gaze_missing_1acec2f233fd39338f85b9e69afb6ce2ab" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -180,7 +180,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="233" column="10" bodyfile="src/godot/input_event_gaze.hpp" bodystart="233" bodyend="233"/>
+        <location file="src/godot/input_event_gaze.hpp" line="223" column="10" bodyfile="src/godot/input_event_gaze.hpp" bodystart="223" bodyend="223"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_input_event_gaze_missing_1a92cabd4dee375c9ea5cd79f7ac577500" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>MissingReason</type>
@@ -198,7 +198,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="239" column="19" bodyfile="src/godot/input_event_gaze.hpp" bodystart="239" bodyend="239"/>
+        <location file="src/godot/input_event_gaze.hpp" line="229" column="19" bodyfile="src/godot/input_event_gaze.hpp" bodystart="229" bodyend="229"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_input_event_gaze_missing_1a973631e280f681083b049e1cab2671fa" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -217,7 +217,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="241" column="18" bodyfile="src/godot/input_event_gaze.cpp" bodystart="197" bodyend="203"/>
+        <location file="src/godot/input_event_gaze.hpp" line="231" column="18" bodyfile="src/godot/input_event_gaze.cpp" bodystart="193" bodyend="199"/>
       </memberdef>
       <memberdef kind="function" id="classgodot_1_1_input_event_gaze_missing_1a0c3df13f1e310781113e97249c9149ac" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>String</type>
@@ -231,7 +231,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/input_event_gaze.hpp" line="243" column="12" bodyfile="src/godot/input_event_gaze.cpp" bodystart="205" bodyend="207"/>
+        <location file="src/godot/input_event_gaze.hpp" line="233" column="12" bodyfile="src/godot/input_event_gaze.cpp" bodystart="201" bodyend="203"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -273,7 +273,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="src/godot/input_event_gaze.hpp" line="206" column="1" bodyfile="src/godot/input_event_gaze.hpp" bodystart="206" bodyend="244"/>
+    <location file="src/godot/input_event_gaze.hpp" line="196" column="1" bodyfile="src/godot/input_event_gaze.hpp" bodystart="196" bodyend="234"/>
     <listofallmembers>
       <member refid="classgodot_1_1_input_event_gaze_missing_1a47c8cffa1b1ab3ad7a2580e4b3e77319" prot="protected" virt="non-virtual"><scope>godot::InputEventGazeMissing</scope><name>_bind_methods</name></member>
       <member refid="classgodot_1_1_input_event_gaze_missing_1a0c3df13f1e310781113e97249c9149ac" prot="public" virt="non-virtual"><scope>godot::InputEventGazeMissing</scope><name>as_text</name></member>

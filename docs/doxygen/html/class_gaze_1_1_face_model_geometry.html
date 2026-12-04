@@ -140,6 +140,15 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('class_gaze_1_1
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a27ffbeab6033d45337c73e60a44d62bc" id="r_a27ffbeab6033d45337c73e60a44d62bc"><td class="memItemLeft"><a id="a27ffbeab6033d45337c73e60a44d62bc" name="a27ffbeab6033d45337c73e60a44d62bc"></a>
+static constexpr double&#160;</td><td class="memItemRight"><b>get_canonical_ipd_mm</b> ()</td></tr>
+<tr class="memdesc:a27ffbeab6033d45337c73e60a44d62bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Canonical Interpupillary Distance (mm) for 3D eye-origin geometry and Z triangulation. <br /></td></tr>
+<tr class="memitem:af679815fd80aa1b5326ecd1ef1ab489a" id="r_af679815fd80aa1b5326ecd1ef1ab489a"><td class="memItemLeft"><a id="af679815fd80aa1b5326ecd1ef1ab489a" name="af679815fd80aa1b5326ecd1ef1ab489a"></a>
+static constexpr OpenCVFaceVector3&#160;</td><td class="memItemRight"><b>get_right_eye_origin_cv</b> ()</td></tr>
+<tr class="memdesc:af679815fd80aa1b5326ecd1ef1ab489a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Canonical 3D anterior corneal/pupil origin for the anatomical right eye (image left) in OpenCV Face Model space (4 mm anterior to the canthal plane at z = 39.0, matching 63 mm IPD). <br /></td></tr>
+<tr class="memitem:afeff4b761bbdb3c1623f25ca6bdeeb76" id="r_afeff4b761bbdb3c1623f25ca6bdeeb76"><td class="memItemLeft"><a id="afeff4b761bbdb3c1623f25ca6bdeeb76" name="afeff4b761bbdb3c1623f25ca6bdeeb76"></a>
+static constexpr OpenCVFaceVector3&#160;</td><td class="memItemRight"><b>get_left_eye_origin_cv</b> ()</td></tr>
+<tr class="memdesc:afeff4b761bbdb3c1623f25ca6bdeeb76"><td class="mdescLeft">&#160;</td><td class="mdescRight">Canonical 3D anterior corneal/pupil origin for the anatomical left eye (image right) in OpenCV Face Model space (4 mm anterior to the canthal plane at z = 39.0, matching 63 mm IPD). <br /></td></tr>
 <tr class="memitem:a654c8d6715600eec0575f81a00ccae57" id="r_a654c8d6715600eec0575f81a00ccae57"><td class="memItemLeft"><a id="a654c8d6715600eec0575f81a00ccae57" name="a654c8d6715600eec0575f81a00ccae57"></a>
 static std::vector&lt; OpenCVFaceVector3 &gt;&#160;</td><td class="memItemRight"><b>get_canonical_35pt_model_points</b> ()</td></tr>
 <tr class="memdesc:a654c8d6715600eec0575f81a00ccae57"><td class="mdescLeft">&#160;</td><td class="mdescRight">Canonical 35-point anthropometric 3D face model defined in OpenCV model space (+X image right / left ear, +Y down towards chin, +Z back into skull, face facing camera at rvec = 0). <br /></td></tr>
@@ -148,25 +157,6 @@ static std::vector&lt; OpenCVFaceVector3 &gt;&#160;</td><td class="memItemRight"
 <tr class="memdesc:a6d96230baf87ff3ab96387090617445f"><td class="mdescLeft">&#160;</td><td class="mdescRight">5-point face model matching YuNet keypoints, derived directly from canonical 35-point model. <br /></td></tr>
 <tr class="memitem:a3ebd03884df5df60fb3e9526c46956cc" id="r_a3ebd03884df5df60fb3e9526c46956cc"><td class="memItemLeft">static std::vector&lt; GodotFaceVector3 &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a3ebd03884df5df60fb3e9526c46956cc">get_canonical_godot_model_points</a> ()</td></tr>
 <tr class="memdesc:a3ebd03884df5df60fb3e9526c46956cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Primary canonical 3D model points exposed to Godot for debug overlays and tracking.  <br /></td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
-Static Public Attributes</h2></td></tr>
-<tr class="memitem:afca1294199ae4740ac2a8fe44c789ba1" id="r_afca1294199ae4740ac2a8fe44c789ba1"><td class="memItemLeft"><a id="afca1294199ae4740ac2a8fe44c789ba1" name="afca1294199ae4740ac2a8fe44c789ba1"></a>
-static constexpr double&#160;</td><td class="memItemRight"><b>EYE_X</b> = 31.5</td></tr>
-<tr class="memitem:a23ff0975c0ab4f1e3c9caf3991c14a30" id="r_a23ff0975c0ab4f1e3c9caf3991c14a30"><td class="memItemLeft"><a id="a23ff0975c0ab4f1e3c9caf3991c14a30" name="a23ff0975c0ab4f1e3c9caf3991c14a30"></a>
-static constexpr double&#160;</td><td class="memItemRight"><b>EYE_Y</b> = 33.4</td></tr>
-<tr class="memitem:a84919b4d0e3d9cb9c7d79111405d624b" id="r_a84919b4d0e3d9cb9c7d79111405d624b"><td class="memItemLeft"><a id="a84919b4d0e3d9cb9c7d79111405d624b" name="a84919b4d0e3d9cb9c7d79111405d624b"></a>
-static constexpr double&#160;</td><td class="memItemRight"><b>EYE_Z</b> = 18.0</td></tr>
-<tr class="memitem:af888bf6b5ec7877f8de40f8e41c29e2d" id="r_af888bf6b5ec7877f8de40f8e41c29e2d"><td class="memItemLeft"><a id="af888bf6b5ec7877f8de40f8e41c29e2d" name="af888bf6b5ec7877f8de40f8e41c29e2d"></a>
-static constexpr double&#160;</td><td class="memItemRight"><b>MOUTH_X</b> = 24.2</td></tr>
-<tr class="memitem:aff8fb0524e710a2a1d1d88c0bb8ebdd5" id="r_aff8fb0524e710a2a1d1d88c0bb8ebdd5"><td class="memItemLeft"><a id="aff8fb0524e710a2a1d1d88c0bb8ebdd5" name="aff8fb0524e710a2a1d1d88c0bb8ebdd5"></a>
-static constexpr double&#160;</td><td class="memItemRight"><b>MOUTH_Y</b> = -28.1</td></tr>
-<tr class="memitem:a63f96d72d5abc8748b9ed6deaa862896" id="r_a63f96d72d5abc8748b9ed6deaa862896"><td class="memItemLeft"><a id="a63f96d72d5abc8748b9ed6deaa862896" name="a63f96d72d5abc8748b9ed6deaa862896"></a>
-static constexpr double&#160;</td><td class="memItemRight"><b>MOUTH_Z</b> = 10.0</td></tr>
-<tr class="memitem:ad5f6b5a750464adbbec93ec32625b5fb" id="r_ad5f6b5a750464adbbec93ec32625b5fb"><td class="memItemLeft"><a id="ad5f6b5a750464adbbec93ec32625b5fb" name="ad5f6b5a750464adbbec93ec32625b5fb"></a>
-static constexpr double&#160;</td><td class="memItemRight"><b>DEFAULT_NOSE_Y</b> = 0.0</td></tr>
-<tr class="memitem:a7891930a01556a0149e6909b3d1dfbb2" id="r_a7891930a01556a0149e6909b3d1dfbb2"><td class="memItemLeft"><a id="a7891930a01556a0149e6909b3d1dfbb2" name="a7891930a01556a0149e6909b3d1dfbb2"></a>
-static constexpr double&#160;</td><td class="memItemRight"><b>DEFAULT_NOSE_Z</b> = 0.0</td></tr>
 </table>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a3ebd03884df5df60fb3e9526c46956cc" name="a3ebd03884df5df60fb3e9526c46956cc"></a>

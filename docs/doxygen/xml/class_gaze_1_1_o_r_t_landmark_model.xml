@@ -15,7 +15,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="20" column="21" bodyfile="src/native/ort_landmark_model.hpp" bodystart="20" bodyend="-1"/>
+        <location file="src/native/ort_landmark_model.hpp" line="22" column="21" bodyfile="src/native/ort_landmark_model.hpp" bodystart="22" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_landmark_model_1a8da040f38905840e50121063d6463cc7" prot="private" static="no" mutable="no">
         <type>std::vector&lt; uint8_t &gt;</type>
@@ -29,7 +29,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="21" column="21" bodyfile="src/native/ort_landmark_model.hpp" bodystart="21" bodyend="-1"/>
+        <location file="src/native/ort_landmark_model.hpp" line="23" column="21" bodyfile="src/native/ort_landmark_model.hpp" bodystart="23" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_landmark_model_1ad7c024a3a0958ff7d5c32aa863c1ca4a" prot="private" static="no" mutable="no">
         <type>bool</type>
@@ -44,7 +44,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="22" column="14" bodyfile="src/native/ort_landmark_model.hpp" bodystart="22" bodyend="-1"/>
+        <location file="src/native/ort_landmark_model.hpp" line="24" column="14" bodyfile="src/native/ort_landmark_model.hpp" bodystart="24" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_landmark_model_1a9bde7bb4e191aafef5fa21c02e3310af" prot="private" static="no" mutable="no">
         <type>Ort::SessionOptions</type>
@@ -58,7 +58,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="24" column="29" bodyfile="src/native/ort_landmark_model.hpp" bodystart="24" bodyend="-1"/>
+        <location file="src/native/ort_landmark_model.hpp" line="26" column="29" bodyfile="src/native/ort_landmark_model.hpp" bodystart="26" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_landmark_model_1a83c807d86830efcc3ab4e8cce372ccdf" prot="private" static="no" mutable="no">
         <type>std::unique_ptr&lt; Ort::Session &gt;</type>
@@ -72,7 +72,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="25" column="25" bodyfile="src/native/ort_landmark_model.hpp" bodystart="25" bodyend="-1"/>
+        <location file="src/native/ort_landmark_model.hpp" line="27" column="25" bodyfile="src/native/ort_landmark_model.hpp" bodystart="27" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_landmark_model_1a73da1cbeeeeb76edc1416b9d5728f309" prot="private" static="no" mutable="no">
         <type>Ort::MemoryInfo</type>
@@ -87,7 +87,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="26" column="25" bodyfile="src/native/ort_landmark_model.hpp" bodystart="26" bodyend="26"/>
+        <location file="src/native/ort_landmark_model.hpp" line="28" column="25" bodyfile="src/native/ort_landmark_model.hpp" bodystart="28" bodyend="28"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_landmark_model_1a0ee327f2bccdf194ad3d9155f564ebd5" prot="private" static="no" mutable="no">
         <type>const std::vector&lt; const char * &gt;</type>
@@ -102,7 +102,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="28" column="27" bodyfile="src/native/ort_landmark_model.hpp" bodystart="28" bodyend="28"/>
+        <location file="src/native/ort_landmark_model.hpp" line="30" column="27" bodyfile="src/native/ort_landmark_model.hpp" bodystart="30" bodyend="30"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_landmark_model_1a459e0df54bebd3eebc0fea1251c735e7" prot="private" static="no" mutable="no">
         <type>const std::vector&lt; const char * &gt;</type>
@@ -117,7 +117,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="29" column="27" bodyfile="src/native/ort_landmark_model.hpp" bodystart="29" bodyend="29"/>
+        <location file="src/native/ort_landmark_model.hpp" line="31" column="27" bodyfile="src/native/ort_landmark_model.hpp" bodystart="31" bodyend="31"/>
       </memberdef>
       <memberdef kind="variable" id="class_gaze_1_1_o_r_t_landmark_model_1a49127995af6d5f1ee10d928ff628b027" prot="private" static="no" mutable="no">
         <type>std::vector&lt; uint8_t &gt;</type>
@@ -148,30 +148,6 @@
         <location file="src/native/ort_landmark_model.hpp" line="35" column="21" bodyfile="src/native/ort_landmark_model.hpp" bodystart="35" bodyend="-1"/>
       </memberdef>
     </sectiondef>
-    <sectiondef kind="private-func">
-      <memberdef kind="function" id="class_gaze_1_1_o_r_t_landmark_model_1a03b1378e851fbfaed66474de08bdee51" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type>void</type>
-        <definition>void Gaze::ORTLandmarkModel::preprocess_face_crop</definition>
-        <argsstring>(const uint8_t *raw_crop_bgr, float *out_buffer)</argsstring>
-        <name>preprocess_face_crop</name>
-        <qualifiedname>Gaze::ORTLandmarkModel::preprocess_face_crop</qualifiedname>
-        <param>
-          <type>const uint8_t *</type>
-          <declname>raw_crop_bgr</declname>
-        </param>
-        <param>
-          <type>float *</type>
-          <declname>out_buffer</declname>
-        </param>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="31" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="68" bodyend="85"/>
-      </memberdef>
-    </sectiondef>
     <sectiondef kind="public-func">
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_landmark_model_1a4df101dc9de79afaf1a51f12adc4f0e0" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -189,7 +165,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="38" column="9" bodyfile="src/native/ort_landmark_model.cpp" bodystart="16" bodyend="19"/>
+        <location file="src/native/ort_landmark_model.hpp" line="38" column="9" bodyfile="src/native/ort_landmark_model.cpp" bodystart="12" bodyend="15"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_landmark_model_1ade43b0c3a2102df79499278749467c2f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -207,7 +183,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="39" column="9" bodyfile="src/native/ort_landmark_model.cpp" bodystart="21" bodyend="24"/>
+        <location file="src/native/ort_landmark_model.hpp" line="39" column="9" bodyfile="src/native/ort_landmark_model.cpp" bodystart="17" bodyend="20"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_landmark_model_1a2d26fa1d73adf2c6a73cbffc819419d6" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -235,7 +211,29 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="42" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="26" bodyend="66"/>
+        <location file="src/native/ort_landmark_model.hpp" line="42" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="22" bodyend="62"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_o_r_t_landmark_model_1a5161fac3984731bb6a0ec2cd45e1c828" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::ORTLandmarkModel::infer_raw_tensor</definition>
+        <argsstring>(const float *input_tensor_3x60x60, std::vector&lt; float &gt; &amp;out_raw_landmarks)</argsstring>
+        <name>infer_raw_tensor</name>
+        <qualifiedname>Gaze::ORTLandmarkModel::infer_raw_tensor</qualifiedname>
+        <param>
+          <type>const float *</type>
+          <declname>input_tensor_3x60x60</declname>
+        </param>
+        <param>
+          <type>std::vector&lt; float &gt; &amp;</type>
+          <declname>out_raw_landmarks</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/native/ort_landmark_model.hpp" line="44" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="64" bodyend="101"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_landmark_model_1a4c17fcecb46cc85657c99ec20c2626aa" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>bool</type>
@@ -252,33 +250,12 @@
           <declname>out_landmarks_norm</declname>
         </param>
         <briefdescription>
-<para>Extracts 35 facial landmarks from a 60x60 BGR face crop. </para>
         </briefdescription>
         <detaileddescription>
-<para><parameterlist kind="param"><parameteritem>
-<parameternamelist>
-<parametername>raw_crop_bgr</parametername>
-</parameternamelist>
-<parameterdescription>
-<para>Pointer to 60x60x3 BGR pixel data. </para>
-</parameterdescription>
-</parameteritem>
-<parameteritem>
-<parameternamelist>
-<parametername>out_landmarks_norm</parametername>
-</parameternamelist>
-<parameterdescription>
-<para>Vector of 35 normalized (x, y) coordinates in [0, 1] relative to the face crop. </para>
-</parameterdescription>
-</parameteritem>
-</parameterlist>
-<simplesect kind="return"><para>True if inference succeeded. </para>
-</simplesect>
-</para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="50" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="87" bodyend="132"/>
+        <location file="src/native/ort_landmark_model.hpp" line="48" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="103" bodyend="134"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_landmark_model_1a9307140ef205e5a84631072ebc1b9af3" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>bool</type>
@@ -312,65 +289,12 @@
           <defval>0.0f</defval>
         </param>
         <briefdescription>
-<para>Crops the face ROI from the full image, resizes to 60x60, and extracts 35 landmarks mapped back to original image space. </para>
         </briefdescription>
         <detaileddescription>
-<para><parameterlist kind="param"><parameteritem>
-<parameternamelist>
-<parametername>src_data</parametername>
-</parameternamelist>
-<parameterdescription>
-<para>Full frame BGR image buffer. </para>
-</parameterdescription>
-</parameteritem>
-<parameteritem>
-<parameternamelist>
-<parametername>img_w</parametername>
-</parameternamelist>
-<parameterdescription>
-<para>Image width. </para>
-</parameterdescription>
-</parameteritem>
-<parameteritem>
-<parameternamelist>
-<parametername>img_h</parametername>
-</parameternamelist>
-<parameterdescription>
-<para>Image height. </para>
-</parameterdescription>
-</parameteritem>
-<parameteritem>
-<parameternamelist>
-<parametername>face_bbox</parametername>
-</parameternamelist>
-<parameterdescription>
-<para>Face bounding box (x, y, w, h). </para>
-</parameterdescription>
-</parameteritem>
-<parameteritem>
-<parameternamelist>
-<parametername>out_landmarks_px</parametername>
-</parameternamelist>
-<parameterdescription>
-<para>Vector of 35 (x, y) coordinates in pixel space. </para>
-</parameterdescription>
-</parameteritem>
-<parameteritem>
-<parameternamelist>
-<parametername>roll_hint_rad</parametername>
-</parameternamelist>
-<parameterdescription>
-<para>Optional head roll angle in radians to counter-rotate before cropping. </para>
-</parameterdescription>
-</parameteritem>
-</parameterlist>
-<simplesect kind="return"><para>True if successful. </para>
-</simplesect>
-</para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="62" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="142" bodyend="200"/>
+        <location file="src/native/ort_landmark_model.hpp" line="49" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="136" bodyend="169"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_landmark_model_1a6c27c4449363ac36f17043180678a53f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>bool</type>
@@ -409,7 +333,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="63" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="202" bodyend="215"/>
+        <location file="src/native/ort_landmark_model.hpp" line="50" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="171" bodyend="184"/>
       </memberdef>
       <memberdef kind="function" id="class_gaze_1_1_o_r_t_landmark_model_1a3cb5e3d6e1ee6b9890831864fbb65b69" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>bool</type>
@@ -447,14 +371,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_landmark_model.hpp" line="64" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="217" bodyend="264"/>
+        <location file="src/native/ort_landmark_model.hpp" line="51" column="14" bodyfile="src/native/ort_landmark_model.cpp" bodystart="186" bodyend="212"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="src/native/ort_landmark_model.hpp" line="17" column="5" bodyfile="src/native/ort_landmark_model.hpp" bodystart="18" bodyend="65"/>
+    <location file="src/native/ort_landmark_model.hpp" line="19" column="5" bodyfile="src/native/ort_landmark_model.hpp" bodystart="20" bodyend="52"/>
     <listofallmembers>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a49127995af6d5f1ee10d928ff628b027" prot="private" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>cached_crop_60</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1abafeecdc38243e85f26d68ce44f6396e" prot="private" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>cached_input_tensor</name></member>
@@ -462,6 +386,7 @@
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a6c27c4449363ac36f17043180678a53f" prot="public" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>extract_landmarks</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a4c17fcecb46cc85657c99ec20c2626aa" prot="public" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>extract_landmarks_norm</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a3cb5e3d6e1ee6b9890831864fbb65b69" prot="public" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>extract_landmarks_working_space</name></member>
+      <member refid="class_gaze_1_1_o_r_t_landmark_model_1a5161fac3984731bb6a0ec2cd45e1c828" prot="public" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>infer_raw_tensor</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a56086aaf3f327df7b6c3e7e62fcd5e52" prot="public" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>initialize</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a0ee327f2bccdf194ad3d9155f564ebd5" prot="private" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>input_names</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1ad7c024a3a0958ff7d5c32aa863c1ca4a" prot="private" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>load_from_buffer</name></member>
@@ -471,7 +396,6 @@
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a4df101dc9de79afaf1a51f12adc4f0e0" prot="public" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>ORTLandmarkModel</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1ade43b0c3a2102df79499278749467c2f" prot="public" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>ORTLandmarkModel</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a459e0df54bebd3eebc0fea1251c735e7" prot="private" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>output_names</name></member>
-      <member refid="class_gaze_1_1_o_r_t_landmark_model_1a03b1378e851fbfaed66474de08bdee51" prot="private" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>preprocess_face_crop</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a83c807d86830efcc3ab4e8cce372ccdf" prot="private" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>session</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a9bde7bb4e191aafef5fa21c02e3310af" prot="private" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>session_options</name></member>
       <member refid="class_gaze_1_1_o_r_t_landmark_model_1a2d26fa1d73adf2c6a73cbffc819419d6" prot="public" virt="non-virtual"><scope>Gaze::ORTLandmarkModel</scope><name>~ORTLandmarkModel</name></member>

@@ -1,9 +1,9 @@
 var searchData=
 [
   ['offload_20illusion_0',['A. The &quot;Baking / Upstream Offload&quot; Illusion',['../md_docs_2gaze__model__evaluation.html#autotoc_md116',1,'']]],
-  ['on_20godot_20s_20displayserver_1',['7.1. Architectural Rationale: Why Not Rely on Godot&apos;s &lt;span class=&quot;tt&quot;&gt;DisplayServer&lt;/span&gt;?',['../md_docs_2architecture.html#autotoc_md51',1,'']]],
-  ['oneeurofilterstate_2',['OneEuroFilterState',['../classgodot_1_1_one_euro_filter_state.html',1,'godot']]],
-  ['oneeurosmoother_3',['OneEuroSmoother',['../classgodot_1_1_one_euro_smoother.html',1,'godot']]],
+  ['oneeurofilterstate_1',['OneEuroFilterState',['../classgodot_1_1_one_euro_filter_state.html',1,'godot']]],
+  ['oneeurosmoother_2',['OneEuroSmoother',['../classgodot_1_1_one_euro_smoother.html',1,'godot']]],
+  ['only_20where_20needed_3',['7.1. Architectural Rationale: Override Only Where Needed',['../md_docs_2architecture.html#autotoc_md51',1,'']]],
   ['open_20closed_20eye_20classifier_20orteyestatemodel_4',['3.4. Open-Closed Eye Classifier (&lt;span class=&quot;tt&quot;&gt;ORTEyeStateModel&lt;/span&gt;)',['../md_docs_2vision__models.html#autotoc_md110',1,'']]],
   ['opencv_20standard_5',['1.1. Inference Camera Space (OpenCV Standard)',['../md_docs_2mathematical__model.html#autotoc_md70',1,'']]],
   ['opencv_5fspace_5fconversions_2ehpp_6',['opencv_space_conversions.hpp',['../opencv__space__conversions_8hpp.html',1,'']]],
@@ -18,7 +18,7 @@ var searchData=
   ['option_201_3a_20prebuilt_20release_20godot_20gaze_20zip_15',['Option 1: Prebuilt Release (&lt;span class=&quot;tt&quot;&gt;godot-gaze.zip&lt;/span&gt;)',['../index.html#autotoc_md9',1,'']]],
   ['option_202_3a_20building_20from_20source_20or_20symlinking_20project_20addons_20godot_20gaze_16',['Option 2: Building from Source (or Symlinking &lt;span class=&quot;tt&quot;&gt;project/addons/godot-gaze&lt;/span&gt;)',['../index.html#autotoc_md10',1,'']]],
   ['or_20symlinking_20project_20addons_20godot_20gaze_17',['Option 2: Building from Source (or Symlinking &lt;span class=&quot;tt&quot;&gt;project/addons/godot-gaze&lt;/span&gt;)',['../index.html#autotoc_md10',1,'']]],
-  ['orientation_20side_20bezel_20geometry_20_24t_5f_20camera_20viewport_20_24_18',['3.3. Unified Gravity-Aware Display Orientation &amp;amp; Side-Bezel Geometry ($T_{\\text{camera} \\to \\text{viewport}}$)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md84',1,'']]],
+  ['orientation_20side_20bezel_20geometry_20_24t_5f_20camera_20viewport_20_24_18',['3.3. Display Orientation &amp;amp; Side-Bezel Geometry ($T_{\\text{camera} \\to \\text{viewport}}$)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md84',1,'']]],
   ['ort_5feye_5fstate_5fmodel_2ehpp_19',['ort_eye_state_model.hpp',['../ort__eye__state__model_8hpp.html',1,'']]],
   ['ort_5flandmark_5fmodel_2ecpp_20',['ort_landmark_model.cpp',['../ort__landmark__model_8cpp.html',1,'']]],
   ['ort_5flandmark_5fmodel_2ehpp_21',['ort_landmark_model.hpp',['../ort__landmark__model_8hpp.html',1,'']]],
@@ -28,10 +28,8 @@ var searchData=
   ['ortgazemodel_25',['ORTGazeModel',['../md_docs_2vision__models.html#autotoc_md108',1,'3.3. Intel ADAS Gaze Estimation (&lt;span class=&quot;tt&quot;&gt;ORTGazeModel&lt;/span&gt;)'],['../class_gaze_1_1_o_r_t_gaze_model.html',1,'Gaze::ORTGazeModel']]],
   ['ortlandmarkmodel_26',['ORTLandmarkModel',['../md_docs_2vision__models.html#autotoc_md106',1,'3.2. Intel ADAS 35-Point Facial Landmarker (&lt;span class=&quot;tt&quot;&gt;ORTLandmarkModel&lt;/span&gt;)'],['../class_gaze_1_1_o_r_t_landmark_model.html',1,'Gaze::ORTLandmarkModel']]],
   ['ortyunetdetector_27',['ORTYuNetDetector',['../md_docs_2vision__models.html#autotoc_md104',1,'3.1. YuNet Face Detector (&lt;span class=&quot;tt&quot;&gt;ORTYuNetDetector&lt;/span&gt;)'],['../class_gaze_1_1_o_r_t_yu_net_detector.html',1,'Gaze::ORTYuNetDetector']]],
-  ['os_20window_20space_20logical_20pixels_28',['3.2. Screen-Center Virtual Projection Anchor &amp;amp; OS Window Space (Logical Pixels)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md83',1,'']]],
-  ['os_20window_20space_20logical_20pixels_20lpix_29',['1.7. OS Window Space (Logical Pixels / &lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md76',1,'']]],
-  ['os_20window_20space_20to_20godot_20viewport_20canvas_202d_20space_20stretch_20modes_30',['3.4. OS Window Space to Godot Viewport Canvas 2D Space (Stretch Modes)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md85',1,'']]],
-  ['output_20vector_20mapping_31',['6.2. Output Vector Mapping',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md93',1,'']]],
-  ['overlay_20debug_5fcam_5ffeed_20tscn_32',['Camera &amp;amp; Landmark Overlay (&lt;span class=&quot;tt&quot;&gt;debug_cam_feed.tscn&lt;/span&gt;)',['../index.html#autotoc_md23',1,'']]],
-  ['overview_3a_20the_20reference_20counted_20lifecycle_20model_33',['1. Overview: The Reference-Counted Lifecycle Model',['../md_docs_2lifecycle__tracking.html#autotoc_md56',1,'']]]
+  ['output_20vector_20mapping_28',['6.2. Output Vector Mapping',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md93',1,'']]],
+  ['overlay_20debug_5fcam_5ffeed_20tscn_29',['Camera &amp;amp; Landmark Overlay (&lt;span class=&quot;tt&quot;&gt;debug_cam_feed.tscn&lt;/span&gt;)',['../index.html#autotoc_md23',1,'']]],
+  ['override_20only_20where_20needed_30',['7.1. Architectural Rationale: Override Only Where Needed',['../md_docs_2architecture.html#autotoc_md51',1,'']]],
+  ['overview_3a_20the_20reference_20counted_20lifecycle_20model_31',['1. Overview: The Reference-Counted Lifecycle Model',['../md_docs_2lifecycle__tracking.html#autotoc_md56',1,'']]]
 ];

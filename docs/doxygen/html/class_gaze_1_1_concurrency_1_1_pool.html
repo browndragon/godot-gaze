@@ -150,14 +150,11 @@ Pool &amp;&#160;</td><td class="memItemRight"><b>operator=</b> (const Pool &amp;
 Pool &amp;&#160;</td><td class="memItemRight"><b>operator=</b> (Pool &amp;&amp;)=delete</td></tr>
 <tr class="memitem:a40a341a8b922e20023aba00afd3ed6bc" id="r_a40a341a8b922e20023aba00afd3ed6bc"><td class="memItemLeft">T *&#160;</td><td class="memItemRight"><a class="el" href="#a40a341a8b922e20023aba00afd3ed6bc">take</a> ()</td></tr>
 <tr class="memdesc:a40a341a8b922e20023aba00afd3ed6bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks out an idle instance from the pool and marks it in_use.  <br /></td></tr>
-<tr class="memitem:a6c903fa82affa5eccabb4d7e40fcf6dc" id="r_a6c903fa82affa5eccabb4d7e40fcf6dc"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a6c903fa82affa5eccabb4d7e40fcf6dc">release</a> (const T *instance)</td></tr>
-<tr class="memdesc:a6c903fa82affa5eccabb4d7e40fcf6dc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns a checked-out instance back to the pool in O(1) time.  <br /></td></tr>
+<tr class="memitem:aa96882c66532a4a7d0f05d38b1cec16b" id="r_aa96882c66532a4a7d0f05d38b1cec16b"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#aa96882c66532a4a7d0f05d38b1cec16b">release</a> (const T *instance)</td></tr>
+<tr class="memdesc:aa96882c66532a4a7d0f05d38b1cec16b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns a checked-out instance back to the pool in O(1) time.  <br /></td></tr>
 <tr class="memitem:a58ab29e5e883ef196d790ab94b40cc5b" id="r_a58ab29e5e883ef196d790ab94b40cc5b"><td class="memItemLeft"><a id="a58ab29e5e883ef196d790ab94b40cc5b" name="a58ab29e5e883ef196d790ab94b40cc5b"></a>
 T *&#160;</td><td class="memItemRight"><b>get</b> (size_t idx)</td></tr>
 <tr class="memdesc:a58ab29e5e883ef196d790ab94b40cc5b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Direct index access to underlying instance. <br /></td></tr>
-<tr class="memitem:af3ee43a99d4ef0261c64ea9c45bc2317" id="r_af3ee43a99d4ef0261c64ea9c45bc2317"><td class="memItemLeft"><a id="af3ee43a99d4ef0261c64ea9c45bc2317" name="af3ee43a99d4ef0261c64ea9c45bc2317"></a>
-T *&#160;</td><td class="memItemRight"><b>get_frame</b> (size_t idx)</td></tr>
-<tr class="memdesc:af3ee43a99d4ef0261c64ea9c45bc2317"><td class="mdescLeft">&#160;</td><td class="mdescRight">Direct index access to underlying instance (alias). <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
@@ -165,8 +162,8 @@ Static Public Attributes</h2></td></tr>
 static constexpr size_t&#160;</td><td class="memItemRight"><b>size</b> = SZ</td></tr>
 </table>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="a6c903fa82affa5eccabb4d7e40fcf6dc" name="a6c903fa82affa5eccabb4d7e40fcf6dc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6c903fa82affa5eccabb4d7e40fcf6dc">&#9670;&#160;</a></span>release()</h2>
+<a id="aa96882c66532a4a7d0f05d38b1cec16b" name="aa96882c66532a4a7d0f05d38b1cec16b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa96882c66532a4a7d0f05d38b1cec16b">&#9670;&#160;</a></span>release()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -177,7 +174,7 @@ template&lt;typename T, size_t SZ = 2&gt; </div>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void <a class="el" href="class_gaze_1_1_concurrency_1_1_pool.html">Gaze::Concurrency::Pool</a>&lt; T, SZ &gt;::release </td>
+          <td class="memname">bool <a class="el" href="class_gaze_1_1_concurrency_1_1_pool.html">Gaze::Concurrency::Pool</a>&lt; T, SZ &gt;::release </td>
           <td>(</td>
           <td class="paramtype">const T *</td>          <td class="paramname"><span class="paramname"><em>instance</em></span></td><td>)</td>
           <td></td>

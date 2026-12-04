@@ -187,13 +187,14 @@
         <argsstring></argsstring>
         <name>last_frame</name>
         <qualifiedname>godot::VisionServer::CameraData::last_frame</qualifiedname>
+        <initializer>{}</initializer>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/godot/vision_server.hpp" line="50" column="21" bodyfile="src/godot/vision_server.hpp" bodystart="50" bodyend="-1"/>
+        <location file="src/godot/vision_server.hpp" line="50" column="21" bodyfile="src/godot/vision_server.hpp" bodystart="50" bodyend="50"/>
       </memberdef>
       <memberdef kind="variable" id="structgodot_1_1_vision_server_1_1_camera_data_1ad4a67b89b5769698709ef729c8864c84" prot="public" static="no" mutable="no">
         <type>std::vector&lt; unsigned char &gt;</type>

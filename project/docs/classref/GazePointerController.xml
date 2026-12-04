@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="GazePointerController">
+	<brief_description></brief_description>
+	<description></description>
+	<tutorials></tutorials>
+	<methods>
+		<method name="operator=">
+			<return type="GazePointerController &amp;"></return>
+			<param index="0" name="arg0" type="const GazePointerController &amp;"></param>
+			<description></description>
+		</method>
+		<method name="set_emulate_gaze_from_mouse">
+			<return type="void"></return>
+			<param index="0" name="p_enable" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="get_emulate_gaze_from_mouse">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="is_mouse_emulated">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="set_emulate_mouse_from_gaze">
+			<return type="void"></return>
+			<param index="0" name="p_enable" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="get_emulate_mouse_from_gaze">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="set_default_clamping">
+			<return type="void"></return>
+			<param index="0" name="p_clamping" type="bool"></param>
+			<description></description>
+		</method>
+		<method name="is_clamping_by_default">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="is_physical_mouse_still">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="is_physical_mouse_active">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="set_mouse_stillness_duration">
+			<return type="void"></return>
+			<param index="0" name="p_sec" type="float"></param>
+			<description></description>
+		</method>
+		<method name="get_mouse_stillness_duration">
+			<return type="float"></return>
+			<description></description>
+		</method>
+		<method name="set_mouse_stillness_threshold_px">
+			<return type="void"></return>
+			<param index="0" name="p_px" type="float"></param>
+			<description></description>
+		</method>
+		<method name="get_mouse_stillness_threshold_px">
+			<return type="float"></return>
+			<description></description>
+		</method>
+		<method name="set_mouse_emulation_transition_sec">
+			<return type="void"></return>
+			<param index="0" name="p_sec" type="float"></param>
+			<description></description>
+		</method>
+		<method name="get_mouse_emulation_transition_sec">
+			<return type="float"></return>
+			<description></description>
+		</method>
+		<method name="update_arbitration">
+			<return type="void"></return>
+			<param index="0" name="p_delta_sec" type="double"></param>
+			<param index="1" name="p_camera_tracking_active" type="bool"></param>
+			<param index="2" name="p_face_detected" type="bool"></param>
+			<param index="3" name="p_gds" type="GazeDisplayServer *"></param>
+			<description></description>
+		</method>
+		<method name="notify_camera_event">
+			<return type="void"></return>
+			<param index="0" name="p_cam_event" type="const Ref&lt; InputEventGazeBase &gt; &amp;"></param>
+			<param index="1" name="p_face_detected_usec" type="uint64_t"></param>
+			<description></description>
+		</method>
+		<method name="process_camera_gaze_for_mouse">
+			<return type="PointerDispatchActions"></return>
+			<param index="0" name="p_now_usec" type="uint64_t"></param>
+			<param index="1" name="p_gaze_success" type="bool"></param>
+			<param index="2" name="p_raw_mm" type="const Vector2 &amp;"></param>
+			<param index="3" name="p_profile" type="const Ref&lt; GazeDeviceProfile &gt; &amp;"></param>
+			<param index="4" name="p_gds" type="GazeDisplayServer *"></param>
+			<param index="5" name="p_canonical_viewport_size" type="const Vector2 &amp;"></param>
+			<param index="6" name="p_left_openness" type="float"></param>
+			<param index="7" name="p_right_openness" type="float"></param>
+			<description></description>
+		</method>
+		<method name="process_camera_no_face">
+			<return type="PointerDispatchActions"></return>
+			<description></description>
+		</method>
+		<method name="build_emulated_event_payload">
+			<return type="MouseGazeEmulation::EmulatedEventPayload"></return>
+			<param index="0" name="p_gds" type="GazeDisplayServer *"></param>
+			<param index="1" name="p_profile" type="const Ref&lt; GazeDeviceProfile &gt; &amp;"></param>
+			<description></description>
+		</method>
+		<method name="stop_processing">
+			<return type="PointerDispatchActions"></return>
+			<description></description>
+		</method>
+		<method name="reset">
+			<return type="PointerDispatchActions"></return>
+			<description></description>
+		</method>
+	</methods>
+	<members></members>
+	<signals></signals>
+</class>

@@ -12,180 +12,212 @@
     <includes local="no">algorithm</includes>
     <includes refid="gaze__server_8hpp" local="yes">gaze_server.hpp</includes>
     <incdepgraph>
-      <node id="60">
+      <node id="49">
         <label>../core/blink_state_machine.hpp</label>
         <link refid="blink__state__machine_8hpp"/>
-        <childnode refid="31" relation="include">
-        </childnode>
-      </node>
-      <node id="59">
-        <label>camera_interface.hpp</label>
-        <link refid="camera__interface_8hpp"/>
-        <childnode refid="31" relation="include">
-        </childnode>
-        <childnode refid="30" relation="include">
-        </childnode>
-      </node>
-      <node id="26">
-        <label>camera_placement.hpp</label>
-        <link refid="camera__placement_8hpp"/>
-        <childnode refid="27" relation="include">
-        </childnode>
-      </node>
-      <node id="34">
-        <label>../core/face_model_geometry.hpp</label>
-        <link refid="face__model__geometry_8hpp"/>
-        <childnode refid="27" relation="include">
-        </childnode>
-        <childnode refid="32" relation="include">
-        </childnode>
-      </node>
-      <node id="57">
-        <label>face_pipeline.hpp</label>
-        <link refid="face__pipeline_8hpp"/>
-        <childnode refid="58" relation="include">
-        </childnode>
-        <childnode refid="31" relation="include">
-        </childnode>
-        <childnode refid="59" relation="include">
-        </childnode>
-        <childnode refid="28" relation="include">
-        </childnode>
-        <childnode refid="27" relation="include">
-        </childnode>
-        <childnode refid="53" relation="include">
-        </childnode>
-      </node>
-      <node id="56">
-        <label>../core/gaze_frame_data.hpp</label>
-        <link refid="gaze__frame__data_8hpp_source"/>
-        <childnode refid="32" relation="include">
-        </childnode>
-        <childnode refid="31" relation="include">
-        </childnode>
-        <childnode refid="28" relation="include">
-        </childnode>
-        <childnode refid="57" relation="include">
-        </childnode>
-      </node>
-      <node id="28">
-        <label>math_defs.hpp</label>
-        <link refid="math__defs_8hpp"/>
-        <childnode refid="29" relation="include">
-        </childnode>
-        <childnode refid="30" relation="include">
-        </childnode>
-        <childnode refid="31" relation="include">
-        </childnode>
-        <childnode refid="14" relation="include">
-        </childnode>
-        <childnode refid="32" relation="include">
-        </childnode>
-      </node>
-      <node id="50">
-        <label>../core/mouse_stillness_arbitrator.hpp</label>
-        <link refid="mouse__stillness__arbitrator_8hpp"/>
-        <childnode refid="29" relation="include">
-        </childnode>
-        <childnode refid="14" relation="include">
-        </childnode>
-        <childnode refid="31" relation="include">
-        </childnode>
-        <childnode refid="51" relation="include">
-        </childnode>
-      </node>
-      <node id="27">
-        <label>opencv_space_conversions.hpp</label>
-        <link refid="opencv__space__conversions_8hpp"/>
-        <childnode refid="28" relation="include">
-        </childnode>
-        <childnode refid="29" relation="include">
-        </childnode>
-        <childnode refid="33" relation="include">
-        </childnode>
-      </node>
-      <node id="53">
-        <label>pipeline_config.hpp</label>
-        <link refid="pipeline__config_8hpp"/>
-        <childnode refid="34" relation="include">
-        </childnode>
-      </node>
-      <node id="25">
-        <label>../core/projection_engine.hpp</label>
-        <link refid="projection__engine_8hpp"/>
-        <childnode refid="26" relation="include">
-        </childnode>
-        <childnode refid="27" relation="include">
-        </childnode>
-        <childnode refid="29" relation="include">
-        </childnode>
-      </node>
-      <node id="35">
-        <label>gaze_device_profile.hpp</label>
-        <link refid="gaze__device__profile_8hpp"/>
-        <childnode refid="36" relation="include">
-        </childnode>
-        <childnode refid="4" relation="include">
-        </childnode>
-        <childnode refid="39" relation="include">
-        </childnode>
-        <childnode refid="5" relation="include">
-        </childnode>
         <childnode refid="40" relation="include">
         </childnode>
       </node>
-      <node id="48">
+      <node id="45">
+        <label>camera_interface.hpp</label>
+        <link refid="camera__interface_8hpp"/>
+        <childnode refid="40" relation="include">
+        </childnode>
+        <childnode refid="37" relation="include">
+        </childnode>
+      </node>
+      <node id="33">
+        <label>../core/concurrency/pool.hpp</label>
+        <link refid="pool_8hpp"/>
+        <childnode refid="34" relation="include">
+        </childnode>
+        <childnode refid="35" relation="include">
+        </childnode>
+        <childnode refid="36" relation="include">
+        </childnode>
+        <childnode refid="37" relation="include">
+        </childnode>
+      </node>
+      <node id="43">
+        <label>face_pipeline.hpp</label>
+        <link refid="face__pipeline_8hpp"/>
+        <childnode refid="44" relation="include">
+        </childnode>
+        <childnode refid="40" relation="include">
+        </childnode>
+        <childnode refid="45" relation="include">
+        </childnode>
+        <childnode refid="41" relation="include">
+        </childnode>
+        <childnode refid="46" relation="include">
+        </childnode>
+        <childnode refid="30" relation="include">
+        </childnode>
+      </node>
+      <node id="51">
+        <label>../core/gaze_display_types.hpp</label>
+        <link refid="gaze__display__types_8hpp_source"/>
+        <childnode refid="40" relation="include">
+        </childnode>
+      </node>
+      <node id="38">
+        <label>../core/gaze_frame_data.hpp</label>
+        <link refid="gaze__frame__data_8hpp_source"/>
+        <childnode refid="39" relation="include">
+        </childnode>
+        <childnode refid="40" relation="include">
+        </childnode>
+        <childnode refid="41" relation="include">
+        </childnode>
+        <childnode refid="43" relation="include">
+        </childnode>
+      </node>
+      <node id="41">
+        <label>math_defs.hpp</label>
+        <link refid="math__defs_8hpp"/>
+        <childnode refid="42" relation="include">
+        </childnode>
+        <childnode refid="37" relation="include">
+        </childnode>
+        <childnode refid="40" relation="include">
+        </childnode>
+        <childnode refid="14" relation="include">
+        </childnode>
+        <childnode refid="39" relation="include">
+        </childnode>
+      </node>
+      <node id="55">
+        <label>../core/mouse_stillness_arbitrator.hpp</label>
+        <link refid="mouse__stillness__arbitrator_8hpp"/>
+        <childnode refid="42" relation="include">
+        </childnode>
+        <childnode refid="14" relation="include">
+        </childnode>
+        <childnode refid="40" relation="include">
+        </childnode>
+        <childnode refid="36" relation="include">
+        </childnode>
+      </node>
+      <node id="46">
+        <label>opencv_space_conversions.hpp</label>
+        <link refid="opencv__space__conversions_8hpp"/>
+        <childnode refid="41" relation="include">
+        </childnode>
+        <childnode refid="42" relation="include">
+        </childnode>
+        <childnode refid="47" relation="include">
+        </childnode>
+      </node>
+      <node id="30">
+        <label>pipeline_config.hpp</label>
+        <link refid="pipeline__config_8hpp"/>
+      </node>
+      <node id="22">
+        <label>gaze_device_profile.hpp</label>
+        <link refid="gaze__device__profile_8hpp"/>
+        <childnode refid="23" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="24" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="25" relation="include">
+        </childnode>
+      </node>
+      <node id="50">
         <label>gaze_display_server.hpp</label>
         <link refid="gaze__display__server_8hpp_source"/>
-        <childnode refid="16" relation="include">
+        <childnode refid="51" relation="include">
+        </childnode>
+        <childnode refid="40" relation="include">
+        </childnode>
+        <childnode refid="18" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
-        <childnode refid="49" relation="include">
+        <childnode refid="52" relation="include">
         </childnode>
       </node>
-      <node id="47">
+      <node id="26">
         <label>gaze_event_factory.hpp</label>
         <link refid="gaze__event__factory_8hpp_source"/>
-        <childnode refid="37" relation="include">
+        <childnode refid="23" relation="include">
         </childnode>
         <childnode refid="2" relation="include">
         </childnode>
       </node>
-      <node id="54">
+      <node id="27">
         <label>gaze_frame.hpp</label>
         <link refid="gaze__frame_8hpp_source"/>
+        <childnode refid="18" relation="include">
+        </childnode>
         <childnode refid="16" relation="include">
         </childnode>
-        <childnode refid="21" relation="include">
-        </childnode>
-        <childnode refid="55" relation="include">
+        <childnode refid="28" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
-        <childnode refid="39" relation="include">
+        <childnode refid="24" relation="include">
+        </childnode>
+        <childnode refid="21" relation="include">
+        </childnode>
+      </node>
+      <node id="29">
+        <label>gaze_pipeline_config.hpp</label>
+        <link refid="gaze__pipeline__config_8hpp"/>
+        <childnode refid="23" relation="include">
+        </childnode>
+        <childnode refid="30" relation="include">
+        </childnode>
+      </node>
+      <node id="31">
+        <label>gaze_pipeline_runner.hpp</label>
+        <link refid="gaze__pipeline__runner_8hpp_source"/>
+        <childnode refid="32" relation="include">
         </childnode>
         <childnode refid="20" relation="include">
         </childnode>
-      </node>
-      <node id="52">
-        <label>gaze_pipeline_config.hpp</label>
-        <link refid="gaze__pipeline__config_8hpp"/>
-        <childnode refid="37" relation="include">
-        </childnode>
-        <childnode refid="53" relation="include">
-        </childnode>
-      </node>
-      <node id="36">
-        <label>gaze_profile.hpp</label>
-        <link refid="gaze__profile_8hpp"/>
-        <childnode refid="37" relation="include">
+        <childnode refid="33" relation="include">
         </childnode>
         <childnode refid="38" relation="include">
         </childnode>
-        <childnode refid="7" relation="include">
+        <childnode refid="30" relation="include">
+        </childnode>
+        <childnode refid="22" relation="include">
+        </childnode>
+        <childnode refid="29" relation="include">
+        </childnode>
+        <childnode refid="40" relation="include">
+        </childnode>
+        <childnode refid="44" relation="include">
+        </childnode>
+        <childnode refid="35" relation="include">
+        </childnode>
+      </node>
+      <node id="48">
+        <label>gaze_pointer_controller.hpp</label>
+        <link refid="gaze__pointer__controller_8hpp_source"/>
+        <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="49" relation="include">
+        </childnode>
+        <childnode refid="22" relation="include">
+        </childnode>
+        <childnode refid="50" relation="include">
+        </childnode>
+        <childnode refid="53" relation="include">
+        </childnode>
+        <childnode refid="56" relation="include">
+        </childnode>
+        <childnode refid="40" relation="include">
+        </childnode>
+        <childnode refid="44" relation="include">
+        </childnode>
+        <childnode refid="35" relation="include">
         </childnode>
       </node>
       <node id="15">
@@ -199,57 +231,71 @@
         </childnode>
         <childnode refid="19" relation="include">
         </childnode>
+        <childnode refid="20" relation="include">
+        </childnode>
         <childnode refid="6" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
-        <childnode refid="20" relation="include">
-        </childnode>
         <childnode refid="21" relation="include">
         </childnode>
         <childnode refid="22" relation="include">
         </childnode>
-        <childnode refid="23" relation="include">
+        <childnode refid="26" relation="include">
         </childnode>
-        <childnode refid="24" relation="include">
+        <childnode refid="27" relation="include">
         </childnode>
-        <childnode refid="25" relation="include">
+        <childnode refid="29" relation="include">
         </childnode>
-        <childnode refid="34" relation="include">
+        <childnode refid="31" relation="include">
         </childnode>
-        <childnode refid="35" relation="include">
+        <childnode refid="48" relation="include">
         </childnode>
-        <childnode refid="41" relation="include">
-        </childnode>
-        <childnode refid="44" relation="include">
-        </childnode>
-        <childnode refid="46" relation="include">
-        </childnode>
-        <childnode refid="52" relation="include">
-        </childnode>
-        <childnode refid="54" relation="include">
+        <childnode refid="57" relation="include">
         </childnode>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="47" relation="include">
+        <childnode refid="59" relation="include">
         </childnode>
-        <childnode refid="56" relation="include">
+        <childnode refid="44" relation="include">
         </childnode>
-        <childnode refid="45" relation="include">
+      </node>
+      <node id="57">
+        <label>gaze_tracking_state.hpp</label>
+        <link refid="gaze__tracking__state_8hpp_source"/>
+        <childnode refid="16" relation="include">
         </childnode>
-        <childnode refid="60" relation="include">
-        </childnode>
-        <childnode refid="32" relation="include">
+        <childnode refid="8" relation="include">
         </childnode>
         <childnode refid="58" relation="include">
         </childnode>
-        <childnode refid="61" relation="include">
+        <childnode refid="21" relation="include">
         </childnode>
-        <childnode refid="62" relation="include">
+        <childnode refid="20" relation="include">
         </childnode>
-        <childnode refid="63" relation="include">
+        <childnode refid="6" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="38" relation="include">
+        </childnode>
+        <childnode refid="41" relation="include">
+        </childnode>
+        <childnode refid="22" relation="include">
+        </childnode>
+        <childnode refid="26" relation="include">
+        </childnode>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="59" relation="include">
+        </childnode>
+        <childnode refid="40" relation="include">
+        </childnode>
+        <childnode refid="35" relation="include">
         </childnode>
       </node>
       <node id="1">
@@ -288,12 +334,12 @@
         <childnode refid="7" relation="include">
         </childnode>
       </node>
-      <node id="46">
+      <node id="53">
         <label>mouse_gaze_emulation.hpp</label>
         <link refid="mouse__gaze__emulation_8hpp_source"/>
-        <childnode refid="24" relation="include">
+        <childnode refid="54" relation="include">
         </childnode>
-        <childnode refid="40" relation="include">
+        <childnode refid="25" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
@@ -303,85 +349,69 @@
         </childnode>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="35" relation="include">
-        </childnode>
-        <childnode refid="47" relation="include">
-        </childnode>
-        <childnode refid="48" relation="include">
+        <childnode refid="22" relation="include">
         </childnode>
         <childnode refid="50" relation="include">
         </childnode>
-      </node>
-      <node id="44">
-        <label>one_euro_smoother.hpp</label>
-        <link refid="one__euro__smoother_8hpp_source"/>
-        <childnode refid="41" relation="include">
-        </childnode>
-        <childnode refid="45" relation="include">
+        <childnode refid="55" relation="include">
         </childnode>
       </node>
-      <node id="41">
+      <node id="59">
         <label>smoother.hpp</label>
         <link refid="smoother_8hpp_source"/>
-        <childnode refid="37" relation="include">
+        <childnode refid="23" relation="include">
         </childnode>
-        <childnode refid="42" relation="include">
+        <childnode refid="60" relation="include">
         </childnode>
-        <childnode refid="43" relation="include">
+        <childnode refid="61" relation="include">
         </childnode>
       </node>
       <node id="14">
         <label>algorithm</label>
       </node>
-      <node id="29">
+      <node id="34">
+        <label>array</label>
+      </node>
+      <node id="42">
         <label>cmath</label>
       </node>
-      <node id="63">
-        <label>condition_variable</label>
-      </node>
-      <node id="51">
+      <node id="36">
         <label>cstddef</label>
       </node>
-      <node id="31">
+      <node id="40">
         <label>cstdint</label>
       </node>
       <node id="8">
         <label>godot_cpp/classes/canvas_item.hpp</label>
       </node>
-      <node id="38">
-        <label>godot_cpp/classes/config_file.hpp</label>
-      </node>
       <node id="11">
         <label>godot_cpp/classes/engine.hpp</label>
       </node>
-      <node id="21">
+      <node id="16">
         <label>godot_cpp/classes/image.hpp</label>
       </node>
-      <node id="22">
+      <node id="17">
         <label>godot_cpp/classes/image_texture.hpp</label>
       </node>
       <node id="3">
         <label>godot_cpp/classes/input_event_action.hpp</label>
       </node>
-      <node id="16">
+      <node id="18">
         <label>godot_cpp/classes/object.hpp</label>
       </node>
-      <node id="18">
-        <label>godot_cpp/classes/project_settings.hpp</label>
-      </node>
-      <node id="40">
+      <node id="25">
         <label>godot_cpp/classes/ref.hpp</label>
       </node>
-      <node id="17">
+      <node id="19">
         <label>godot_cpp/classes/ref_counted.hpp</label>
       </node>
-      <node id="37">
+      <node id="23">
         <label>godot_cpp/classes/resource.hpp</label>
       </node>
       <node id="9">
         <label>godot_cpp/classes/scene_tree.hpp</label>
       </node>
-      <node id="24">
+      <node id="54">
         <label>godot_cpp/classes/time.hpp</label>
       </node>
       <node id="10">
@@ -390,22 +420,25 @@
       <node id="12">
         <label>godot_cpp/core/class_db.hpp</label>
       </node>
-      <node id="23">
-        <label>godot_cpp/templates/safe_refcount.hpp</label>
-      </node>
-      <node id="42">
+      <node id="60">
         <label>godot_cpp/variant/array.hpp</label>
       </node>
-      <node id="55">
+      <node id="32">
+        <label>godot_cpp/variant/dictionary.hpp</label>
+      </node>
+      <node id="28">
         <label>godot_cpp/variant/packed_byte_array.hpp</label>
       </node>
-      <node id="20">
+      <node id="58">
+        <label>godot_cpp/variant/packed_vector2_array.hpp</label>
+      </node>
+      <node id="21">
         <label>godot_cpp/variant/rect2.hpp</label>
       </node>
-      <node id="49">
+      <node id="52">
         <label>godot_cpp/variant/rect2i.hpp</label>
       </node>
-      <node id="19">
+      <node id="20">
         <label>godot_cpp/variant/rid.hpp</label>
       </node>
       <node id="7">
@@ -417,37 +450,34 @@
       <node id="13">
         <label>godot_cpp/variant/utility_functions.hpp</label>
       </node>
-      <node id="43">
+      <node id="61">
         <label>godot_cpp/variant/variant.hpp</label>
       </node>
       <node id="4">
         <label>godot_cpp/variant/vector2.hpp</label>
       </node>
-      <node id="39">
+      <node id="24">
         <label>godot_cpp/variant/vector2i.hpp</label>
       </node>
       <node id="5">
         <label>godot_cpp/variant/vector3.hpp</label>
       </node>
-      <node id="33">
+      <node id="47">
         <label>limits</label>
       </node>
-      <node id="58">
+      <node id="44">
         <label>memory</label>
       </node>
-      <node id="62">
+      <node id="35">
         <label>mutex</label>
       </node>
-      <node id="45">
+      <node id="56">
         <label>one_euro_filter.hpp</label>
       </node>
-      <node id="61">
-        <label>thread</label>
-      </node>
-      <node id="30">
+      <node id="37">
         <label>type_traits</label>
       </node>
-      <node id="32">
+      <node id="39">
         <label>vector</label>
       </node>
     </incdepgraph>
@@ -609,63 +639,59 @@
 <codeline lineno="150"><highlight class="normal"><sp/><sp/><sp/><sp/>ClassDB::bind_method(D_METHOD(</highlight><highlight class="stringliteral">&quot;set_eye_transform&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;eye_transform&quot;</highlight><highlight class="normal">),<sp/>&amp;<ref refid="classgodot_1_1_input_event_gaze_1a762e1a352ab6800a3a49267051ed3cfc" kindref="member">InputEventGaze::set_eye_transform</ref>);</highlight></codeline>
 <codeline lineno="151"><highlight class="normal"><sp/><sp/><sp/><sp/>ClassDB::bind_method(D_METHOD(</highlight><highlight class="stringliteral">&quot;get_eye_transform&quot;</highlight><highlight class="normal">),<sp/>&amp;<ref refid="classgodot_1_1_input_event_gaze_1ad9b62e2ef70da9a4302b398e038188ac" kindref="member">InputEventGaze::get_eye_transform</ref>);</highlight></codeline>
 <codeline lineno="152"><highlight class="normal"></highlight></codeline>
-<codeline lineno="153"><highlight class="normal"><sp/><sp/><sp/><sp/>ClassDB::bind_method(D_METHOD(</highlight><highlight class="stringliteral">&quot;set_gaze_transform&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;gaze_transform&quot;</highlight><highlight class="normal">),<sp/>&amp;<ref refid="classgodot_1_1_input_event_gaze_1aa073d03ad8b1d31d6e4aa4b4869ef60d" kindref="member">InputEventGaze::set_gaze_transform</ref>);</highlight></codeline>
-<codeline lineno="154"><highlight class="normal"><sp/><sp/><sp/><sp/>ClassDB::bind_method(D_METHOD(</highlight><highlight class="stringliteral">&quot;get_gaze_transform&quot;</highlight><highlight class="normal">),<sp/>&amp;<ref refid="classgodot_1_1_input_event_gaze_1a6fcad6564cee08c6bfe41a104795ca2f" kindref="member">InputEventGaze::get_gaze_transform</ref>);</highlight></codeline>
-<codeline lineno="155"><highlight class="normal"></highlight></codeline>
-<codeline lineno="156"><highlight class="normal"><sp/><sp/><sp/><sp/>ADD_PROPERTY(PropertyInfo(Variant::VECTOR2,<sp/></highlight><highlight class="stringliteral">&quot;eye_gaze&quot;</highlight><highlight class="normal">),<sp/></highlight><highlight class="stringliteral">&quot;set_eye_gaze&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;_get_eye_gaze_property&quot;</highlight><highlight class="normal">);</highlight></codeline>
-<codeline lineno="157"><highlight class="normal"><sp/><sp/><sp/><sp/>ADD_PROPERTY(PropertyInfo(Variant::TRANSFORM3D,<sp/></highlight><highlight class="stringliteral">&quot;head_transform&quot;</highlight><highlight class="normal">),<sp/></highlight><highlight class="stringliteral">&quot;set_head_transform&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;get_head_transform&quot;</highlight><highlight class="normal">);</highlight></codeline>
-<codeline lineno="158"><highlight class="normal"><sp/><sp/><sp/><sp/>ADD_PROPERTY(PropertyInfo(Variant::TRANSFORM3D,<sp/></highlight><highlight class="stringliteral">&quot;eye_transform&quot;</highlight><highlight class="normal">),<sp/></highlight><highlight class="stringliteral">&quot;set_eye_transform&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;get_eye_transform&quot;</highlight><highlight class="normal">);</highlight></codeline>
-<codeline lineno="159"><highlight class="normal"><sp/><sp/><sp/><sp/>ADD_PROPERTY(PropertyInfo(Variant::TRANSFORM3D,<sp/></highlight><highlight class="stringliteral">&quot;gaze_transform&quot;</highlight><highlight class="normal">),<sp/></highlight><highlight class="stringliteral">&quot;set_gaze_transform&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;get_gaze_transform&quot;</highlight><highlight class="normal">);</highlight></codeline>
-<codeline lineno="160"><highlight class="normal">}</highlight></codeline>
-<codeline lineno="161"><highlight class="normal"></highlight></codeline>
-<codeline lineno="162"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>InputEventGaze::copy_from(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Ref&lt;InputEventGazeBase&gt;<sp/>&amp;p_other)<sp/>{</highlight></codeline>
-<codeline lineno="163"><highlight class="normal"><sp/><sp/><sp/><sp/>ERR_FAIL_COND_MSG(p_other.is_null(),<sp/></highlight><highlight class="stringliteral">&quot;Cannot<sp/>copy<sp/>from<sp/>null<sp/>event.&quot;</highlight><highlight class="normal">);</highlight></codeline>
-<codeline lineno="164"><highlight class="normal"><sp/><sp/><sp/><sp/>Ref&lt;InputEventGaze&gt;<sp/>other_gaze<sp/>=<sp/>p_other;</highlight></codeline>
-<codeline lineno="165"><highlight class="normal"><sp/><sp/><sp/><sp/>ERR_FAIL_COND_MSG(other_gaze.is_null(),<sp/></highlight><highlight class="stringliteral">&quot;Cannot<sp/>copy<sp/>InputEventGaze<sp/>from<sp/>incompatible<sp/>event<sp/>type.&quot;</highlight><highlight class="normal">);</highlight></codeline>
-<codeline lineno="166"><highlight class="normal"><sp/><sp/><sp/><sp/>InputEventGazeBase::copy_from(p_other);</highlight></codeline>
-<codeline lineno="167"><highlight class="normal"><sp/><sp/><sp/><sp/>eye_gaze_position<sp/>=<sp/>other_gaze-&gt;eye_gaze_position;</highlight></codeline>
-<codeline lineno="168"><highlight class="normal"><sp/><sp/><sp/><sp/>nose_gaze_position<sp/>=<sp/>other_gaze-&gt;nose_gaze_position;</highlight></codeline>
-<codeline lineno="169"><highlight class="normal"><sp/><sp/><sp/><sp/>head_transform<sp/>=<sp/>other_gaze-&gt;head_transform;</highlight></codeline>
-<codeline lineno="170"><highlight class="normal"><sp/><sp/><sp/><sp/>eye_transform<sp/>=<sp/>other_gaze-&gt;eye_transform;</highlight></codeline>
+<codeline lineno="153"><highlight class="normal"><sp/><sp/><sp/><sp/>ADD_PROPERTY(PropertyInfo(Variant::VECTOR2,<sp/></highlight><highlight class="stringliteral">&quot;eye_gaze&quot;</highlight><highlight class="normal">),<sp/></highlight><highlight class="stringliteral">&quot;set_eye_gaze&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;_get_eye_gaze_property&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="154"><highlight class="normal"><sp/><sp/><sp/><sp/>ADD_PROPERTY(PropertyInfo(Variant::TRANSFORM3D,<sp/></highlight><highlight class="stringliteral">&quot;head_transform&quot;</highlight><highlight class="normal">),<sp/></highlight><highlight class="stringliteral">&quot;set_head_transform&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;get_head_transform&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="155"><highlight class="normal"><sp/><sp/><sp/><sp/>ADD_PROPERTY(PropertyInfo(Variant::TRANSFORM3D,<sp/></highlight><highlight class="stringliteral">&quot;eye_transform&quot;</highlight><highlight class="normal">),<sp/></highlight><highlight class="stringliteral">&quot;set_eye_transform&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;get_eye_transform&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="156"><highlight class="normal">}</highlight></codeline>
+<codeline lineno="157"><highlight class="normal"></highlight></codeline>
+<codeline lineno="158"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>InputEventGaze::copy_from(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Ref&lt;InputEventGazeBase&gt;<sp/>&amp;p_other)<sp/>{</highlight></codeline>
+<codeline lineno="159"><highlight class="normal"><sp/><sp/><sp/><sp/>ERR_FAIL_COND_MSG(p_other.is_null(),<sp/></highlight><highlight class="stringliteral">&quot;Cannot<sp/>copy<sp/>from<sp/>null<sp/>event.&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="160"><highlight class="normal"><sp/><sp/><sp/><sp/>Ref&lt;InputEventGaze&gt;<sp/>other_gaze<sp/>=<sp/>p_other;</highlight></codeline>
+<codeline lineno="161"><highlight class="normal"><sp/><sp/><sp/><sp/>ERR_FAIL_COND_MSG(other_gaze.is_null(),<sp/></highlight><highlight class="stringliteral">&quot;Cannot<sp/>copy<sp/>InputEventGaze<sp/>from<sp/>incompatible<sp/>event<sp/>type.&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="162"><highlight class="normal"><sp/><sp/><sp/><sp/>InputEventGazeBase::copy_from(p_other);</highlight></codeline>
+<codeline lineno="163"><highlight class="normal"><sp/><sp/><sp/><sp/>eye_gaze_position<sp/>=<sp/>other_gaze-&gt;eye_gaze_position;</highlight></codeline>
+<codeline lineno="164"><highlight class="normal"><sp/><sp/><sp/><sp/>nose_gaze_position<sp/>=<sp/>other_gaze-&gt;nose_gaze_position;</highlight></codeline>
+<codeline lineno="165"><highlight class="normal"><sp/><sp/><sp/><sp/>head_transform<sp/>=<sp/>other_gaze-&gt;head_transform;</highlight></codeline>
+<codeline lineno="166"><highlight class="normal"><sp/><sp/><sp/><sp/>eye_transform<sp/>=<sp/>other_gaze-&gt;eye_transform;</highlight></codeline>
+<codeline lineno="167"><highlight class="normal">}</highlight></codeline>
+<codeline lineno="168"><highlight class="normal"></highlight></codeline>
+<codeline lineno="169"><highlight class="normal">String<sp/>InputEventGaze::as_text()</highlight><highlight class="keyword"><sp/>const<sp/></highlight><highlight class="normal">{</highlight></codeline>
+<codeline lineno="170"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>String(</highlight><highlight class="stringliteral">&quot;InputEventGaze:<sp/>eye=&quot;</highlight><highlight class="normal">)<sp/>+<sp/>String(eye_gaze_position)<sp/>+<sp/></highlight><highlight class="stringliteral">&quot;,<sp/>nose=&quot;</highlight><highlight class="normal"><sp/>+<sp/>String(nose_gaze_position)<sp/>+<sp/></highlight><highlight class="stringliteral">&quot;,<sp/>open=(&quot;</highlight><highlight class="normal"><sp/>+<sp/>String::num(left_eye_openness,<sp/>2)<sp/>+<sp/></highlight><highlight class="stringliteral">&quot;,<sp/>&quot;</highlight><highlight class="normal"><sp/>+<sp/>String::num(right_eye_openness,<sp/>2)<sp/>+<sp/></highlight><highlight class="stringliteral">&quot;)&quot;</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="171"><highlight class="normal">}</highlight></codeline>
 <codeline lineno="172"><highlight class="normal"></highlight></codeline>
-<codeline lineno="173"><highlight class="normal">String<sp/>InputEventGaze::as_text()</highlight><highlight class="keyword"><sp/>const<sp/></highlight><highlight class="normal">{</highlight></codeline>
-<codeline lineno="174"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>String(</highlight><highlight class="stringliteral">&quot;InputEventGaze:<sp/>eye=&quot;</highlight><highlight class="normal">)<sp/>+<sp/>String(eye_gaze_position)<sp/>+<sp/></highlight><highlight class="stringliteral">&quot;,<sp/>nose=&quot;</highlight><highlight class="normal"><sp/>+<sp/>String(nose_gaze_position)<sp/>+<sp/></highlight><highlight class="stringliteral">&quot;,<sp/>open=(&quot;</highlight><highlight class="normal"><sp/>+<sp/>String::num(left_eye_openness,<sp/>2)<sp/>+<sp/></highlight><highlight class="stringliteral">&quot;,<sp/>&quot;</highlight><highlight class="normal"><sp/>+<sp/>String::num(right_eye_openness,<sp/>2)<sp/>+<sp/></highlight><highlight class="stringliteral">&quot;)&quot;</highlight><highlight class="normal">;</highlight></codeline>
-<codeline lineno="175"><highlight class="normal">}</highlight></codeline>
-<codeline lineno="176"><highlight class="normal"></highlight></codeline>
-<codeline lineno="177"><highlight class="normal"></highlight><highlight class="comment">//<sp/>---<sp/>InputEventGazeMissing<sp/>---</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="178"><highlight class="normal"></highlight></codeline>
-<codeline lineno="179"><highlight class="normal">InputEventGazeMissing::InputEventGazeMissing()<sp/>{</highlight></codeline>
-<codeline lineno="180"><highlight class="normal"><sp/><sp/><sp/><sp/>left_eye_openness<sp/>=<sp/>0.0f;</highlight></codeline>
-<codeline lineno="181"><highlight class="normal"><sp/><sp/><sp/><sp/>right_eye_openness<sp/>=<sp/>0.0f;</highlight></codeline>
-<codeline lineno="182"><highlight class="normal"><sp/><sp/><sp/><sp/>reason<sp/>=<sp/>REASON_NO_FACE_DETECTED;</highlight></codeline>
-<codeline lineno="183"><highlight class="normal">}</highlight></codeline>
+<codeline lineno="173"><highlight class="normal"></highlight><highlight class="comment">//<sp/>---<sp/>InputEventGazeMissing<sp/>---</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="174"><highlight class="normal"></highlight></codeline>
+<codeline lineno="175"><highlight class="normal">InputEventGazeMissing::InputEventGazeMissing()<sp/>{</highlight></codeline>
+<codeline lineno="176"><highlight class="normal"><sp/><sp/><sp/><sp/>left_eye_openness<sp/>=<sp/>0.0f;</highlight></codeline>
+<codeline lineno="177"><highlight class="normal"><sp/><sp/><sp/><sp/>right_eye_openness<sp/>=<sp/>0.0f;</highlight></codeline>
+<codeline lineno="178"><highlight class="normal"><sp/><sp/><sp/><sp/>reason<sp/>=<sp/>REASON_NO_FACE_DETECTED;</highlight></codeline>
+<codeline lineno="179"><highlight class="normal">}</highlight></codeline>
+<codeline lineno="180"><highlight class="normal"></highlight></codeline>
+<codeline lineno="181"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>InputEventGazeMissing::_bind_methods()<sp/>{</highlight></codeline>
+<codeline lineno="182"><highlight class="normal"><sp/><sp/><sp/><sp/>ClassDB::bind_method(D_METHOD(</highlight><highlight class="stringliteral">&quot;set_reason&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;reason&quot;</highlight><highlight class="normal">),<sp/>&amp;<ref refid="classgodot_1_1_input_event_gaze_missing_1acec2f233fd39338f85b9e69afb6ce2ab" kindref="member">InputEventGazeMissing::set_reason</ref>);</highlight></codeline>
+<codeline lineno="183"><highlight class="normal"><sp/><sp/><sp/><sp/>ClassDB::bind_method(D_METHOD(</highlight><highlight class="stringliteral">&quot;get_reason&quot;</highlight><highlight class="normal">),<sp/>&amp;<ref refid="classgodot_1_1_input_event_gaze_missing_1a92cabd4dee375c9ea5cd79f7ac577500" kindref="member">InputEventGazeMissing::get_reason</ref>);</highlight></codeline>
 <codeline lineno="184"><highlight class="normal"></highlight></codeline>
-<codeline lineno="185"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>InputEventGazeMissing::_bind_methods()<sp/>{</highlight></codeline>
-<codeline lineno="186"><highlight class="normal"><sp/><sp/><sp/><sp/>ClassDB::bind_method(D_METHOD(</highlight><highlight class="stringliteral">&quot;set_reason&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;reason&quot;</highlight><highlight class="normal">),<sp/>&amp;<ref refid="classgodot_1_1_input_event_gaze_missing_1acec2f233fd39338f85b9e69afb6ce2ab" kindref="member">InputEventGazeMissing::set_reason</ref>);</highlight></codeline>
-<codeline lineno="187"><highlight class="normal"><sp/><sp/><sp/><sp/>ClassDB::bind_method(D_METHOD(</highlight><highlight class="stringliteral">&quot;get_reason&quot;</highlight><highlight class="normal">),<sp/>&amp;<ref refid="classgodot_1_1_input_event_gaze_missing_1a92cabd4dee375c9ea5cd79f7ac577500" kindref="member">InputEventGazeMissing::get_reason</ref>);</highlight></codeline>
-<codeline lineno="188"><highlight class="normal"></highlight></codeline>
-<codeline lineno="189"><highlight class="normal"><sp/><sp/><sp/><sp/>ADD_PROPERTY(PropertyInfo(Variant::INT,<sp/></highlight><highlight class="stringliteral">&quot;reason&quot;</highlight><highlight class="normal">,<sp/>PROPERTY_HINT_ENUM,<sp/></highlight><highlight class="stringliteral">&quot;NoFaceDetected,Occluded,OutOfBounds,SensorInactive&quot;</highlight><highlight class="normal">),<sp/></highlight><highlight class="stringliteral">&quot;set_reason&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;get_reason&quot;</highlight><highlight class="normal">);</highlight></codeline>
-<codeline lineno="190"><highlight class="normal"></highlight></codeline>
-<codeline lineno="191"><highlight class="normal"><sp/><sp/><sp/><sp/>BIND_ENUM_CONSTANT(REASON_NO_FACE_DETECTED);</highlight></codeline>
-<codeline lineno="192"><highlight class="normal"><sp/><sp/><sp/><sp/>BIND_ENUM_CONSTANT(REASON_OCCLUDED);</highlight></codeline>
-<codeline lineno="193"><highlight class="normal"><sp/><sp/><sp/><sp/>BIND_ENUM_CONSTANT(REASON_OUT_OF_BOUNDS);</highlight></codeline>
-<codeline lineno="194"><highlight class="normal"><sp/><sp/><sp/><sp/>BIND_ENUM_CONSTANT(REASON_SENSOR_INACTIVE);</highlight></codeline>
-<codeline lineno="195"><highlight class="normal">}</highlight></codeline>
-<codeline lineno="196"><highlight class="normal"></highlight></codeline>
-<codeline lineno="197"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>InputEventGazeMissing::copy_from(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Ref&lt;InputEventGazeBase&gt;<sp/>&amp;p_other)<sp/>{</highlight></codeline>
-<codeline lineno="198"><highlight class="normal"><sp/><sp/><sp/><sp/>ERR_FAIL_COND_MSG(p_other.is_null(),<sp/></highlight><highlight class="stringliteral">&quot;Cannot<sp/>copy<sp/>from<sp/>null<sp/>event.&quot;</highlight><highlight class="normal">);</highlight></codeline>
-<codeline lineno="199"><highlight class="normal"><sp/><sp/><sp/><sp/>Ref&lt;InputEventGazeMissing&gt;<sp/>other_missing<sp/>=<sp/>p_other;</highlight></codeline>
-<codeline lineno="200"><highlight class="normal"><sp/><sp/><sp/><sp/>ERR_FAIL_COND_MSG(other_missing.is_null(),<sp/></highlight><highlight class="stringliteral">&quot;Cannot<sp/>copy<sp/>InputEventGazeMissing<sp/>from<sp/>incompatible<sp/>event<sp/>type.&quot;</highlight><highlight class="normal">);</highlight></codeline>
-<codeline lineno="201"><highlight class="normal"><sp/><sp/><sp/><sp/>InputEventGazeBase::copy_from(p_other);</highlight></codeline>
-<codeline lineno="202"><highlight class="normal"><sp/><sp/><sp/><sp/>reason<sp/>=<sp/>other_missing-&gt;reason;</highlight></codeline>
+<codeline lineno="185"><highlight class="normal"><sp/><sp/><sp/><sp/>ADD_PROPERTY(PropertyInfo(Variant::INT,<sp/></highlight><highlight class="stringliteral">&quot;reason&quot;</highlight><highlight class="normal">,<sp/>PROPERTY_HINT_ENUM,<sp/></highlight><highlight class="stringliteral">&quot;NoFaceDetected,Occluded,OutOfBounds,SensorInactive&quot;</highlight><highlight class="normal">),<sp/></highlight><highlight class="stringliteral">&quot;set_reason&quot;</highlight><highlight class="normal">,<sp/></highlight><highlight class="stringliteral">&quot;get_reason&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="186"><highlight class="normal"></highlight></codeline>
+<codeline lineno="187"><highlight class="normal"><sp/><sp/><sp/><sp/>BIND_ENUM_CONSTANT(REASON_NO_FACE_DETECTED);</highlight></codeline>
+<codeline lineno="188"><highlight class="normal"><sp/><sp/><sp/><sp/>BIND_ENUM_CONSTANT(REASON_OCCLUDED);</highlight></codeline>
+<codeline lineno="189"><highlight class="normal"><sp/><sp/><sp/><sp/>BIND_ENUM_CONSTANT(REASON_OUT_OF_BOUNDS);</highlight></codeline>
+<codeline lineno="190"><highlight class="normal"><sp/><sp/><sp/><sp/>BIND_ENUM_CONSTANT(REASON_SENSOR_INACTIVE);</highlight></codeline>
+<codeline lineno="191"><highlight class="normal">}</highlight></codeline>
+<codeline lineno="192"><highlight class="normal"></highlight></codeline>
+<codeline lineno="193"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>InputEventGazeMissing::copy_from(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Ref&lt;InputEventGazeBase&gt;<sp/>&amp;p_other)<sp/>{</highlight></codeline>
+<codeline lineno="194"><highlight class="normal"><sp/><sp/><sp/><sp/>ERR_FAIL_COND_MSG(p_other.is_null(),<sp/></highlight><highlight class="stringliteral">&quot;Cannot<sp/>copy<sp/>from<sp/>null<sp/>event.&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="195"><highlight class="normal"><sp/><sp/><sp/><sp/>Ref&lt;InputEventGazeMissing&gt;<sp/>other_missing<sp/>=<sp/>p_other;</highlight></codeline>
+<codeline lineno="196"><highlight class="normal"><sp/><sp/><sp/><sp/>ERR_FAIL_COND_MSG(other_missing.is_null(),<sp/></highlight><highlight class="stringliteral">&quot;Cannot<sp/>copy<sp/>InputEventGazeMissing<sp/>from<sp/>incompatible<sp/>event<sp/>type.&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="197"><highlight class="normal"><sp/><sp/><sp/><sp/>InputEventGazeBase::copy_from(p_other);</highlight></codeline>
+<codeline lineno="198"><highlight class="normal"><sp/><sp/><sp/><sp/>reason<sp/>=<sp/>other_missing-&gt;reason;</highlight></codeline>
+<codeline lineno="199"><highlight class="normal">}</highlight></codeline>
+<codeline lineno="200"><highlight class="normal"></highlight></codeline>
+<codeline lineno="201"><highlight class="normal">String<sp/>InputEventGazeMissing::as_text()</highlight><highlight class="keyword"><sp/>const<sp/></highlight><highlight class="normal">{</highlight></codeline>
+<codeline lineno="202"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>String(</highlight><highlight class="stringliteral">&quot;InputEventGazeMissing:<sp/>reason=&quot;</highlight><highlight class="normal">)<sp/>+<sp/>String::num_int64(reason);</highlight></codeline>
 <codeline lineno="203"><highlight class="normal">}</highlight></codeline>
 <codeline lineno="204"><highlight class="normal"></highlight></codeline>
-<codeline lineno="205"><highlight class="normal">String<sp/>InputEventGazeMissing::as_text()</highlight><highlight class="keyword"><sp/>const<sp/></highlight><highlight class="normal">{</highlight></codeline>
-<codeline lineno="206"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>String(</highlight><highlight class="stringliteral">&quot;InputEventGazeMissing:<sp/>reason=&quot;</highlight><highlight class="normal">)<sp/>+<sp/>String::num_int64(reason);</highlight></codeline>
-<codeline lineno="207"><highlight class="normal">}</highlight></codeline>
-<codeline lineno="208"><highlight class="normal"></highlight></codeline>
-<codeline lineno="209"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>godot</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="205"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>godot</highlight><highlight class="normal"></highlight></codeline>
     </programlisting>
     <location file="src/godot/input_event_gaze.cpp"/>
   </compounddef>

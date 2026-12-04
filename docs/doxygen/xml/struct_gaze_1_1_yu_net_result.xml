@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="32" column="14" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="32" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="30" column="10" bodyfile="src/core/model_codecs.hpp" bodystart="30" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1acb0d935415d59e6508fd2229f088f248" prot="public" static="no" mutable="no">
         <type>float</type>
@@ -31,7 +31,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="33" column="15" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="33" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="31" column="11" bodyfile="src/core/model_codecs.hpp" bodystart="31" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1a1ccd0ce9a55f8dd992f54f22cbf0a0c6" prot="public" static="no" mutable="no">
         <type>float</type>
@@ -46,7 +46,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="35" column="15" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="35" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="33" column="11" bodyfile="src/core/model_codecs.hpp" bodystart="33" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1a6d2a5cf22e785753f1d621e8c0aa5267" prot="public" static="no" mutable="no">
         <type>float</type>
@@ -61,7 +61,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="36" column="15" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="36" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="34" column="11" bodyfile="src/core/model_codecs.hpp" bodystart="34" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1af7a7e0d08a8dd64ef7ea36cfd55353f5" prot="public" static="no" mutable="no">
         <type>float</type>
@@ -76,7 +76,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="37" column="15" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="37" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="35" column="11" bodyfile="src/core/model_codecs.hpp" bodystart="35" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1ab1811a6f012b3d3fd2c439c22cc7a51f" prot="public" static="no" mutable="no">
         <type>float</type>
@@ -91,7 +91,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="38" column="15" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="38" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="36" column="11" bodyfile="src/core/model_codecs.hpp" bodystart="36" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1aeddc96bf2cde75b7e06be57fd2ef4e70" prot="public" static="no" mutable="no">
         <type>GodotCameraImageVector2</type>
@@ -105,7 +105,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="40" column="33" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="40" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="38" column="29" bodyfile="src/core/model_codecs.hpp" bodystart="38" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1af1da8450aa5a85016dc3b13b3f4b6167" prot="public" static="no" mutable="no">
         <type>GodotCameraImageVector2</type>
@@ -119,7 +119,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="41" column="33" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="41" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="39" column="29" bodyfile="src/core/model_codecs.hpp" bodystart="39" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1a099fc3e444b6c1156d58a187815deb10" prot="public" static="no" mutable="no">
         <type>GodotCameraImageVector2</type>
@@ -133,7 +133,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="42" column="33" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="42" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="40" column="29" bodyfile="src/core/model_codecs.hpp" bodystart="40" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1a658e03ca505148fdfa30392e16e97425" prot="public" static="no" mutable="no">
         <type>GodotCameraImageVector2</type>
@@ -147,7 +147,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="43" column="33" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="43" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="41" column="29" bodyfile="src/core/model_codecs.hpp" bodystart="41" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1a5446788ed8753356720a12e17f11daa4" prot="public" static="no" mutable="no">
         <type>GodotCameraImageVector2</type>
@@ -161,21 +161,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="44" column="33" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="44" bodyend="-1"/>
-      </memberdef>
-      <memberdef kind="variable" id="struct_gaze_1_1_yu_net_result_1a87093338f062e6226e3fb340d7d110f9" prot="public" static="no" mutable="no">
-        <type><ref refid="struct_gaze_1_1_head_pose" kindref="compound">HeadPose</ref></type>
-        <definition>HeadPose Gaze::YuNetResult::head_pose</definition>
-        <argsstring></argsstring>
-        <name>head_pose</name>
-        <qualifiedname>Gaze::YuNetResult::head_pose</qualifiedname>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="src/native/ort_yunet_detector.hpp" line="46" column="18" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="46" bodyend="-1"/>
+        <location file="src/core/model_codecs.hpp" line="42" column="29" bodyfile="src/core/model_codecs.hpp" bodystart="42" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -183,10 +169,6 @@
     <detaileddescription>
     </detaileddescription>
     <collaborationgraph>
-      <node id="3">
-        <label>Gaze::HeadPose</label>
-        <link refid="struct_gaze_1_1_head_pose"/>
-      </node>
       <node id="2">
         <label>Gaze::SpacedVector2&lt; Space::GodotCameraImagePixels &gt;</label>
         <link refid="struct_gaze_1_1_spaced_vector2"/>
@@ -201,15 +183,11 @@
           <edgelabel>nose_tip_px</edgelabel>
           <edgelabel>right_eye_px</edgelabel>
         </childnode>
-        <childnode refid="3" relation="usage">
-          <edgelabel>head_pose</edgelabel>
-        </childnode>
       </node>
     </collaborationgraph>
-    <location file="src/native/ort_yunet_detector.hpp" line="30" column="5" bodyfile="src/native/ort_yunet_detector.hpp" bodystart="31" bodyend="47"/>
+    <location file="src/core/model_codecs.hpp" line="28" column="1" bodyfile="src/core/model_codecs.hpp" bodystart="29" bodyend="43"/>
     <listofallmembers>
       <member refid="struct_gaze_1_1_yu_net_result_1af19c961b9926bf425d0e5f5694dc41b3" prot="public" virt="non-virtual"><scope>Gaze::YuNetResult</scope><name>face_detected</name></member>
-      <member refid="struct_gaze_1_1_yu_net_result_1a87093338f062e6226e3fb340d7d110f9" prot="public" virt="non-virtual"><scope>Gaze::YuNetResult</scope><name>head_pose</name></member>
       <member refid="struct_gaze_1_1_yu_net_result_1af1da8450aa5a85016dc3b13b3f4b6167" prot="public" virt="non-virtual"><scope>Gaze::YuNetResult</scope><name>left_eye_px</name></member>
       <member refid="struct_gaze_1_1_yu_net_result_1a5446788ed8753356720a12e17f11daa4" prot="public" virt="non-virtual"><scope>Gaze::YuNetResult</scope><name>mouth_left_px</name></member>
       <member refid="struct_gaze_1_1_yu_net_result_1a658e03ca505148fdfa30392e16e97425" prot="public" virt="non-virtual"><scope>Gaze::YuNetResult</scope><name>mouth_right_px</name></member>

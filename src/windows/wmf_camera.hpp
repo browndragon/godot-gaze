@@ -5,6 +5,10 @@
 #pragma once
 
 #include "../core/camera_interface.hpp"
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 #include <vector>
 
 namespace Gaze
@@ -15,14 +19,27 @@ namespace Gaze
     private:
         int device_id;
         std::vector<unsigned char> frame_buffer;
-        double start_time;
-        // TODO: Are these target_width/height *reasonable*? Can they be pulled from some other good const source (constexpr static members of camera_interface.hpp?)
-        //       We know our underlying model strongly prefers 640x640, so isn't that our preferred size (?).
+        std::vector<unsigned char> latest_frame_buffer;
+        int latest_width = 0;
+        int latest_height = 0;
+        double latest_timestamp = 0.0;
+        bool has_new_frame = false;
+
+        double start_time = 0.0;
         int target_width = 640;
         int target_height = 480;
 
-        void *pReader = nullptr; // IMFSourceReader*
         bool m_initialized = false;
+        std::atomic<bool> capture_running{false};
+        std::thread capture_thread;
+        std::mutex frame_mutex;
+
+        void capture_loop(
+            std::atomic<bool> *init_done,
+            bool *init_success,
+            std::mutex *init_mutex,
+            std::condition_variable *init_cv
+        );
 
     public:
         WMFCamera(int device = 0);

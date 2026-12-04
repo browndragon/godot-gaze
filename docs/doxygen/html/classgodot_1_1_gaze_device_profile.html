@@ -137,57 +137,70 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('classgodot_1_1
   <div class="headertitle"><div class="title">godot::GazeDeviceProfile Class Reference</div></div>
 </div><!--header-->
 <div class="contents">
+
+<p>Serializable Godot Resource describing display geometry in Godot Window Pixels (win_px) and millimeters, plus physical camera mounting offset, roll, and horizontal FOV.  
+ <a href="#details">More...</a></p>
+
+<p><code>#include &lt;<a class="el" href="gaze__device__profile_8hpp_source.html">gaze_device_profile.hpp</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a3283fa6836493c591607a9de16e367a1" id="r_a3283fa6836493c591607a9de16e367a1"><td class="memItemLeft"><a id="a3283fa6836493c591607a9de16e367a1" name="a3283fa6836493c591607a9de16e367a1"></a>
 Vector2&#160;</td><td class="memItemRight"><b>get_pixel_pitch_mm</b> () const</td></tr>
+<tr class="memdesc:a3283fa6836493c591607a9de16e367a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns physical pixel pitch in millimeters per Godot Window Pixel (mm / win_px). <br /></td></tr>
 <tr class="memitem:a798835c4262338ce97feda56a4783e76" id="r_a798835c4262338ce97feda56a4783e76"><td class="memItemLeft"><a id="a798835c4262338ce97feda56a4783e76" name="a798835c4262338ce97feda56a4783e76"></a>
 void&#160;</td><td class="memItemRight"><b>set_pixel_pitch_mm</b> (Vector2 p_pitch)</td></tr>
+<tr class="memdesc:a798835c4262338ce97feda56a4783e76"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets physical pixel pitch in millimeters per Godot Window Pixel (mm / win_px). <br /></td></tr>
 <tr class="memitem:a370d9c7f70898ef68f541d1f9278a04b" id="r_a370d9c7f70898ef68f541d1f9278a04b"><td class="memItemLeft"><a id="a370d9c7f70898ef68f541d1f9278a04b" name="a370d9c7f70898ef68f541d1f9278a04b"></a>
 Vector2i&#160;</td><td class="memItemRight"><b>get_logical_size_px</b> () const</td></tr>
+<tr class="memdesc:a370d9c7f70898ef68f541d1f9278a04b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns display resolution in Godot Window Pixels (win_px). <br /></td></tr>
 <tr class="memitem:ae1a5f5ebf84019ce7069a94c23cd9a1d" id="r_ae1a5f5ebf84019ce7069a94c23cd9a1d"><td class="memItemLeft"><a id="ae1a5f5ebf84019ce7069a94c23cd9a1d" name="ae1a5f5ebf84019ce7069a94c23cd9a1d"></a>
 void&#160;</td><td class="memItemRight"><b>set_logical_size_px</b> (Vector2i p_size)</td></tr>
+<tr class="memdesc:ae1a5f5ebf84019ce7069a94c23cd9a1d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets display resolution in Godot Window Pixels (win_px). <br /></td></tr>
 <tr class="memitem:afb57aeb0c2c721b019e75623d7e14e9f" id="r_afb57aeb0c2c721b019e75623d7e14e9f"><td class="memItemLeft"><a id="afb57aeb0c2c721b019e75623d7e14e9f" name="afb57aeb0c2c721b019e75623d7e14e9f"></a>
 Vector3&#160;</td><td class="memItemRight"><b>get_camera_offset_mm</b> () const</td></tr>
+<tr class="memdesc:afb57aeb0c2c721b019e75623d7e14e9f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns physical offset from screen center to camera optical center in millimeters. <br /></td></tr>
 <tr class="memitem:a17c5f82e05c28a962cb67c3fddeef320" id="r_a17c5f82e05c28a962cb67c3fddeef320"><td class="memItemLeft"><a id="a17c5f82e05c28a962cb67c3fddeef320" name="a17c5f82e05c28a962cb67c3fddeef320"></a>
 void&#160;</td><td class="memItemRight"><b>set_camera_offset_mm</b> (Vector3 p_offset)</td></tr>
+<tr class="memdesc:a17c5f82e05c28a962cb67c3fddeef320"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets physical offset from screen center to camera optical center in millimeters. <br /></td></tr>
 <tr class="memitem:a39e6847212ed289d18a30c732732c2e6" id="r_a39e6847212ed289d18a30c732732c2e6"><td class="memItemLeft"><a id="a39e6847212ed289d18a30c732732c2e6" name="a39e6847212ed289d18a30c732732c2e6"></a>
 double&#160;</td><td class="memItemRight"><b>get_camera_roll_deg</b> () const</td></tr>
+<tr class="memdesc:a39e6847212ed289d18a30c732732c2e6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns fixed camera sensor mounting roll in degrees. <br /></td></tr>
 <tr class="memitem:ad19faab3f4b714ae155d1af122db6f03" id="r_ad19faab3f4b714ae155d1af122db6f03"><td class="memItemLeft"><a id="ad19faab3f4b714ae155d1af122db6f03" name="ad19faab3f4b714ae155d1af122db6f03"></a>
 void&#160;</td><td class="memItemRight"><b>set_camera_roll_deg</b> (double p_roll)</td></tr>
-<tr class="memitem:a7b418349f47406a25d1e4927ff6ae68b" id="r_a7b418349f47406a25d1e4927ff6ae68b"><td class="memItemLeft"><a id="a7b418349f47406a25d1e4927ff6ae68b" name="a7b418349f47406a25d1e4927ff6ae68b"></a>
-double&#160;</td><td class="memItemRight"><b>get_camera_tilt_deg</b> () const</td></tr>
-<tr class="memitem:acba94e509db1bc790fa7cddc880eccb4" id="r_acba94e509db1bc790fa7cddc880eccb4"><td class="memItemLeft"><a id="acba94e509db1bc790fa7cddc880eccb4" name="acba94e509db1bc790fa7cddc880eccb4"></a>
-void&#160;</td><td class="memItemRight"><b>set_camera_tilt_deg</b> (double p_tilt)</td></tr>
+<tr class="memdesc:ad19faab3f4b714ae155d1af122db6f03"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets fixed camera sensor mounting roll in degrees. <br /></td></tr>
 <tr class="memitem:a0cd86629332f2c479eb44aefbbdfeae5" id="r_a0cd86629332f2c479eb44aefbbdfeae5"><td class="memItemLeft"><a id="a0cd86629332f2c479eb44aefbbdfeae5" name="a0cd86629332f2c479eb44aefbbdfeae5"></a>
 double&#160;</td><td class="memItemRight"><b>get_camera_hfov_deg</b> () const</td></tr>
+<tr class="memdesc:a0cd86629332f2c479eb44aefbbdfeae5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns camera horizontal field of view in degrees. <br /></td></tr>
 <tr class="memitem:ae5d1ab74834ee13f1b8b4ba6753d5f16" id="r_ae5d1ab74834ee13f1b8b4ba6753d5f16"><td class="memItemLeft"><a id="ae5d1ab74834ee13f1b8b4ba6753d5f16" name="ae5d1ab74834ee13f1b8b4ba6753d5f16"></a>
 void&#160;</td><td class="memItemRight"><b>set_camera_hfov_deg</b> (double p_hfov)</td></tr>
+<tr class="memdesc:ae5d1ab74834ee13f1b8b4ba6753d5f16"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets camera horizontal field of view in degrees. <br /></td></tr>
 <tr class="memitem:aedfb9a01436888144ebc6cc7ef557127" id="r_aedfb9a01436888144ebc6cc7ef557127"><td class="memItemLeft"><a id="aedfb9a01436888144ebc6cc7ef557127" name="aedfb9a01436888144ebc6cc7ef557127"></a>
 Vector2&#160;</td><td class="memItemRight"><b>get_physical_size_mm</b> () const</td></tr>
+<tr class="memdesc:aedfb9a01436888144ebc6cc7ef557127"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns physical display panel size in millimeters (logical_size_px * pixel_pitch_mm). <br /></td></tr>
 <tr class="memitem:a3a444fff9909838adcf7064caf72c7cb" id="r_a3a444fff9909838adcf7064caf72c7cb"><td class="memItemLeft"><a id="a3a444fff9909838adcf7064caf72c7cb" name="a3a444fff9909838adcf7064caf72c7cb"></a>
 void&#160;</td><td class="memItemRight"><b>set_physical_size_mm</b> (Vector2 p_size)</td></tr>
+<tr class="memdesc:a3a444fff9909838adcf7064caf72c7cb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Updates pixel_pitch_mm from known physical display panel dimensions in millimeters. <br /></td></tr>
 <tr class="memitem:aa5f6b8d942a85ec7ff445f6515318b8c" id="r_aa5f6b8d942a85ec7ff445f6515318b8c"><td class="memItemLeft"><a id="aa5f6b8d942a85ec7ff445f6515318b8c" name="aa5f6b8d942a85ec7ff445f6515318b8c"></a>
 Vector2&#160;</td><td class="memItemRight"><b>get_dpi</b> () const</td></tr>
+<tr class="memdesc:aa5f6b8d942a85ec7ff445f6515318b8c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns effective dots per win_px inch (25.4 / pixel_pitch_mm). <br /></td></tr>
 <tr class="memitem:af7dadedac119cbfb8f4458a1b73bf1a4" id="r_af7dadedac119cbfb8f4458a1b73bf1a4"><td class="memItemLeft"><a id="af7dadedac119cbfb8f4458a1b73bf1a4" name="af7dadedac119cbfb8f4458a1b73bf1a4"></a>
 double&#160;</td><td class="memItemRight"><b>get_focal_length_px</b> (double frame_width_px) const</td></tr>
 <tr class="memitem:a4140271ebb6e10ea144deca9c21421c8" id="r_a4140271ebb6e10ea144deca9c21421c8"><td class="memItemLeft"><a id="a4140271ebb6e10ea144deca9c21421c8" name="a4140271ebb6e10ea144deca9c21421c8"></a>
 Vector2&#160;</td><td class="memItemRight"><b>project_gaze_screen_px</b> (const Vector3 &amp;p_origin_cam_mm, const Vector3 &amp;p_direction_cam) const</td></tr>
+<tr class="memdesc:a4140271ebb6e10ea144deca9c21421c8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Projects a 3D camera-space ray (mm) onto desktop Godot Window Pixels (win_px). <br /></td></tr>
 <tr class="memitem:a82370a872b7f74d22fe62744c653133a" id="r_a82370a872b7f74d22fe62744c653133a"><td class="memItemLeft"><a id="a82370a872b7f74d22fe62744c653133a" name="a82370a872b7f74d22fe62744c653133a"></a>
 Vector3&#160;</td><td class="memItemRight"><b>unproject_px_to_cam_mm</b> (const Vector2 &amp;p_screen_px) const</td></tr>
+<tr class="memdesc:a82370a872b7f74d22fe62744c653133a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unprojects a desktop Godot Window Pixel (win_px) coordinate back to the display plane in camera space (mm). <br /></td></tr>
 <tr class="memitem:a3686ca33c38103c673c67faee53292f3" id="r_a3686ca33c38103c673c67faee53292f3"><td class="memItemLeft"><a id="a3686ca33c38103c673c67faee53292f3" name="a3686ca33c38103c673c67faee53292f3"></a>
 void&#160;</td><td class="memItemRight"><b>calibrate_from_card_width</b> (double card_width_lpix, double card_width_mm=85.603)</td></tr>
-<tr class="inherit_header pub_methods_classgodot_1_1_gaze_profile"><td colspan="2">Public Member Functions inherited from <a class="el" href="classgodot_1_1_gaze_profile.html">godot::GazeProfile</a></td></tr>
-<tr class="memitem:a751766762f982193e4a8143a5bfc6228 pub_methods_classgodot_1_1_gaze_profile" id="r_a751766762f982193e4a8143a5bfc6228"><td class="memItemLeft">
-Error&#160;</td><td class="memItemRight"><b>save_to_file</b> (const String &amp;p_path)</td></tr>
-<tr class="memitem:a38b47669054da826a662fa40e24d358b pub_methods_classgodot_1_1_gaze_profile" id="r_a38b47669054da826a662fa40e24d358b"><td class="memItemLeft">
-Error&#160;</td><td class="memItemRight"><b>load_from_file</b> (const String &amp;p_path)</td></tr>
+<tr class="memdesc:a3686ca33c38103c673c67faee53292f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calibrates pixel pitch using a reference physical card width measured in win_px. <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
 <tr class="memitem:ad64abe25c8b914ff1b1958cc417dc499" id="r_ad64abe25c8b914ff1b1958cc417dc499"><td class="memItemLeft"><a id="ad64abe25c8b914ff1b1958cc417dc499" name="ad64abe25c8b914ff1b1958cc417dc499"></a>
 static Ref&lt; GazeDeviceProfile &gt;&#160;</td><td class="memItemRight"><b>create_system_guess</b> ()</td></tr>
+<tr class="memdesc:ad64abe25c8b914ff1b1958cc417dc499"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructs a default profile from the active <a class="el" href="classgodot_1_1_gaze_display_server.html" title="Singleton query server providing physical display geometry, scale factors, and hardware camera offset...">GazeDisplayServer</a> screen metrics in win_px and mm. <br /></td></tr>
 <tr class="memitem:ab4ef2ed9712404083c0dc23e9b5ec68a" id="r_ab4ef2ed9712404083c0dc23e9b5ec68a"><td class="memItemLeft"><a id="ab4ef2ed9712404083c0dc23e9b5ec68a" name="ab4ef2ed9712404083c0dc23e9b5ec68a"></a>
 static double&#160;</td><td class="memItemRight"><b>get_focal_length_under_scaling_static</b> (double f_original, double original_dim, double new_dim)</td></tr>
 <tr class="memitem:ab8f7786e502ec74bbd45faef3da20b20" id="r_ab8f7786e502ec74bbd45faef3da20b20"><td class="memItemLeft"><a id="ab8f7786e502ec74bbd45faef3da20b20" name="ab8f7786e502ec74bbd45faef3da20b20"></a>
@@ -195,75 +208,14 @@ static double&#160;</td><td class="memItemRight"><b>get_card_width_px_static</b>
 <tr class="memitem:af96d062532a042256ae0f07b1c406fff" id="r_af96d062532a042256ae0f07b1c406fff"><td class="memItemLeft"><a id="af96d062532a042256ae0f07b1c406fff" name="af96d062532a042256ae0f07b1c406fff"></a>
 static double&#160;</td><td class="memItemRight"><b>diagonal_to_horizontal_fov_static</b> (double diagonal_fov_degrees, double width, double height)</td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
-Protected Member Functions</h2></td></tr>
-<tr class="memitem:ac05fa55b03c09dcc6a837a31a0004787" id="r_ac05fa55b03c09dcc6a837a31a0004787"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#ac05fa55b03c09dcc6a837a31a0004787">_write_to_config</a> (Ref&lt; ConfigFile &gt; &amp;p_cfg) const override</td></tr>
-<tr class="memitem:aec1f714eec061d62836e4a28cbd33da5" id="r_aec1f714eec061d62836e4a28cbd33da5"><td class="memItemLeft">virtual Error&#160;</td><td class="memItemRight"><a class="el" href="#aec1f714eec061d62836e4a28cbd33da5">_read_from_config</a> (const Ref&lt; ConfigFile &gt; &amp;p_cfg) override</td></tr>
-</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-static-methods" class="groupheader"><a id="pro-static-methods" name="pro-static-methods"></a>
 Static Protected Member Functions</h2></td></tr>
 <tr class="memitem:aec6c66bb88bbca4f77a4bd076fb26f77" id="r_aec6c66bb88bbca4f77a4bd076fb26f77"><td class="memItemLeft"><a id="aec6c66bb88bbca4f77a4bd076fb26f77" name="aec6c66bb88bbca4f77a4bd076fb26f77"></a>
 static void&#160;</td><td class="memItemRight"><b>_bind_methods</b> ()</td></tr>
-<tr class="inherit_header pro_static_methods_classgodot_1_1_gaze_profile"><td colspan="2">Static Protected Member Functions inherited from <a class="el" href="classgodot_1_1_gaze_profile.html">godot::GazeProfile</a></td></tr>
-<tr class="memitem:aad9f7a5ea62145110e745b30bc97b479 pro_static_methods_classgodot_1_1_gaze_profile" id="r_aad9f7a5ea62145110e745b30bc97b479"><td class="memItemLeft">
-static void&#160;</td><td class="memItemRight"><b>_bind_methods</b> ()</td></tr>
 </table>
-<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="aec1f714eec061d62836e4a28cbd33da5" name="aec1f714eec061d62836e4a28cbd33da5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aec1f714eec061d62836e4a28cbd33da5">&#9670;&#160;</a></span>_read_from_config()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">Error godot::GazeDeviceProfile::_read_from_config </td>
-          <td>(</td>
-          <td class="paramtype">const Ref&lt; ConfigFile &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>p_cfg</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Reimplemented from <a class="el" href="classgodot_1_1_gaze_profile.html">godot::GazeProfile</a>.</p>
-
-</div>
-</div>
-<a id="ac05fa55b03c09dcc6a837a31a0004787" name="ac05fa55b03c09dcc6a837a31a0004787"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac05fa55b03c09dcc6a837a31a0004787">&#9670;&#160;</a></span>_write_to_config()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void godot::GazeDeviceProfile::_write_to_config </td>
-          <td>(</td>
-          <td class="paramtype">Ref&lt; ConfigFile &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>p_cfg</em></span></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Reimplemented from <a class="el" href="classgodot_1_1_gaze_profile.html">godot::GazeProfile</a>.</p>
-
-</div>
-</div>
-<hr/>The documentation for this class was generated from the following files:<ul>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>Serializable Godot Resource describing display geometry in Godot Window Pixels (win_px) and millimeters, plus physical camera mounting offset, roll, and horizontal FOV. </p>
+</div><hr/>The documentation for this class was generated from the following files:<ul>
 <li>src/godot/<a class="el" href="gaze__device__profile_8hpp_source.html">gaze_device_profile.hpp</a></li>
 <li>src/godot/<a class="el" href="gaze__device__profile_8cpp.html">gaze_device_profile.cpp</a></li>
 </ul>

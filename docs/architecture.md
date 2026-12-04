@@ -21,10 +21,10 @@ flowchart TD
     subgraph L3["Layer 3: Godot GDExtension Servers & Platform Backends"]
         GS["GazeServer Singleton<br/>(Coordinates GazeTrackingState, GazePipelineRunner, GazePointerController)"]
         VS["VisionServer Singleton<br/>(Frame Ingestion & Textures)"]
-        GDS["GazeDisplayServer<br/>(Logical Pixel Platform Abstraction)"]
+        GDS["GazeDisplayServer<br/>(Window Pixel (win_px) Platform Abstraction)"]
         MGE["MouseGazeEmulation<br/>(Pointer Stillness Arbitration)"]
         JS["Web Worker Bridge<br/>(WebBindingState / gaze_bridge.js)"]
-        WIN["Windows WMF Backend<br/>(MultiByte UTF-8 Path Safety)"]
+        WIN["Windows Backend<br/>(Per-Monitor DPI Display & Async WMFCamera)"]
     end
 
     subgraph L2["Layer 2: Native ML Inference & Pipeline"]
@@ -67,8 +67,8 @@ flowchart TD
    - Does not depend on Godot engine types or GDScript bindings.
    - For detailed neural model specifications, tensor formats, and provenances, see [Vision Models & Camera Ingestion Specification](vision_models.md).
 
-3. **Layer 3 (Platforms & Servers - `src/godot/`, `src/windows/`, `src/web/`):**
-   - Implements Godot's server architecture (`GazeServer`, `VisionServer`) with `GazeServer` decomposed into focused collaborators (`GazeTrackingState`, `GazePipelineRunner`, `GazePointerController`) using non-recursive `std::mutex` guards and unlocked callbacks.
+3. **Layer 3 (Platforms & Servers - `src/godot/`, `src/macos/`, `src/windows/`, `src/linux/`, `src/android/`, `src/ios/`, `src/web/`):**
+   - Implements Godot's server architecture (`GazeServer`, `VisionServer`, `GazeDisplayServer`) with `GazeServer` decomposed into focused collaborators (`GazeTrackingState`, `GazePipelineRunner`, `GazePointerController`) using non-recursive `std::mutex` guards and unlocked callbacks, and `GazeDisplayServer` selecting platform display overrides statically via per-platform `.cpp` linkage.
    - Manages platform camera feeds (Windows Media Foundation, Godot CameraFeed, Web `getUserMedia`).
    - Normalizes hardware capture frames to packed BGR8 working buffers (see [Vision Models & Camera Ingestion Specification](vision_models.md#1-camera-ingestion-architecture--color-formats)).
 
@@ -141,7 +141,7 @@ flowchart LR
 ```
 
 1. **Main-Thread Camera & DOM Bridge (`gaze_bridge.js`):**
-   - Manages browser permissions, `navigator.mediaDevices.getUserMedia` capture (or receives `MockVisionServer` frames in `web_test` builds), screen-space CSS logical-pixel (`lpix`) canvas geometry (`getCanvasScreenRect()`), and passive DOM pointer listeners (`window.__gaze_last_mouse_*`).
+   - Manages browser permissions, `navigator.mediaDevices.getUserMedia` capture (or receives `MockVisionServer` frames in `web_test` builds), screen-space CSS `win_px` canvas geometry (`getCanvasScreenRect()`), and passive DOM pointer listeners (`window.__gaze_last_mouse_*`).
    - Owns zero pipeline math and performs no `console.*` monkey-patching or DOM debug overlays (Godot's `debug_cam_feed.tscn` renders on-demand preview/eye-crop buffers inside the engine viewport).
 
 2. **Dedicated Web Worker & Shared Pure-C++ Core (`gaze_worker.js` + `gaze_worker_core.wasm`):**
@@ -175,8 +175,8 @@ flowchart TD
 - **`InputEventGaze`**:
   - Dispatched when face detection and gaze estimation succeed.
   - **Localized 2D Coordinates**:
-    - `get_eye_gaze(local_to = null, clamping = CLAMPING_DEFAULT) -> Vector2`: Combined eye-gaze viewport/canvas coordinate in logical pixels (`lpix`). When `local_to` (`CanvasItem`) is passed, returns coordinates mapped directly into the local 2D coordinate space of `local_to`. Defaults to `Vector2(NAN, NAN)` when unavailable/invalid; callers should check `pos.is_finite()`.
-    - `get_nose_gaze(local_to = null, clamping = CLAMPING_DEFAULT) -> Vector2`: Head pose projection coordinate in logical pixels (`lpix`). Defaults to `Vector2(NAN, NAN)` when unavailable/invalid.
+    - `get_eye_gaze(local_to = null, clamping = CLAMPING_DEFAULT) -> Vector2`: Combined eye-gaze position in Godot Viewport Canvas coordinates (or in `local_to`'s local 2D space when a `CanvasItem` is passed). Defaults to `Vector2(NAN, NAN)` when unavailable/invalid; callers should check `pos.is_finite()`.
+    - `get_nose_gaze(local_to = null, clamping = CLAMPING_DEFAULT) -> Vector2`: Head pose projection in Godot Viewport Canvas coordinates (or `local_to`'s local space). Defaults to `Vector2(NAN, NAN)` when unavailable/invalid.
     - Property `eye_gaze: Vector2`: Reads/writes raw canvas eye-gaze position using default clamping.
   - **3D Spatial Transforms**:
     - `head_transform: Transform3D`: 3D head pose origin and orientation in camera millimeters.
@@ -211,40 +211,31 @@ For hands-free eye-gaze selection without physical clicks, `FillAccumulator` pro
 
 To ensure mathematically consistent projection geometry and seamless mouse-gaze emulation, `godot-gaze` introduces `GazeDisplayServer` as an authoritative platform windowing and pointer abstraction.
 
-### 7.1. Architectural Rationale: Why Not Rely on Godot's `DisplayServer`?
-Direct reliance on Godot's built-in `DisplayServer` across tracking and projection code is strictly prohibited in `godot-gaze`. Godot's `DisplayServer` has platform-dependent quirks, coordinate frame inconsistencies, and non-client decoration offsets:
-- On macOS, direct Cocoa window coordinates can diverge from Godot's active viewport coordinate frame, and window setters/getters have subtle scaling semantics across engine revisions.
-- On Windows, `DisplayServer.window_get_position()` includes non-client window borders and drop shadows, offsetting the client drawing area.
-- On Web (HTML5), Godot reports internal WebGL canvas buffer dimensions rather than CSS layout geometry.
+### 7.1. Architectural Rationale: Override Only Where Needed
+Direct reliance on Godot's built-in `DisplayServer` across tracking and projection code is strictly prohibited in `godot-gaze` (enforced by `tests/test_style.py`). `GazeDisplayServer` centralizes all display geometry and pointer queries for four concrete reasons:
+- **Physical panel dimensions in `mm`**: Godot's `DisplayServer` exposes integer DPI (`screen_get_dpi()`), not physical millimeters. On desktop/mobile OSes where exact physical glass measurements are exposed (`CGDisplayScreenSize` on macOS, `GetDpiForMonitor(MDT_RAW_DPI)` on Windows, `DisplayMetrics.xdpi/ydpi` on Android), `GazeDisplayServer` queries them directly.
+- **Client-area canvas origin without OS borders/chrome**: `GazeDisplayServer` needs the exact top-left pixel of the drawable Godot canvas (excluding titlebars, Windows DWM borders/drop-shadows, and browser chrome) so 3D camera-to-screen rays align cleanly with canvas widgets.
+- **Web pointer & button masks**: `DisplayServerWeb` cannot query global mouse button masks or CSS screen-space canvas bounds directly.
+- **Headless mocking (`MockGazeDisplayServer`)**: Subclassing `GazeDisplayServer` provides deterministic CI fixtures without OS side effects.
 
-Downstream tracking math (`ProjectionEngine`, `GazeServer`, and `MouseGazeEmulation`) requires a single, self-consistent coordinate model. Rather than scattering ad-hoc platform workarounds throughout consumers, `GazeDisplayServer` acts as the single authoritative display geometry provider, backed by dedicated per-platform native implementations (`src/macos`, `src/windows`, `src/ios`, `src/android`, `src/web`, `src/native`). All spatial queries across the codebase route strictly through `GazeDisplayServer`.
+Implementation uses a compile-time split-`.cpp` design: [`gaze_display_server.cpp`](../src/godot/gaze_display_server.cpp) provides shared methods and `default_*()` helpers backed by Godot's `DisplayServer`, while `SCons` links the single target platform file (`src/<platform>/gaze_display_server_<platform>.cpp`) defining the four `query_*` hooks with zero runtime vtable/indirection overhead and zero fake hardcoded resolutions.
 
-### 7.2. The Unified Coordinate Contract: Logical Pixels (`lpix`)
+### 7.2. The Unified Coordinate Contract: Godot Window Pixels (`win_px`)
 Across the entire project, exactly **two** coordinate systems exist:
 1. **Camera Millimeters (3D Physical)**: Physical metric coordinates centered at the tracking camera sensor ($+X$ right, $+Y$ up, $-Z$ forward in Godot camera convention).
-2. **Logical Pixels (`lpix`, 2D)**: The authoritative 2D display and viewport coordinate space matching Godot's 2D canvas and input event system.
+2. **Godot Window Pixels (`win_px`, 2D)**: The authoritative 2D display, window, and pointer coordinate space matching Godot's `Window`, `root->get_final_transform()`, and mouse events on the active platform (native backing pixels on macOS/Windows/Linux/Android/iOS; CSS logical pixels on Web).
 
-All spatial and pointer queries on `GazeDisplayServer` operate strictly in **Logical Pixels (`lpix`)**:
-* **`get_screen_size_pixels()`**: Display dimensions $(W_{\text{disp}}, H_{\text{disp}})_{\text{lpix}}$ in logical units matching the viewport coordinate system.
-* **`get_window_rect_pixels()`**: Application window client rect $[x, y, w, h]_{\text{lpix}}$ relative to display top-left origin.
-* **`mouse_get_position()`**: OS cursor screen position $(x, y)_{\text{lpix}}$ relative to display top-left origin.
-* **`get_window_mouse_position()`**: OS cursor position relative to the application window client area in logical pixels.
-* **`mouse_get_button_state()`**: Bitmask of pressed mouse buttons directly from the OS.
-* **`get_screen_scale()`**: Backing-store HiDPI scale factor ($2.0$ on Retina, $\text{DPI}/96$ on Windows, `devicePixelRatio` on Web).
-* **`get_pixel_pitch_mm()`**: Physical millimeters per logical pixel: $(W_{\text{mm}} / W_{\text{lpix}}, H_{\text{mm}} / H_{\text{lpix}})$.
-* **`window_px_to_canvas()`**: Authoritative viewport transformation converting window-local logical pixels directly to canonical 2D Viewport canvas coordinates (inverting `root->get_final_transform()`) without any artificial scale multipliers.
+All spatial and pointer queries on `GazeDisplayServer` operate strictly in **`win_px`**:
+* **`get_screen_size_pixels()`**: Display dimensions $(W_{\text{disp}}, H_{\text{disp}})_{\text{win\_px}}$.
+* **`get_window_rect_pixels()`**: Drawable client-area rect $[x, y, w, h]_{\text{win\_px}}$ relative to desktop top-left origin.
+* **`mouse_get_position()`**: OS cursor screen position $(x, y)_{\text{win\_px}}$ relative to desktop top-left origin.
+* **`get_window_mouse_position()`**: OS cursor position relative to the application window client area in `win_px`.
+* **`mouse_get_button_state()`**: Bitmask of pressed mouse buttons directly from the OS/`DisplayServer`.
+* **`get_screen_scale()`**: HiDPI scale factor ($2.0$ on macOS Retina, $\text{effective DPI}/96$ on Windows, `devicePixelRatio` on Web).
+* **`get_pixel_pitch_mm()`**: Physical millimeters per `win_px`: $(W_{\text{mm}} / W_{\text{win\_px}}, H_{\text{mm}} / H_{\text{win\_px}})$.
+* **`window_px_to_canvas()`**: Authoritative viewport transformation converting window-local `win_px` directly to canonical 2D Viewport canvas coordinates (inverting `root->get_final_transform()`) without any scale multipliers.
 
-### 7.3. Platform Geometry Mapping Matrix
+### 7.3. Platform Runtime Semantics Matrix
 
-| Platform | Query / Metric | Native Source / Normalization | `GazeDisplayServer` (Authoritative) | Design Rationale |
-| :--- | :--- | :--- | :--- | :--- |
-| **macOS** | `get_window_rect_pixels()` | `[window contentRectForFrameRect:[window frame]]` scaled by `backingScaleFactor` | **Logical Pixels (`lpix`)** | Directly matches Godot's client viewport dimensions and position without title bar or border decoration offsets. |
-| **macOS** | `get_screen_size_pixels()` | `CGDisplayModeGetPixelWidth/Height` | **Logical Pixels (`lpix`)** | Authoritative display resolution matching window and viewport coordinates. |
-| **macOS** | `mouse_get_position()` | `[NSEvent mouseLocation]` scaled by `backingScaleFactor` | **Logical Pixels (`lpix`)** | Seamlessly matches `DisplayServer` mouse tracking and Godot canvas mouse events. |
-| **Windows** | `get_window_rect_pixels()` | `GetClientRect` + `ClientToScreen` normalized to client viewport | **Logical Client Rect** | Eliminates window drop-shadows and title bar decorations. |
-| **Windows** | `mouse_get_position()` | `GetCursorPos` | **Logical Pixels** | Consistent multi-monitor desktop coordinate space. |
-| **Web** | `get_window_rect_pixels()` | `gazeBridge.getCanvasScreenRect()` (`screenLeft/Top` + window frame chrome offsets + `canvas.getBoundingClientRect()`) | **CSS Logical Pixels (`lpix`)** | Maps browser canvas bounds to screen-space CSS `lpix` invariant to `devicePixelRatio`. |
-| **Web** | `mouse_get_position()` | DOM pointer/mouse events relative to document | **CSS Pixels** | 1:1 consistency with browser window geometry. |
-| **iOS** | `window_rect` / `screen_size` | `UIScreen.bounds`, `UIWindow.bounds` | **UIKit Points** | Preserves 1:1 scale invariance with touch coordinates. |
-| **Android** | `window_rect` / `screen_size` | WindowManager metrics | **DIPs / Surface Pixels** | Consistent logical units across display densities. |
+See [Platform Runtime Semantics Matrix](platform_matrix.md) for the full six-platform breakdown of `win_px` definitions, physical millimeter sources, client window rect handling, camera ingestion formats, and ONNX Execution Providers.
 

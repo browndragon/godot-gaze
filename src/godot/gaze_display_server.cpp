@@ -1,5 +1,6 @@
 #include "gaze_display_server.hpp"
 #include "register_types.hpp"
+#include "../core/display_metrics_math.hpp"
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/input.hpp>
@@ -9,53 +10,22 @@
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <godot_cpp/classes/canvas_item.hpp>
-#include <godot_cpp/variant/utility_functions.hpp>
-#include "../core/gaze_display_types.hpp"
-
-#if defined(__APPLE__)
-#include <TargetConditionals.h>
-#if TARGET_OS_IPHONE || TARGET_OS_SIMULATOR
-#include "../ios/gaze_display_ios.hpp"
-#define NATIVE_GET_METRICS Gaze::gaze_ios_get_display_metrics
-#define NATIVE_GET_WINDOW_RECT Gaze::gaze_ios_get_window_rect
-#define NATIVE_GET_MOUSE_POSITION Gaze::gaze_ios_get_mouse_position
-#define NATIVE_GET_MOUSE_BUTTONS Gaze::gaze_ios_get_mouse_button_state
-#else
-#include "../macos/gaze_display_macos.hpp"
-#define NATIVE_GET_METRICS Gaze::gaze_macos_get_display_metrics
-#define NATIVE_GET_WINDOW_RECT Gaze::gaze_macos_get_window_rect
-#define NATIVE_GET_MOUSE_POSITION Gaze::gaze_macos_get_mouse_position
-#define NATIVE_GET_MOUSE_BUTTONS Gaze::gaze_macos_get_mouse_button_state
-#endif
-#elif defined(_WIN32) || defined(WINDOWS_ENABLED)
-#include "../windows/gaze_display_windows.hpp"
-#define NATIVE_GET_METRICS Gaze::gaze_windows_get_display_metrics
-#define NATIVE_GET_WINDOW_RECT Gaze::gaze_windows_get_window_rect
-#define NATIVE_GET_MOUSE_POSITION Gaze::gaze_windows_get_mouse_position
-#define NATIVE_GET_MOUSE_BUTTONS Gaze::gaze_windows_get_mouse_button_state
-#elif defined(__ANDROID__) || defined(ANDROID_ENABLED)
-#include "../android/gaze_display_android.hpp"
-#define NATIVE_GET_METRICS Gaze::gaze_android_get_display_metrics
-#define NATIVE_GET_WINDOW_RECT Gaze::gaze_android_get_window_rect
-#define NATIVE_GET_MOUSE_POSITION Gaze::gaze_android_get_mouse_position
-#define NATIVE_GET_MOUSE_BUTTONS Gaze::gaze_android_get_mouse_button_state
-#elif defined(WEB_ENABLED)
-#include "../web/gaze_display_server_web.hpp"
-#define NATIVE_GET_METRICS Gaze::gaze_web_get_display_metrics
-#define NATIVE_GET_WINDOW_RECT Gaze::gaze_web_get_window_rect
-#define NATIVE_GET_MOUSE_POSITION Gaze::gaze_web_get_mouse_position
-#define NATIVE_GET_MOUSE_BUTTONS Gaze::gaze_web_get_mouse_button_state
-#else
-#include "../native/gaze_display_fallback.hpp"
-#define NATIVE_GET_METRICS Gaze::gaze_fallback_get_display_metrics
-#define NATIVE_GET_WINDOW_RECT Gaze::gaze_fallback_get_window_rect
-#define NATIVE_GET_MOUSE_POSITION Gaze::gaze_fallback_get_mouse_position
-#define NATIVE_GET_MOUSE_BUTTONS Gaze::gaze_fallback_get_mouse_button_state
-#endif
 
 namespace godot {
 
 GazeDisplayServer *GazeDisplayServer::singleton = nullptr;
+
+namespace {
+
+DisplayServer *get_godot_display_server() {
+    Engine *engine = Engine::get_singleton();
+    if (engine && engine->has_singleton("DisplayServer")) {
+        return DisplayServer::get_singleton();
+    }
+    return nullptr;
+}
+
+} // namespace
 
 void GazeDisplayServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_screen_size_mm", "screen"), &GazeDisplayServer::get_screen_size_mm, DEFVAL(-1));
@@ -95,132 +65,161 @@ GazeDisplayServer::~GazeDisplayServer() {
     }
 }
 
-Vector2 GazeDisplayServer::get_screen_size_mm(int p_screen) const {
-    DisplayServer *ds = nullptr;
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        ds = DisplayServer::get_singleton();
+int GazeDisplayServer::resolve_screen_index(int p_screen) const {
+    if (p_screen >= 0) {
+        return p_screen;
     }
-    int screen_idx = p_screen;
-    if (screen_idx < 0 && ds) {
-        screen_idx = ds->window_get_current_screen();
+    DisplayServer *ds = get_godot_display_server();
+    if (ds) {
+        int cur = ds->window_get_current_screen();
+        if (cur >= 0) {
+            return cur;
+        }
     }
-    if (screen_idx < 0) screen_idx = 0;
+    return 0;
+}
 
-    Gaze::GazeDisplayMetrics metrics = NATIVE_GET_METRICS(screen_idx);
+bool GazeDisplayServer::is_headless() const {
+    DisplayServer *ds = get_godot_display_server();
+    return ds && ds->get_name() == "headless";
+}
+
+uintptr_t GazeDisplayServer::native_window_handle(int p_window) const {
+    DisplayServer *ds = get_godot_display_server();
+    if (!ds || ds->get_name() == "headless") {
+        return 0;
+    }
+    int64_t handle = ds->window_get_native_handle(DisplayServer::WINDOW_HANDLE, p_window);
+    return (handle != 0) ? static_cast<uintptr_t>(handle) : 0;
+}
+
+Gaze::GazeDisplayMetrics GazeDisplayServer::default_display_metrics(int p_screen) const {
+    DisplayServer *ds = get_godot_display_server();
+    if (!ds || ds->get_name() == "headless") {
+        return Gaze::GazeDisplayMetrics{};
+    }
+
+    int screen_idx = resolve_screen_index(p_screen);
+    Vector2i px = ds->screen_get_size(screen_idx);
+    if (px.x <= 0 || px.y <= 0) {
+        return Gaze::GazeDisplayMetrics{};
+    }
+
+    int dpi = ds->screen_get_dpi(screen_idx);
+    double effective_dpi = (dpi > 0) ? static_cast<double>(dpi) : 96.0;
+    double scale = ds->screen_get_scale(screen_idx);
+    if (scale <= 0.0) {
+        scale = 1.0;
+    }
+
+    return Gaze::metrics_from_dpi(px.x, px.y, effective_dpi, effective_dpi, scale);
+}
+
+Gaze::GazeWindowRect GazeDisplayServer::default_window_rect(int p_window) const {
+    DisplayServer *ds = get_godot_display_server();
+    if (!ds || ds->get_name() == "headless") {
+        return Gaze::GazeWindowRect{};
+    }
+    Vector2i pos = ds->window_get_position(p_window);
+    Vector2i sz = ds->window_get_size(p_window);
+    if (sz.x <= 0 || sz.y <= 0) {
+        return Gaze::GazeWindowRect{};
+    }
+    return Gaze::GazeWindowRect{pos.x, pos.y, sz.x, sz.y};
+}
+
+Gaze::GazeMousePoint GazeDisplayServer::default_mouse_position() const {
+    DisplayServer *ds = get_godot_display_server();
+    if (!ds || ds->get_name() == "headless") {
+        return Gaze::GazeMousePoint{0.0, 0.0, false};
+    }
+    Vector2i p = ds->mouse_get_position();
+    return Gaze::GazeMousePoint{static_cast<double>(p.x), static_cast<double>(p.y), true};
+}
+
+int64_t GazeDisplayServer::default_mouse_button_state() const {
+    DisplayServer *ds = get_godot_display_server();
+    if (!ds || ds->get_name() == "headless") {
+        return 0;
+    }
+    return static_cast<int64_t>(ds->mouse_get_button_state());
+}
+
+Vector2 GazeDisplayServer::get_screen_size_mm(int p_screen) const {
+    Gaze::GazeDisplayMetrics metrics = query_display_metrics(resolve_screen_index(p_screen));
     return Vector2(metrics.width_mm, metrics.height_mm);
 }
 
 Vector2 GazeDisplayServer::get_screen_size_pixels(int p_screen) const {
-    int screen_idx = p_screen;
-    if (screen_idx < 0 && Engine::get_singleton()->has_singleton("DisplayServer")) {
-        DisplayServer *ds = DisplayServer::get_singleton();
-        if (ds) {
-            screen_idx = ds->window_get_current_screen();
-        }
-    }
-    if (screen_idx < 0) screen_idx = 0;
-
-    Gaze::GazeDisplayMetrics metrics = NATIVE_GET_METRICS(screen_idx);
+    int screen_idx = resolve_screen_index(p_screen);
+    Gaze::GazeDisplayMetrics metrics = query_display_metrics(screen_idx);
     if (metrics.pixel_width > 0 && metrics.pixel_height > 0) {
         return Vector2(metrics.pixel_width, metrics.pixel_height);
     }
 
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        DisplayServer *ds = DisplayServer::get_singleton();
-        if (ds) {
-            Vector2i sz = ds->screen_get_size(screen_idx);
+    DisplayServer *ds = get_godot_display_server();
+    if (ds && ds->get_name() != "headless") {
+        Vector2i sz = ds->screen_get_size(screen_idx);
+        if (sz.x > 0 && sz.y > 0) {
             return Vector2(sz.x, sz.y);
         }
     }
-    return Vector2(1920, 1080);
+    return Vector2(0.0, 0.0);
 }
 
 Vector2 GazeDisplayServer::get_pixel_pitch_mm(int p_screen) const {
     Vector2 mm = get_screen_size_mm(p_screen);
     Vector2 px = get_screen_size_pixels(p_screen);
-    double pitch_x = (px.x > 0.0) ? (mm.x / px.x) : 0.20;
-    double pitch_y = (px.y > 0.0) ? (mm.y / px.y) : 0.20;
+    double pitch_x = (px.x > 0.0 && mm.x > 0.0) ? (mm.x / px.x) : 0.0;
+    double pitch_y = (px.y > 0.0 && mm.y > 0.0) ? (mm.y / px.y) : 0.0;
     return Vector2(pitch_x, pitch_y);
 }
 
 double GazeDisplayServer::get_screen_scale(int p_screen) const {
-    int screen_idx = p_screen;
-    if (screen_idx < 0 && Engine::get_singleton()->has_singleton("DisplayServer")) {
-        DisplayServer *ds = DisplayServer::get_singleton();
-        if (ds) {
-            screen_idx = ds->window_get_current_screen();
-        }
-    }
-    if (screen_idx < 0) screen_idx = 0;
-
-    Gaze::GazeDisplayMetrics metrics = NATIVE_GET_METRICS(screen_idx);
+    int screen_idx = resolve_screen_index(p_screen);
+    Gaze::GazeDisplayMetrics metrics = query_display_metrics(screen_idx);
     if (metrics.scale_factor > 0.0) {
         return metrics.scale_factor;
     }
 
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        DisplayServer *ds = DisplayServer::get_singleton();
-        if (ds) {
-            return ds->screen_get_scale(screen_idx);
+    DisplayServer *ds = get_godot_display_server();
+    if (ds && ds->get_name() != "headless") {
+        double scale = ds->screen_get_scale(screen_idx);
+        if (scale > 0.0) {
+            return scale;
         }
     }
     return 1.0;
 }
 
-
 Rect2i GazeDisplayServer::get_window_rect_pixels(int p_window) const {
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        DisplayServer *ds = DisplayServer::get_singleton();
-        if (ds && ds->get_name() == "headless") {
-            Vector2 scr_sz = get_screen_size_pixels(0);
-            return Rect2i(0, 0, (int)scr_sz.x, (int)scr_sz.y);
-        }
+    if (is_headless()) {
+        Vector2 scr_sz = get_screen_size_pixels(0);
+        return Rect2i(0, 0, (int)scr_sz.x, (int)scr_sz.y);
     }
-    Gaze::GazeWindowRect rect = NATIVE_GET_WINDOW_RECT(p_window);
+
+    Gaze::GazeWindowRect rect = query_window_rect(p_window);
     if (rect.width > 0 && rect.height > 0) {
         return Rect2i(rect.x, rect.y, rect.width, rect.height);
     }
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        DisplayServer *ds = DisplayServer::get_singleton();
-        if (ds) {
-            return Rect2i(ds->window_get_position(p_window), ds->window_get_size(p_window));
-        }
-    }
+
     Vector2 scr_sz = get_screen_size_pixels(0);
     return Rect2i(0, 0, (int)scr_sz.x, (int)scr_sz.y);
 }
-
-
 
 Vector3 GazeDisplayServer::get_default_camera_offset_mm(int p_screen) const {
     return Vector3(0.0, 0.0, 0.0);
 }
 
 Vector2 GazeDisplayServer::mouse_get_position() const {
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        DisplayServer *ds = DisplayServer::get_singleton();
-        if (ds && ds->get_name() == "headless") {
-            return Vector2(0, 0);
-        }
+    if (is_headless()) {
+        return Vector2(0.0, 0.0);
     }
-    Gaze::GazeMousePoint pt = NATIVE_GET_MOUSE_POSITION();
+    Gaze::GazeMousePoint pt = query_mouse_position();
     if (pt.valid) {
         return Vector2(pt.x, pt.y);
     }
-#ifdef WEB_ENABLED
-    return Vector2(pt.x, pt.y);
-#else
-    // Fallback if native backend has no valid cursor query (e.g. unsupported/headless)
-    DisplayServer *ds = nullptr;
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        ds = DisplayServer::get_singleton();
-    }
-    if (ds && ds->get_name() != "headless") {
-        Vector2i p = ds->mouse_get_position();
-        return Vector2(p.x, p.y);
-    }
-    return Vector2(pt.x, pt.y);
-#endif
+    return Vector2(0.0, 0.0);
 }
 
 Vector2 GazeDisplayServer::get_window_mouse_position(int p_window) const {
@@ -229,24 +228,11 @@ Vector2 GazeDisplayServer::get_window_mouse_position(int p_window) const {
 }
 
 int64_t GazeDisplayServer::mouse_get_button_state() const {
-    int64_t native_buttons = NATIVE_GET_MOUSE_BUTTONS();
-#ifdef WEB_ENABLED
-    return native_buttons;
-#else
-    if (native_buttons != 0) {
-        return native_buttons;
+    if (is_headless()) {
+        return 0;
     }
-    DisplayServer *ds = nullptr;
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        ds = DisplayServer::get_singleton();
-    }
-    if (ds && ds->get_name() != "headless") {
-        return (int64_t)ds->mouse_get_button_state();
-    }
-    return 0;
-#endif
+    return query_mouse_button_state();
 }
-
 
 void GazeDisplayServer::parse_mouse_motion(const Vector2 &p_position, const Vector2 &p_relative, const Vector2 &p_velocity) {
     Input *input = Input::get_singleton();

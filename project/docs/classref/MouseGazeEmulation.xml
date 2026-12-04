@@ -79,7 +79,7 @@
 			<description></description>
 		</method>
 		<method name="compute_emulated_payload">
-			<return type="MouseGazeEmulation::EmulatedEventPayload"></return>
+			<return type="EmulatedEventPayload"></return>
 			<param index="0" name="p_gds" type="GazeDisplayServer *"></param>
 			<param index="1" name="p_profile" type="const Ref&lt; GazeDeviceProfile &gt; &amp;"></param>
 			<description></description>

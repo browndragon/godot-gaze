@@ -51,9 +51,11 @@ All frame payloads, intermediate hint-rotation scratchpads (`rotated_frame_bgr`)
 | Backend / OS | Raw Capture Format | Initialization Characteristics | Normalization Action in `godot-gaze` |
 | :--- | :--- | :--- | :--- |
 | **macOS (AVFoundation)** | `FEED_RGBA_IMAGE` (`datatype == 1`) / `FORMAT_RGBA8` | First grabbed frame is a $4\times4$ placeholder before full resolution ($1920\times1080$) frames start arriving. | Duplicate/convert to `FORMAT_RGB8`, swap $R \leftrightarrow B$ channels to produce packed BGR8. |
-| **Windows (WMF)** | `MFVideoFormat_RGB24` / `NV12` | Immediate full-resolution stream via Media Foundation source reader. | Direct BGR24 copy or NV12$\to$BGR conversion. |
-| **Web (Emscripten / Canvas)** | `HTMLVideoElement` / RGBA Canvas | Browser `getUserMedia` video element streams into OffscreenCanvas. | Read RGBA pixel data, extract 3-channel BGR buffer. |
-| **Android (Camera2)** | `YUV_420_888` / `NV21` | ImageReader surface with stride padding. | Convert YUV/NV21 to packed BGR8. |
+| **Windows (WMF)** | `MFVideoFormat_RGB24` (`[B, G, R]` bytes, via `MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING` from `NV12`/`YUY2`/`MJPG`) | Dedicated MTA capture thread with closest-match `MF_MT_FRAME_SIZE` negotiation; non-blocking latest-frame swap in `grab_frame()`. | Unpack signed/padded `MF_MT_DEFAULT_STRIDE` (`stride < 0` bottom-up DIB or `stride > 0` top-down) via `unpack_bgr24_strided()` to packed BGR8. |
+| **Linux (V4L2)** | Godot `CameraServer` / `GodotCamera` | Enumerates Linux Video4Linux2 feeds via Godot `CameraServer`. | Normalize RGBA/RGB/R8/NV12 feeds into packed BGR8. |
+| **Web (Emscripten / Canvas)** | `HTMLVideoElement` / RGBA Canvas | Browser `getUserMedia` video element streams into OffscreenCanvas. | Read RGBA pixel data, extract 3-channel BGR buffer in Worker WASM core. |
+| **Android (Camera2)** | `YUV_420_888` / `NV21` via Godot `CameraServer` | ImageReader surface with stride padding. | Convert YUV/NV21 or RGBA to packed BGR8. |
+| **iOS (AVFoundation)** | `CameraServer` (`FEED_YCBCR_IMAGE` / `FEED_RGBA_IMAGE`) | Mobile front-camera feed via Godot `CameraServer`. | Convert YCbCr (BT.601 NV12) or RGBA to packed BGR8. |
 
 ---
 

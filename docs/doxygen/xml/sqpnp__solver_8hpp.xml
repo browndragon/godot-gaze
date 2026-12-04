@@ -4,6 +4,7 @@
     <compoundname>sqpnp_solver.hpp</compoundname>
     <includes refid="opencv__space__conversions_8hpp" local="yes">opencv_space_conversions.hpp</includes>
     <includes local="no">vector</includes>
+    <includedby refid="gaze__pipeline__core_8cpp" local="yes">src/core/gaze_pipeline_core.cpp</includedby>
     <includedby refid="pnp__solver_8hpp" local="yes">src/core/pnp_solver.hpp</includedby>
     <includedby refid="sqpnp__solver_8cpp" local="yes">src/core/sqpnp_solver.cpp</includedby>
     <incdepgraph>
@@ -68,10 +69,8 @@
         <link refid="pnp__solver_8hpp"/>
         <childnode refid="3" relation="include">
         </childnode>
-        <childnode refid="4" relation="include">
-        </childnode>
       </node>
-      <node id="5">
+      <node id="4">
         <label>src/core/sqpnp_solver.cpp</label>
         <link refid="sqpnp__solver_8cpp"/>
       </node>
@@ -80,12 +79,8 @@
         <link refid="sqpnp__solver_8hpp"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="5" relation="include">
+        <childnode refid="4" relation="include">
         </childnode>
-      </node>
-      <node id="4">
-        <label>src/native/ort_yunet_detector.cpp</label>
-        <link refid="ort__yunet__detector_8cpp"/>
       </node>
     </invincdepgraph>
     <innerclass refid="class_gaze_1_1_s_q_pn_p_solver" prot="public">Gaze::SQPnPSolver</innerclass>

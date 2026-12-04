@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.17.0" xml:lang="en-US">
+  <compounddef id="struct_gaze_1_1_yu_net_anchor" kind="struct" language="C++" prot="public">
+    <compoundname>Gaze::YuNetAnchor</compoundname>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="struct_gaze_1_1_yu_net_anchor_1a8f8a76be25a127be8b7a619f38ea87b8" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float Gaze::YuNetAnchor::cx</definition>
+        <argsstring></argsstring>
+        <name>cx</name>
+        <qualifiedname>Gaze::YuNetAnchor::cx</qualifiedname>
+        <initializer>= 0.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/model_codecs.hpp" line="22" column="11" bodyfile="src/core/model_codecs.hpp" bodystart="22" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="struct_gaze_1_1_yu_net_anchor_1ac8f174809238dd64ad0825d34f1141be" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float Gaze::YuNetAnchor::cy</definition>
+        <argsstring></argsstring>
+        <name>cy</name>
+        <qualifiedname>Gaze::YuNetAnchor::cy</qualifiedname>
+        <initializer>= 0.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/model_codecs.hpp" line="23" column="11" bodyfile="src/core/model_codecs.hpp" bodystart="23" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="struct_gaze_1_1_yu_net_anchor_1a6eeb0352cf849a712d655cd05f031203" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float Gaze::YuNetAnchor::stride_x</definition>
+        <argsstring></argsstring>
+        <name>stride_x</name>
+        <qualifiedname>Gaze::YuNetAnchor::stride_x</qualifiedname>
+        <initializer>= 0.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/model_codecs.hpp" line="24" column="11" bodyfile="src/core/model_codecs.hpp" bodystart="24" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="struct_gaze_1_1_yu_net_anchor_1aedb26d3274795739eb920a6be31b3ba0" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float Gaze::YuNetAnchor::stride_y</definition>
+        <argsstring></argsstring>
+        <name>stride_y</name>
+        <qualifiedname>Gaze::YuNetAnchor::stride_y</qualifiedname>
+        <initializer>= 0.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/model_codecs.hpp" line="25" column="11" bodyfile="src/core/model_codecs.hpp" bodystart="25" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="src/core/model_codecs.hpp" line="20" column="1" bodyfile="src/core/model_codecs.hpp" bodystart="21" bodyend="26"/>
+    <listofallmembers>
+      <member refid="struct_gaze_1_1_yu_net_anchor_1a8f8a76be25a127be8b7a619f38ea87b8" prot="public" virt="non-virtual"><scope>Gaze::YuNetAnchor</scope><name>cx</name></member>
+      <member refid="struct_gaze_1_1_yu_net_anchor_1ac8f174809238dd64ad0825d34f1141be" prot="public" virt="non-virtual"><scope>Gaze::YuNetAnchor</scope><name>cy</name></member>
+      <member refid="struct_gaze_1_1_yu_net_anchor_1a6eeb0352cf849a712d655cd05f031203" prot="public" virt="non-virtual"><scope>Gaze::YuNetAnchor</scope><name>stride_x</name></member>
+      <member refid="struct_gaze_1_1_yu_net_anchor_1aedb26d3274795739eb920a6be31b3ba0" prot="public" virt="non-virtual"><scope>Gaze::YuNetAnchor</scope><name>stride_y</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

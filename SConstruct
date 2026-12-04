@@ -171,6 +171,11 @@ SConscript(
     duplicate=0
 )
 
+if env["platform"] == "web":
+    em_cache_dir = os.environ.get("EM_CACHE", os.path.abspath("build/em_cache"))
+    os.makedirs(em_cache_dir, exist_ok=True)
+    env["ENV"]["EM_CACHE"] = em_cache_dir
+
 # Force OBJSUFFIX and SHOBJSUFFIX to be plain strings on Windows to avoid SCons AttributeError bugs
 # during string expansion of variables that might start with $OBJSUFFIX
 if env["platform"] == "windows":
@@ -561,7 +566,7 @@ if env["platform"] != "web":
     setup_onnxruntime(core_env)
     setup_onnxruntime(env)
     if env["platform"] == "windows":
-        win_libs = ["mf", "mfplat", "mfreadwrite", "mfuuid", "ole32", "user32", "gdi32"]
+        win_libs = ["mf", "mfplat", "mfreadwrite", "mfuuid", "ole32", "user32", "gdi32", "shcore"]
         env.Append(LIBS=win_libs)
         core_env.Append(LIBS=win_libs)
     elif env["platform"] == "macos":
@@ -603,17 +608,9 @@ if env["platform"] != "web":
         filename = os.path.basename(str(s))
         if filename in native_excludes:
             continue
-        if filename.endswith(".fallback.cpp"):
-            continue
         rel_path = os.path.relpath(str(s), "src")
         obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["SHOBJSUFFIX"]))
         native_objs.append(core_env.SharedObject(target=obj_file, source=s))
-
-    if env["platform"] not in ["windows", "android"]:
-        for s in Glob("src/native/*.fallback.cpp"):
-            rel_path = os.path.relpath(str(s), "src")
-            obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".fallback.cpp", core_env["SHOBJSUFFIX"]))
-            native_objs.append(core_env.SharedObject(target=obj_file, source=s))
     # TODO: I'm ok retaining this "just in case", but do we still ahve this? In any case, would MUCH rather have a native_macos or native_apple (or both!) targeet allow .mm than include it in native arbitrarily. See windows below, same idea.
     if env["platform"] in ["macos", "ios"]:
         for s in Glob("src/native/*.mm"):
@@ -637,38 +634,37 @@ if env["platform"] == "ios":
         obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".mm", core_env["SHOBJSUFFIX"]))
         ios_objs.append(core_env.SharedObject(target=obj_file, source=s))
 
-# Compile Windows objects using core_env (selective on platform)
+# Compile Windows native capture/display objects using core_env (excluding Godot-layer GazeDisplayServer split file)
 windows_objs = []
 if env["platform"] == "windows":
     for s in Glob("src/windows/*.cpp"):
+        if os.path.basename(str(s)).startswith("gaze_display_server_"):
+            continue
         rel_path = os.path.relpath(str(s), "src")
         obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["SHOBJSUFFIX"]))
         windows_objs.append(core_env.SharedObject(target=obj_file, source=s))
 
-# Compile Android objects using core_env (selective on platform)
+# Compile Android native objects using core_env (excluding Godot-layer GazeDisplayServer split file)
 android_objs = []
 if env["platform"] == "android":
     for s in Glob("src/android/*.cpp"):
+        if os.path.basename(str(s)).startswith("gaze_display_server_"):
+            continue
         rel_path = os.path.relpath(str(s), "src")
         obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["SHOBJSUFFIX"]))
         android_objs.append(core_env.SharedObject(target=obj_file, source=s))
 
-# Compile Godot objects using env (contains godot-cpp)
+# Compile Godot objects using env (contains godot-cpp) and the active platform's GazeDisplayServer split file
 godot_objs = []
 for s in Glob("src/godot/*.cpp"):
     rel_path = os.path.relpath(str(s), "src")
     obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".cpp", env["SHOBJSUFFIX"]))
     godot_objs.append(env.SharedObject(target=obj_file, source=s))
 
-# Compile Web display objects using core_env (no godot-cpp dependencies allowed)
-web_objs = []
-if env["platform"] == "web":
-    for s in Glob("src/web/*.cpp"):
-        if os.path.basename(str(s)) == "gaze_worker_core.cpp":
-            continue
-        rel_path = os.path.relpath(str(s), "src")
-        obj_file = os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["SHOBJSUFFIX"]))
-        web_objs.append(core_env.SharedObject(target=obj_file, source=s))
+platform_display_src = f"src/{env['platform']}/gaze_display_server_{env['platform']}.cpp"
+if os.path.exists(platform_display_src):
+    platform_display_obj = os.path.join(gaze_variant_dir, os.path.relpath(platform_display_src, "src").replace(".cpp", env["SHOBJSUFFIX"]))
+    godot_objs.append(env.SharedObject(target=platform_display_obj, source=platform_display_src))
 
 # Compile generated doc data using env
 doc_obj = env.SharedObject(target=os.path.join(gaze_variant_dir, "gen/doc_data.gen" + env["SHOBJSUFFIX"]), source=doc_data)
@@ -687,7 +683,7 @@ if env["platform"] in ["macos", "ios"]:
         thirdparty_objc_objs.append(core_env.SharedObject(source=s))
 
 # Combine all library objects
-library_objs = core_objs + native_objs + macos_objs + ios_objs + windows_objs + android_objs + godot_objs + web_objs + [doc_obj] + thirdparty_objc_objs
+library_objs = core_objs + native_objs + macos_objs + ios_objs + windows_objs + android_objs + godot_objs + [doc_obj] + thirdparty_objc_objs
 
 # Output library name mapping
 if env["platform"] == "web":

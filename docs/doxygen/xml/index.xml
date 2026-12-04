@@ -1,11 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
 <doxygenindex xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="index.xsd" version="1.17.0" xml:lang="en-US">
-  <compound refid="struct_gaze_1_1_o_r_t_yu_net_detector_1_1_anchor" kind="struct"><name>Gaze::ORTYuNetDetector::Anchor</name>
-    <member refid="struct_gaze_1_1_o_r_t_yu_net_detector_1_1_anchor_1a5902dc3c2bf47202138e1e9efc6ca385" kind="variable"><name>cx</name></member>
-    <member refid="struct_gaze_1_1_o_r_t_yu_net_detector_1_1_anchor_1a4201fb961614107bc7d3d87c6364bdbd" kind="variable"><name>cy</name></member>
-    <member refid="struct_gaze_1_1_o_r_t_yu_net_detector_1_1_anchor_1a8afa9f6039b46a16324503fa35b03483" kind="variable"><name>stride_x</name></member>
-    <member refid="struct_gaze_1_1_o_r_t_yu_net_detector_1_1_anchor_1a1c0234c7ec6ab71c9b9fc3836dbe2540" kind="variable"><name>stride_y</name></member>
-  </compound>
   <compound refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox" kind="class"><name>Gaze::Concurrency::AtomicMailbox</name>
     <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a9592dc0039bde70e42f61e88899d3b62" kind="variable"><name>mutex</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a4e52e6adc8f9ac42121775c2b5f84184" kind="variable"><name>slot</name></member>
@@ -16,7 +10,7 @@
     <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a837bd62f599704c7565750ea3f3bbbba" kind="function"><name>operator=</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1ad15d5386225ba400b49d64e8e68bc685" kind="function"><name>AtomicMailbox</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a0819f2ef026609e9f8090e208348a442" kind="function"><name>operator=</name></member>
-    <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a5d9f5dc5baaa30dc38dccf0cfb8ebaca" kind="function"><name>put</name></member>
+    <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1ab96db653839b4426813609fea38229af" kind="function"><name>put</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a20e672521d98fcce24394dca4844f604" kind="function"><name>take</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1abbae97910f3f83690e897b7f0a464b10" kind="function"><name>clear</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_atomic_mailbox_1a5e07c054a87963e1f6a2dc1e706dca99" kind="function"><name>is_pending</name></member>
@@ -59,9 +53,6 @@
     <member refid="structgodot_1_1_vision_server_1_1_camera_data_1adf7e101ef813739f83e0a13023a9db36" kind="variable"><name>last_frame</name></member>
     <member refid="structgodot_1_1_vision_server_1_1_camera_data_1ad4a67b89b5769698709ef729c8864c84" kind="variable"><name>last_frame_data</name></member>
   </compound>
-  <compound refid="structgodot_1_1_gaze_server_impl_1_1_camera_info" kind="struct"><name>godot::GazeServerImpl::CameraInfo</name>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_camera_info_1a86b6bb15ff6fe604b851ba02d2dd1772" kind="variable"><name>vision_camera_rid</name></member>
-  </compound>
   <compound refid="class_gaze_1_1_camera_interface" kind="class"><name>Gaze::CameraInterface</name>
     <member refid="class_gaze_1_1_camera_interface_1a8592a72f65f30714be103525af7fa010" kind="function"><name>~CameraInterface</name></member>
     <member refid="class_gaze_1_1_camera_interface_1ae668e7320344cb3019ce9e76611021b2" kind="function"><name>initialize</name></member>
@@ -71,9 +62,26 @@
   </compound>
   <compound refid="struct_gaze_1_1_camera_placement" kind="struct"><name>Gaze::CameraPlacement</name>
     <member refid="struct_gaze_1_1_camera_placement_1a74ff6bc981be4a43b02ef22cecbdd53b" kind="variable"><name>offset</name></member>
-    <member refid="struct_gaze_1_1_camera_placement_1a7e8aa4b3028c3b0d7e5edc3aab628b04" kind="variable"><name>tilt_degrees</name></member>
     <member refid="struct_gaze_1_1_camera_placement_1a2598f3827495d55bedb9a5b7107397d3" kind="function"><name>CameraPlacement</name></member>
-    <member refid="struct_gaze_1_1_camera_placement_1a869e12981f01268bf81754c668577466" kind="function"><name>CameraPlacement</name></member>
+    <member refid="struct_gaze_1_1_camera_placement_1a3cc39afc5112515066c301b4abc95c26" kind="function"><name>CameraPlacement</name></member>
+  </compound>
+  <compound refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot" kind="struct"><name>godot::GazeTrackingState::CompletedFrameSnapshot</name>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a705abc6f0530cb865abb88d86e188d32" kind="variable"><name>face_detected</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a77c6cd9cccf59a7fc250e504c76d3b89" kind="variable"><name>gaze_success</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1afe519915b6d88a2bfbb6fcd625e35ea7" kind="variable"><name>head_transform</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a880fdf123fc27124ce472cd92bc9a49c" kind="variable"><name>head_translation</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1ad6cd563d074811686c9f8f3de4a4bbd3" kind="variable"><name>head_rotation</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1acb0a58e4938a5edc598feca2254d26bb" kind="variable"><name>landmarks_2d</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a2a9dbf2c3e8a4d2a377fb5cf2bfdbf2f" kind="variable"><name>face_bbox</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1aba01e0eceae795722ec248dfc480961a" kind="variable"><name>face_obb_2d</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a113021c1eaebf1739b80fa9badbaa13c" kind="variable"><name>is_temporal_tracking</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a58a5f3c3dafe1c6af7e06a90f5915859" kind="variable"><name>roll_hint_rad</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a527b47f7e398df5920d1ab57e0cffdbe" kind="variable"><name>left_eye_openness</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a6c697a34514d3b6c48caa480b94f5ea6" kind="variable"><name>right_eye_openness</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1aa3fa1b9cc6e9d1ba8ec2fdf68b6dedaa" kind="variable"><name>left_eye_crop</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a2aea0ed9c381771f5634a9878b8dd827" kind="variable"><name>right_eye_crop</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a6364aeee7515c9ecbd5b2c11fb67ad20" kind="variable"><name>gaze_origin</name></member>
+    <member refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot_1a33372809ee729350849ec40c0179cf07" kind="variable"><name>gaze_direction</name></member>
   </compound>
   <compound refid="class_gaze_1_1_c_p_u_image_warper" kind="class"><name>Gaze::CPUImageWarper</name>
     <member refid="class_gaze_1_1_c_p_u_image_warper_1a466ab81c0edd44f9a44bc78112ac2697" kind="function"><name>get_gray_pixel</name></member>
@@ -97,9 +105,15 @@
     <member refid="class_gaze_1_1_damped_spring_1a6a432de313848c1e1634b54915e4daff" kind="function"><name>is_initialized</name></member>
     <member refid="class_gaze_1_1_damped_spring_1ae0fcc102ff7c0fe9b3390855f2c46c19" kind="function"><name>update</name></member>
   </compound>
-  <compound refid="structgodot_1_1_gaze_server_impl_1_1_display_info" kind="struct"><name>godot::GazeServerImpl::DisplayInfo</name>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_display_info_1a88a4f9614537d9dee1407cc1a460104d" kind="variable"><name>device_profile</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_display_info_1afceaaa7414f9858ef315268d46208966" kind="variable"><name>gds</name></member>
+  <compound refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload" kind="struct"><name>godot::MouseGazeEmulation::EmulatedEventPayload</name>
+    <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a58481581f094dfa9ca16b321ea79362b" kind="variable"><name>valid</name></member>
+    <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1af4e2798d4ac0bfe568d9a0a587c6ff8f" kind="variable"><name>now_usec</name></member>
+    <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a796c06a230510197e67034b3348a0a90" kind="variable"><name>canvas_pos</name></member>
+    <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a0c7be7bf029494c49515cb4240ffee58" kind="variable"><name>screen_pos</name></member>
+    <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a0117d1c82b35473d5b2ad6b0d9b8c1a5" kind="variable"><name>left_openness</name></member>
+    <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1ae03e65ffe0eb5174f1320e488aad9619" kind="variable"><name>right_openness</name></member>
+    <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a89ff19a0aa7b63fbe65c10d6c93effab" kind="variable"><name>head_transform</name></member>
+    <member refid="structgodot_1_1_mouse_gaze_emulation_1_1_emulated_event_payload_1a5547c91ae36b738b1498ea6990fe40ce" kind="variable"><name>eye_transform</name></member>
   </compound>
   <compound refid="class_gaze_1_1_eye_blink_estimator" kind="class"><name>Gaze::EyeBlinkEstimator</name>
     <member refid="class_gaze_1_1_eye_blink_estimator_1a8a68949e0397c1a285506681d67a9562" kind="function"><name>~EyeBlinkEstimator</name></member>
@@ -119,43 +133,10 @@
     <member refid="struct_gaze_1_1_eye_crops_1ad84f0bfd1078e22c9ee446a38678e9e4" kind="variable"><name>left_eye_center_cam</name></member>
     <member refid="struct_gaze_1_1_eye_crops_1ae9060db12e7efc83eb39b38803154d9a" kind="variable"><name>right_eye_center_cam</name></member>
   </compound>
-  <compound refid="structgodot_1_1_gaze_server_impl_1_1_eye_info" kind="struct"><name>godot::GazeServerImpl::EyeInfo</name>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a0b15d0a03e9a85d171ac9efde2a62ca9" kind="variable"><name>relative_transform</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a109db43bf4536a5e93b2a01e0561a45e" kind="variable"><name>gaze_origin_cam</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a3b3df7b0c4e0835916ea0134dcc0992f" kind="variable"><name>gaze_direction_cam</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1ae72941b2ad1a65481ebfbca92c1ef562" kind="variable"><name>screen_smoother</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1ae6e7124a42b1ff4f97394ff53a0ba19c" kind="variable"><name>smoother_state</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a81e1cecb4be986ae3b3793027b1b3208" kind="variable"><name>latest_projected_gaze</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a54c0cfe8164f474bc777cd0dca2e5311" kind="variable"><name>latest_filtered_gaze</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1aec64ff815e0f4cab198697bbaa051140" kind="variable"><name>latest_projected_gaze_mm</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a2c8be775471f76b419b148b6bc56a272" kind="variable"><name>latest_filtered_gaze_mm</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1aa1348910b7c717bdbb1e7f63cd04e352" kind="variable"><name>left_eye_openness</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a5ffdccbc098f75ce6e22577d6dc0fc98" kind="variable"><name>right_eye_openness</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a051976553f5a3e91c1542d4083d7fb2c" kind="variable"><name>left_eye_crop</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a2853836d8ee8c511ee94dc5bf66de863" kind="variable"><name>right_eye_crop</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_eye_info_1a1f098c7f55533bc74992da8c5c234818" kind="variable"><name>crop_requested</name></member>
-  </compound>
-  <compound refid="structgodot_1_1_gaze_server_impl_1_1_face_info" kind="struct"><name>godot::GazeServerImpl::FaceInfo</name>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1a3fec72d743c6e6ab00b1c8ec782122cd" kind="variable"><name>relative_transform</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1ab9cc30dbdc6656a445292d03b5eb6e9a" kind="variable"><name>detected</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1a33c30f627cba4b8383cd6be342fae30b" kind="variable"><name>head_pose_translation</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1aaf522bbdb13b3c48a929c6185a69ab50" kind="variable"><name>head_pose_rotation</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1af21d6fd45705915a035c0bfbfddaa892" kind="variable"><name>landmarks_2d</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1ab5ee2dafba1776ff99d5f492e6787079" kind="variable"><name>face_bbox</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1a82208e8cdf4b66066de44a867382cf29" kind="variable"><name>face_obb_2d</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1aebcfd702d3ffc7b5bc2a297859703b3e" kind="variable"><name>is_temporal_tracking</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1ab51e6d62ad845582d326077a77b34217" kind="variable"><name>roll_hint_rad</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1_1_face_info_1a987aa371cd56b25aa7e7134bb32d9849" kind="variable"><name>auto_roll_enabled</name></member>
-  </compound>
   <compound refid="class_gaze_1_1_face_model_geometry" kind="class"><name>Gaze::FaceModelGeometry</name>
-    <member refid="class_gaze_1_1_face_model_geometry_1afca1294199ae4740ac2a8fe44c789ba1" kind="variable"><name>EYE_X</name></member>
-    <member refid="class_gaze_1_1_face_model_geometry_1a23ff0975c0ab4f1e3c9caf3991c14a30" kind="variable"><name>EYE_Y</name></member>
-    <member refid="class_gaze_1_1_face_model_geometry_1a84919b4d0e3d9cb9c7d79111405d624b" kind="variable"><name>EYE_Z</name></member>
-    <member refid="class_gaze_1_1_face_model_geometry_1af888bf6b5ec7877f8de40f8e41c29e2d" kind="variable"><name>MOUTH_X</name></member>
-    <member refid="class_gaze_1_1_face_model_geometry_1aff8fb0524e710a2a1d1d88c0bb8ebdd5" kind="variable"><name>MOUTH_Y</name></member>
-    <member refid="class_gaze_1_1_face_model_geometry_1a63f96d72d5abc8748b9ed6deaa862896" kind="variable"><name>MOUTH_Z</name></member>
-    <member refid="class_gaze_1_1_face_model_geometry_1ad5f6b5a750464adbbec93ec32625b5fb" kind="variable"><name>DEFAULT_NOSE_Y</name></member>
-    <member refid="class_gaze_1_1_face_model_geometry_1a7891930a01556a0149e6909b3d1dfbb2" kind="variable"><name>DEFAULT_NOSE_Z</name></member>
+    <member refid="class_gaze_1_1_face_model_geometry_1a27ffbeab6033d45337c73e60a44d62bc" kind="function"><name>get_canonical_ipd_mm</name></member>
+    <member refid="class_gaze_1_1_face_model_geometry_1af679815fd80aa1b5326ecd1ef1ab489a" kind="function"><name>get_right_eye_origin_cv</name></member>
+    <member refid="class_gaze_1_1_face_model_geometry_1afeff4b761bbdb3c1623f25ca6bdeeb76" kind="function"><name>get_left_eye_origin_cv</name></member>
     <member refid="class_gaze_1_1_face_model_geometry_1a654c8d6715600eec0575f81a00ccae57" kind="function"><name>get_canonical_35pt_model_points</name></member>
     <member refid="class_gaze_1_1_face_model_geometry_1a6d96230baf87ff3ab96387090617445f" kind="function"><name>get_5pt_model_points</name></member>
     <member refid="class_gaze_1_1_face_model_geometry_1a3ebd03884df5df60fb3e9526c46956cc" kind="function"><name>get_canonical_godot_model_points</name></member>
@@ -266,12 +247,9 @@
     <member refid="classgodot_1_1_gaze_device_profile_1a1c2516bcf60719cafe7c82b43906531a" kind="variable"><name>logical_size_px</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1ad96796aa895b954a29ad1dfb1eded13e" kind="variable"><name>camera_offset_mm</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1ac01a8b0995238b429a6a802aaf0c8cf4" kind="variable"><name>camera_roll_deg</name></member>
-    <member refid="classgodot_1_1_gaze_device_profile_1a5b7176a5216c4259886b28f7836701d4" kind="variable"><name>camera_tilt_deg</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1ac48232eeebf65633c37dff903c9fbdd6" kind="variable"><name>camera_hfov_deg</name></member>
-    <member refid="classgodot_1_1_gaze_device_profile_1ae53a4b23ca41dfe3ae4f824980e98f7d" kind="function"><name>GDCLASS</name></member>
+    <member refid="classgodot_1_1_gaze_device_profile_1ad7648431835f8ed0d6be93ae14fb078b" kind="function"><name>GDCLASS</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1aec6c66bb88bbca4f77a4bd076fb26f77" kind="function"><name>_bind_methods</name></member>
-    <member refid="classgodot_1_1_gaze_device_profile_1ac05fa55b03c09dcc6a837a31a0004787" kind="function"><name>_write_to_config</name></member>
-    <member refid="classgodot_1_1_gaze_device_profile_1aec1f714eec061d62836e4a28cbd33da5" kind="function"><name>_read_from_config</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1a335f57c97a0d0aac897d5f94a4fa146a" kind="function"><name>GazeDeviceProfile</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1a24dcb05bfd5d7776891f903bfdaed812" kind="function"><name>~GazeDeviceProfile</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1a3283fa6836493c591607a9de16e367a1" kind="function"><name>get_pixel_pitch_mm</name></member>
@@ -282,8 +260,6 @@
     <member refid="classgodot_1_1_gaze_device_profile_1a17c5f82e05c28a962cb67c3fddeef320" kind="function"><name>set_camera_offset_mm</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1a39e6847212ed289d18a30c732732c2e6" kind="function"><name>get_camera_roll_deg</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1ad19faab3f4b714ae155d1af122db6f03" kind="function"><name>set_camera_roll_deg</name></member>
-    <member refid="classgodot_1_1_gaze_device_profile_1a7b418349f47406a25d1e4927ff6ae68b" kind="function"><name>get_camera_tilt_deg</name></member>
-    <member refid="classgodot_1_1_gaze_device_profile_1acba94e509db1bc790fa7cddc880eccb4" kind="function"><name>set_camera_tilt_deg</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1a0cd86629332f2c479eb44aefbbdfeae5" kind="function"><name>get_camera_hfov_deg</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1ae5d1ab74834ee13f1b8b4ba6753d5f16" kind="function"><name>set_camera_hfov_deg</name></member>
     <member refid="classgodot_1_1_gaze_device_profile_1aedfb9a01436888144ebc6cc7ef557127" kind="function"><name>get_physical_size_mm</name></member>
@@ -309,6 +285,17 @@
     <member refid="classgodot_1_1_gaze_display_server_1add7bf321ddc91559f712ad94a7917e05" kind="variable"><name>singleton</name></member>
     <member refid="classgodot_1_1_gaze_display_server_1a4716f0f907f35fe1f1ec6dd6642cc78b" kind="function"><name>GDCLASS</name></member>
     <member refid="classgodot_1_1_gaze_display_server_1ab1d747def19d24dde50197d31266d4e4" kind="function"><name>_bind_methods</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1a4dcfe70334febbf31f354676ed672019" kind="function"><name>resolve_screen_index</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1a603bde3d3f0908c6cf85d2ab671d753d" kind="function"><name>is_headless</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1a4328fbdc0b29ea9bfc17a580d913759b" kind="function"><name>native_window_handle</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1a85d5e8d6e392a2850b986b040c4d1deb" kind="function"><name>default_display_metrics</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1a44cf17986e4048f8cd729305e6d873c6" kind="function"><name>default_window_rect</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1af611bb5e3de13b706fb9306a60abfa53" kind="function"><name>default_mouse_position</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1ad5f8dcad4f80de3ab7c3117aebd5df2c" kind="function"><name>default_mouse_button_state</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1ac0bd61f627d9a090e5444ab6e0f2c404" kind="function"><name>query_display_metrics</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1a2b155d9d014265c129f0c23e982b25ad" kind="function"><name>query_window_rect</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1a422dccabf5c6f202d683e5c443103367" kind="function"><name>query_mouse_position</name></member>
+    <member refid="classgodot_1_1_gaze_display_server_1a454572d2fc039529d82d300bb5c06b8f" kind="function"><name>query_mouse_button_state</name></member>
     <member refid="classgodot_1_1_gaze_display_server_1a861f77bfb3cc1b118f5d6911841de687" kind="function"><name>GazeDisplayServer</name></member>
     <member refid="classgodot_1_1_gaze_display_server_1aef37851753dcc700700bfdd3a09f7c78" kind="function"><name>~GazeDisplayServer</name></member>
     <member refid="classgodot_1_1_gaze_display_server_1aec81508eb77a870a1a2f61c908d90c3b" kind="function"><name>get_screen_size_mm</name></member>
@@ -399,12 +386,14 @@
   </compound>
   <compound refid="struct_gaze_1_1_gaze_frame_data" kind="struct"><name>Gaze::GazeFrameData</name>
     <member refid="struct_gaze_1_1_gaze_frame_data_1ad7bf761e8cbdde42935b54a7e439168f" kind="variable"><name>camera_raw_bgr</name></member>
+    <member refid="struct_gaze_1_1_gaze_frame_data_1a639b2a4d00cc49a5a947c0b42952b857" kind="variable"><name>internal_sensor_oriented_bgr</name></member>
     <member refid="struct_gaze_1_1_gaze_frame_data_1acfd11c4b0c614c6e3e0bdc5aad13a55e" kind="variable"><name>internal_rotated_frame_bgr</name></member>
     <member refid="struct_gaze_1_1_gaze_frame_data_1a53967e0485b1aad835e25fdfb6037abb" kind="variable"><name>camera_width</name></member>
     <member refid="struct_gaze_1_1_gaze_frame_data_1aa2e34bef1a2ac28aef044348677597a2" kind="variable"><name>camera_height</name></member>
     <member refid="struct_gaze_1_1_gaze_frame_data_1afe16d0d4c56153344da98e8bb9d5ff68" kind="variable"><name>timestamp</name></member>
     <member refid="struct_gaze_1_1_gaze_frame_data_1a8405b16c4c323a38067767da18113d16" kind="variable"><name>camera_focal_length_px</name></member>
     <member refid="struct_gaze_1_1_gaze_frame_data_1ae19aa9174c7dc5c3ec812bfa265d89d8" kind="variable"><name>camera_fov_degrees</name></member>
+    <member refid="struct_gaze_1_1_gaze_frame_data_1aeb0209f7264f487289c6b9dda8ebbc80" kind="variable"><name>camera_roll_deg</name></member>
     <member refid="struct_gaze_1_1_gaze_frame_data_1a17814e1963c875e0da1b0f0aaa41ada5" kind="variable"><name>roll_hint_rad</name></member>
     <member refid="struct_gaze_1_1_gaze_frame_data_1aad5264e8238f9df46ae942dca284d30b" kind="variable"><name>auto_roll_enabled</name></member>
     <member refid="struct_gaze_1_1_gaze_frame_data_1aaed00805f0700f1ee3ebba5ad95fab86" kind="variable"><name>face_bbox</name></member>
@@ -451,6 +440,7 @@
   <compound refid="struct_gaze_1_1_gaze_mouse_point" kind="struct"><name>Gaze::GazeMousePoint</name>
     <member refid="struct_gaze_1_1_gaze_mouse_point_1a43c6662db6179bc5644b4c490ab6dc72" kind="variable"><name>x</name></member>
     <member refid="struct_gaze_1_1_gaze_mouse_point_1a1294f054b00e1a636d84860640ac1330" kind="variable"><name>y</name></member>
+    <member refid="struct_gaze_1_1_gaze_mouse_point_1af46264210517071a9ea8e74c1dbd0f5d" kind="variable"><name>valid</name></member>
   </compound>
   <compound refid="classgodot_1_1_gaze_pipeline_config" kind="class"><name>godot::GazePipelineConfig</name>
     <member refid="classgodot_1_1_gaze_pipeline_config_1a0c1ad6611d203d2c4e09766e55b36d75" kind="variable"><name>config</name></member>
@@ -458,29 +448,141 @@
     <member refid="classgodot_1_1_gaze_pipeline_config_1a259c16d7f95e64721b41d2d6ba21ee79" kind="function"><name>_bind_methods</name></member>
     <member refid="classgodot_1_1_gaze_pipeline_config_1ab71d1bf37f357ea809bb9a646f7d434a" kind="function"><name>GazePipelineConfig</name></member>
     <member refid="classgodot_1_1_gaze_pipeline_config_1ae875ce5fe20f0ed392b07761fcf888d2" kind="function"><name>~GazePipelineConfig</name></member>
-    <member refid="classgodot_1_1_gaze_pipeline_config_1a194860cae58e4c270647bd0661ee5d95" kind="function"><name>set_pitch_t_gain</name></member>
-    <member refid="classgodot_1_1_gaze_pipeline_config_1a36d27ff51dc43fdb2772883aea646d70" kind="function"><name>get_pitch_t_gain</name></member>
-    <member refid="classgodot_1_1_gaze_pipeline_config_1ad47be66eea9d4b098abb9d72f0daaaf7" kind="function"><name>set_yaw_t_gain</name></member>
-    <member refid="classgodot_1_1_gaze_pipeline_config_1aea1d7c9a98ec54e90e76fd8e8b30d429" kind="function"><name>get_yaw_t_gain</name></member>
-    <member refid="classgodot_1_1_gaze_pipeline_config_1a60d68a23b844e4f0ceee2f6f554d3c4b" kind="function"><name>set_nose_z</name></member>
-    <member refid="classgodot_1_1_gaze_pipeline_config_1a973c36c1b072454acdf53b6b6c26e7ba" kind="function"><name>get_nose_z</name></member>
-    <member refid="classgodot_1_1_gaze_pipeline_config_1a21207eeb4a02713da93ad26b2a4a27ee" kind="function"><name>set_ipd_mm</name></member>
-    <member refid="classgodot_1_1_gaze_pipeline_config_1a9b1757ebb73b330452cc2316b36660fb" kind="function"><name>get_ipd_mm</name></member>
     <member refid="classgodot_1_1_gaze_pipeline_config_1a296f11eb0223dfdf4beed9a016ecf577" kind="function"><name>set_desired_camera_size</name></member>
     <member refid="classgodot_1_1_gaze_pipeline_config_1aadc34335e6303754d68fbf4cc452c2d7" kind="function"><name>get_desired_camera_size</name></member>
     <member refid="classgodot_1_1_gaze_pipeline_config_1aeec3c1e201b40e54505c24126f6b7e9f" kind="function"><name>set_debug_image_throttle_interval</name></member>
     <member refid="classgodot_1_1_gaze_pipeline_config_1a74c56ae29b9dd4151d13b8b25621b734" kind="function"><name>get_debug_image_throttle_interval</name></member>
     <member refid="classgodot_1_1_gaze_pipeline_config_1a53d294b823e622f3bf4af870f8890a7f" kind="function"><name>get_config</name></member>
   </compound>
-  <compound refid="classgodot_1_1_gaze_profile" kind="class"><name>godot::GazeProfile</name>
-    <member refid="classgodot_1_1_gaze_profile_1a72da57809da10886f2ad18b62a0291e3" kind="function"><name>GDCLASS</name></member>
-    <member refid="classgodot_1_1_gaze_profile_1aad9f7a5ea62145110e745b30bc97b479" kind="function"><name>_bind_methods</name></member>
-    <member refid="classgodot_1_1_gaze_profile_1a7af0d3d12ddc67300dfca8108ed5c242" kind="function"><name>_write_to_config</name></member>
-    <member refid="classgodot_1_1_gaze_profile_1aa9fb7efd4536482af7e93e6f30e5d8fe" kind="function"><name>_read_from_config</name></member>
-    <member refid="classgodot_1_1_gaze_profile_1a0a2e19ab32ed8b535d1c25683c37dc16" kind="function"><name>GazeProfile</name></member>
-    <member refid="classgodot_1_1_gaze_profile_1ac1fcd21b71d65af31406c93227e0a282" kind="function"><name>~GazeProfile</name></member>
-    <member refid="classgodot_1_1_gaze_profile_1a751766762f982193e4a8143a5bfc6228" kind="function"><name>save_to_file</name></member>
-    <member refid="classgodot_1_1_gaze_profile_1a38b47669054da826a662fa40e24d358b" kind="function"><name>load_from_file</name></member>
+  <compound refid="class_gaze_1_1_gaze_pipeline_core" kind="class"><name>Gaze::GazePipelineCore</name>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a4b3c62ad5c8a7e042ae4e82a60defe30" kind="variable"><name>active_config</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a2db123afce9ad8193ecb30353a49454a" kind="variable"><name>roll_filter</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a55d940d8a894cc5124c28786b9a60073" kind="variable"><name>face_found</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ad4dcfda98d16a12d8ac3d2c1bb8b23db" kind="variable"><name>tracking_mode</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a9f439a85c109b2b9473c6c442c0fd798" kind="variable"><name>roi_anchor_face</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a729e8e5459f29de403a5232bd7791bf4" kind="variable"><name>roi_phys_w_mm</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a9ae6eced5c63e7f94ae1ac335c72ccbc" kind="variable"><name>roi_phys_h_mm</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a569ac55c9a6b70da726c7e47ae683c97" kind="variable"><name>last_rvec</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a8ab0c51fed2ff6f3f873132a5881842c" kind="variable"><name>last_tvec</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ab535b4a04e491947c851eef7f7cfcb55" kind="variable"><name>last_roll_hint_rad</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a9696bb0ceb8ea0f8e4ed9906dd7d3766" kind="variable"><name>last_frame_w</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1aa292274c3a8c7dcb607647ac26c7da37" kind="variable"><name>last_frame_h</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1aaab9912daa1e4e9821389d2b8fc37683" kind="variable"><name>yunet_width</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a32a3763561ca3b30b81e1fb21c59e499" kind="variable"><name>yunet_height</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1aa195863d0e9827eb1e10787dc27b7494" kind="variable"><name>yunet_is_nhwc</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1af8f5690f492d9c6733d3593cd0ba9b11" kind="variable"><name>yunet_anchors</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a24cd370d8e241c8d22174b5631a0f26a" kind="variable"><name>yunet_scratch_bgr</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1aad700feadd3de55dafb04b71b5750b4a" kind="variable"><name>yunet_input_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a73f581a6e68fb5e4d0def710770836b5" kind="variable"><name>landmark_scratch_bgr</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ae70e843e5e5677cc4ab92cf2fd40937e" kind="variable"><name>landmark_input_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a4b0e8347d342e8ded77e23f33803afb0" kind="variable"><name>left_eye_32_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a84e7287fe8858a7cafff85d46ee64597" kind="variable"><name>right_eye_32_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a81303a9a448be1dbb023d7b41d76f861" kind="variable"><name>adas_left_eye_60_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1af02740086ae84ea698428bc3a2987f4f" kind="variable"><name>adas_right_eye_60_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ac5a9f3a54121dab6c9b42e0ddf4bcbbd" kind="variable"><name>head_pose_angles_deg</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a5294a4f1313a7f4438dc47a81c28089c" kind="function"><name>orient_sensor_frame</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a741ab9d079932c3fa0d79b1fb4ed2e69" kind="function"><name>apply_roll_hint</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ad1b8d2da1ce3c052a398cbf32473b00b" kind="function"><name>solve_head_pose</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a618e1dad8110a77cbcc81d6623be4b36" kind="function"><name>extract_eye_crops</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a6e6e98947d40b3a18ddcea2886f433e5" kind="function"><name>unroll_to_canonical_godot_camera</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1aa7fd7fb1c239890106d4b26d14d3f5f2" kind="function"><name>GazePipelineCore</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a38da343515fbc809b3ece84f9b9630f3" kind="function"><name>set_config</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a3955086fa31841614b679e6e481272a0" kind="function"><name>get_config</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1aeb5d9480d3c3cdf7dfbb986bb0ba179a" kind="function"><name>configure_yunet</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a2e3e4f4a7e824e4c96ded5a7ffaab51d" kind="function"><name>reset_face_tracking</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ad4ccef522afce8b0ebf8bb6b455af9cb" kind="function"><name>reset_tracker</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a182d60da6b59a3296b3323c9b13ae3cf" kind="function"><name>get_tracking_mode</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a8fc40c01513151aec892e5a1f254fd11" kind="function"><name>is_face_found</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a8be8142f5a30eee4ef0ce637fb18b292" kind="function"><name>begin_frame</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a052f7e9ed940527af6e5fef4ff40a9b2" kind="function"><name>apply_yunet_result</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1afad6e2bb781270f24f224382e8931d16" kind="function"><name>prepare_landmarks</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a8cd15afe6f13f7dbf9f571e756176539" kind="function"><name>finish_landmarks_and_solve_pose</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a9df5baccc86187b2efc79bf5743ad050" kind="function"><name>prepare_eyes_and_gaze</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a1ef647c8e38c69e490114b9bd7ad40e8" kind="function"><name>finish_frame</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ada1a9c26c22d92b5e1aa47d69d5f4262" kind="function"><name>finish_no_face</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ae1b103fbebcfad85bcf724728e339d51" kind="function"><name>get_yunet_anchors</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1aefb8aaa3e38fcecbee273ab76af01821" kind="function"><name>get_yunet_width</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a11ad934c360f4bccc45fdf8aa1361c43" kind="function"><name>get_yunet_height</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1af4551ab0a63444c695507d9222d912c9" kind="function"><name>get_yunet_is_nhwc</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ab888e33d9075e0e11ccd6ec64567c008" kind="function"><name>get_yunet_input_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a057185f3e862a20f1b093a6b9bd98285" kind="function"><name>get_landmark_input_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1aac2473e2b43b0842d503bf8e2ce3f3d7" kind="function"><name>get_left_eye_32_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a5d61914fe0e2c192f4c279b2220bb9d4" kind="function"><name>get_right_eye_32_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a70bf91f565780c227ba497e8b56bd729" kind="function"><name>get_adas_left_eye_60_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1ad5fd9496472c1727527d3b4d583823fb" kind="function"><name>get_adas_right_eye_60_tensor</name></member>
+    <member refid="class_gaze_1_1_gaze_pipeline_core_1a93f3172481027c1931306e917e1fcbb1" kind="function"><name>get_head_pose_angles_deg</name></member>
+  </compound>
+  <compound refid="classgodot_1_1_gaze_pipeline_runner" kind="class"><name>godot::GazePipelineRunner</name>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a489cf9dde22a22e7de697eea31b60718" kind="variable"><name>lifecycle_mutex</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a35ead88177fe31ce4e46049366b61f03" kind="variable"><name>pipeline</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a4f97deff67f5f8750e4d7592999f8f44" kind="variable"><name>active_read_data</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a8eeb7334904ff206e99e2b38b7e5eff3" kind="variable"><name>active_config</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a58164ee505f97eb02dab30e34f522774" kind="variable"><name>pipeline_config_resource</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a8894b9e038c1e220cde6b30a38ac58aa" kind="variable"><name>active_trackers</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a1a75762cd0d2e83c7d1993b1e429cc52" kind="function"><name>start_processing_locked</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1aad3cda63927f19d9ab126891b9fafded" kind="function"><name>stop_processing_locked</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a9108c0c73d307d38e0956fa8abfe66f2" kind="function"><name>GazePipelineRunner</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a05f0769fc39ab8d5be919a4fea845204" kind="function"><name>~GazePipelineRunner</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a92ba5bfb4a4e472cfd3395ab12110c48" kind="function"><name>GazePipelineRunner</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a6204eba827176be7ffa5d8950752a412" kind="function"><name>operator=</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a1645aa6f08019585bde7e8d57d7a118f" kind="function"><name>init_from_settings</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1acd5a8fcb348c1d73945f55296a6c2cef" kind="function"><name>destroy_pool_wrappers</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a6dd011bffac15f6c9ca947ed54615f7e" kind="function"><name>start_processing</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1aeeff7f1d47e837542c2272b5670ae38e" kind="function"><name>stop_processing</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a88d886f7213beb9def4ddb511794e09a" kind="function"><name>start_tracking</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a83b326304780443636cb263098aa1f84" kind="function"><name>stop_tracking</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a2419eab3fea90c0a2054896c8aae6389" kind="function"><name>deferred_stop_check</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1acb326a8ab6ea9b8224940c02a1189861" kind="function"><name>is_tracking_active</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1add339e3ea62cb0a9c8765d7954c1a057" kind="function"><name>get_active_tracker_count</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1aa979c9853617192bf5c38775e23fbe83" kind="function"><name>reset_trackers_to_zero</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a884edea54245376b324b2c7ac852c4b4" kind="function"><name>clear_work_queue</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1ad41982c57df46a5f283f3389df013994" kind="function"><name>set_pipeline_config</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a1650ab22eb42c492b9695fe313f17ec5" kind="function"><name>get_pipeline_config</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a45861dfdb8acc55c675b9c5f0ec43123" kind="function"><name>get_active_config</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a7e430e1bb5971ecd79123e2d012d5e4d" kind="function"><name>pop_completed_result</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a3abfe5bbc68bc78327890ce6d0848c67" kind="function"><name>swap_active_read_data</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1ac39025f16d0d81a2df262be2a88d145f" kind="function"><name>submit_camera_frame</name></member>
+    <member refid="classgodot_1_1_gaze_pipeline_runner_1a1612cf84b5851c5657034456ceee7d12" kind="function"><name>get_pipeline_stage_timings</name></member>
+  </compound>
+  <compound refid="classgodot_1_1_gaze_pointer_controller" kind="class"><name>godot::GazePointerController</name>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a1224b8d4c8ed0bc05e57bfba08fb8d1b" kind="variable"><name>pointer_mutex</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1ad2a2be6585dab9157d336c395dbd0238" kind="variable"><name>mouse_emulation</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1aa7e975111fc9d3028bf37d3e7d589707" kind="variable"><name>emulate_gaze_from_mouse</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a65343dfbe63777ef54730c35ea673c0d" kind="variable"><name>emulate_mouse_from_gaze</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a1b165503224611eeb71a83d2649d88df" kind="variable"><name>default_clamping</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a88955f3599f4584de29bcf44da094bf3" kind="variable"><name>mouse_filter_recenter_needed</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1ab98604414141fe4c80901a75190996f7" kind="variable"><name>mouse_filter_x</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a0e9dd9add7b4dbb37963a9e8dc148113" kind="variable"><name>mouse_filter_y</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a92b79590f3dc34f61e497f6ad519e578" kind="variable"><name>last_emulated_mouse_pos</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a5ca554dbb615cb93586b546d07cd75c9" kind="variable"><name>last_emulated_mouse_time_usec</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a4207d748b3691904a73edf1694848142" kind="variable"><name>last_camera_face_detected_usec</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1abe26746dac9c34616ae2d4822c79b2e4" kind="variable"><name>blink_state_machine</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a343c0fe28a0c5df2520bc82b58c60b0c" kind="function"><name>GazePointerController</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a91d9feb243f5d53ae83e5900de6484d7" kind="function"><name>~GazePointerController</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a24cad88fc6804a3e8f67aa31e8bfa35d" kind="function"><name>GazePointerController</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a3ff003711b29a14b21fa7dd487d2cd7e" kind="function"><name>operator=</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a04f13bf448f90530e7ee320e23c0f03e" kind="function"><name>set_emulate_gaze_from_mouse</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a94d937e7a7df1579d9a5091fded7d355" kind="function"><name>get_emulate_gaze_from_mouse</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1ac48d3dbe0e937087dcabf14b21d088e5" kind="function"><name>is_mouse_emulated</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a03dc80ccaf0cef4eb7fcb8359b89c048" kind="function"><name>set_emulate_mouse_from_gaze</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a344e0b89de69a573a83597d025f21906" kind="function"><name>get_emulate_mouse_from_gaze</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a1457cab690c6a3d95d7faada93ad37e3" kind="function"><name>set_default_clamping</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a47287ba083ae8021c40f9bf9b43987f2" kind="function"><name>is_clamping_by_default</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a67925b5986cb1f3e6bf4b83821041cd4" kind="function"><name>is_physical_mouse_still</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a8a6185901c7e88f6040f48fa720644e5" kind="function"><name>is_physical_mouse_active</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a3ce912db01d137f863c2996a83803699" kind="function"><name>set_mouse_stillness_duration</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1ad596983e75dfa309f620ca925089013e" kind="function"><name>get_mouse_stillness_duration</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a8d24edc0788d1b9ba8e2d73093cd8fda" kind="function"><name>set_mouse_stillness_threshold_px</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a34ddb5088641a1a685f25182ca2d0750" kind="function"><name>get_mouse_stillness_threshold_px</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a4cfd9bb561f7e0c60ee23315c337c757" kind="function"><name>set_mouse_emulation_transition_sec</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1ad19c3ddc30d7a68571c01e73e5f06f5c" kind="function"><name>get_mouse_emulation_transition_sec</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a97b5c2d0ffdffc1ddae9745eff30c8bd" kind="function"><name>update_arbitration</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1aeb7e6fd2ce2fb499a25949c0a4b8257b" kind="function"><name>notify_camera_event</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a28764b5025a5bf0caeabbe6eace57720" kind="function"><name>process_camera_gaze_for_mouse</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1ad28d46756384630addf2c0de39925beb" kind="function"><name>process_camera_no_face</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a34ff7cf408803c581a971b0ceefe59f3" kind="function"><name>build_emulated_event_payload</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a0567d007c2ef6d16095cc7ac09b5343e" kind="function"><name>stop_processing</name></member>
+    <member refid="classgodot_1_1_gaze_pointer_controller_1a6a6fd2f15f1cdab0c186dcffc59b151c" kind="function"><name>reset</name></member>
   </compound>
   <compound refid="struct_gaze_1_1_gaze_rect" kind="struct"><name>Gaze::GazeRect</name>
     <member refid="struct_gaze_1_1_gaze_rect_1a5c9aab1e503d77b7156b949cbcf26e0c" kind="variable"><name>x</name></member>
@@ -493,29 +595,13 @@
   </compound>
   <compound refid="classgodot_1_1_gaze_server" kind="class"><name>godot::GazeServer</name>
     <member refid="classgodot_1_1_gaze_server_1a3461f2ec537f43a7a43dcddf5405e72a" kind="variable"><name>singleton</name></member>
-    <member refid="classgodot_1_1_gaze_server_1ac0312c6b45c884e545c26e4ab5ccc9c4" kind="variable"><name>impl</name></member>
-    <member refid="classgodot_1_1_gaze_server_1ad5f1da8844b09ec60dafed378d4e1c61" kind="variable"><name>state_mutex</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a231b47d5a6f5a879a8906cfdfd9ecaf1" kind="variable"><name>active_read_data</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a0ff9b43ac2b858a691e90023fe3c6da7" kind="variable"><name>pipeline</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a070f996c860b3583534c447ef572d85d" kind="variable"><name>active_config</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a2be41378d35470abeca82cbb35e386bd" kind="variable"><name>mouse_emulation</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a7c5afb606a0ec9dce75f7a0280978532" kind="variable"><name>current_frame_id</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a62ebf5714bf72aad3548260b119a9145" kind="variable"><name>last_event_time_usec</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a49da3dc9f0ece8f00da8cfc8167e5619" kind="variable"><name>last_gaze_pos</name></member>
-    <member refid="classgodot_1_1_gaze_server_1aa0342129a65fe5f48fa43cf1284af75b" kind="variable"><name>last_screen_pos</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a0a1b73a01fc31e5d80abbcdae42c74c3" kind="variable"><name>most_recent_event</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a26ac1af3981bd5cfc65e31135e05aadb" kind="variable"><name>event_factory</name></member>
-    <member refid="classgodot_1_1_gaze_server_1ab68c4c7c72bb93bdfa4a2a30e8747c2c" kind="variable"><name>active_trackers</name></member>
-    <member refid="classgodot_1_1_gaze_server_1aec790c04c4ec144b96a0ca6af9889c53" kind="variable"><name>emulate_gaze_from_mouse</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a22ff5b2bdc82b756f92bda275b32f787" kind="variable"><name>emulate_mouse_from_gaze</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a60c1bb772b475039fe5c0d08ff10ba3b" kind="variable"><name>default_clamping</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a8e6189da4ce0b7014b6af787b050099a" kind="variable"><name>mouse_filter_recenter_needed</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a1386c9d4e4c564425c8a64327a7d2d7c" kind="variable"><name>mouse_filter_x</name></member>
-    <member refid="classgodot_1_1_gaze_server_1ae77c8385bab415c0c791360aa423d208" kind="variable"><name>mouse_filter_y</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a75d41700df5eb94c58f747732e6d892b" kind="variable"><name>last_camera_face_detected_usec</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a448d273c53084421292d520d92023005" kind="variable"><name>blink_state_machine</name></member>
+    <member refid="classgodot_1_1_gaze_server_1aa966519ebf78de63c4ada9df0898c623" kind="variable"><name>tracking_state</name></member>
+    <member refid="classgodot_1_1_gaze_server_1a6e40f9da5c264805e8451078231932af" kind="variable"><name>pipeline_runner</name></member>
+    <member refid="classgodot_1_1_gaze_server_1af4bdf314fec44cf614b22fcf6dc9a3b1" kind="variable"><name>pointer_controller</name></member>
     <member refid="classgodot_1_1_gaze_server_1a46678cc0d95b93dbab8f2db064f9f533" kind="variable"><name>DEVICE_ID_GAZE_SYNTHETIC</name></member>
     <member refid="classgodot_1_1_gaze_server_1a3768608882fa29f1315d5f153e9325ba" kind="function"><name>GDCLASS</name></member>
+    <member refid="classgodot_1_1_gaze_server_1a6574c8b49543d9904490d58393240d2e" kind="function"><name>disconnect_process_if_connected</name></member>
+    <member refid="classgodot_1_1_gaze_server_1a0a060733237f0cb183fd433ad08ad6cb" kind="function"><name>dispatch_pointer_actions</name></member>
     <member refid="classgodot_1_1_gaze_server_1abdaec16f7e618f7f7dbf81d859bef70f" kind="function"><name>_bind_methods</name></member>
     <member refid="classgodot_1_1_gaze_server_1a8b8ae459b933ffd1418be7e1bab0bdcf" kind="function"><name>get_singleton</name></member>
     <member refid="classgodot_1_1_gaze_server_1a0e8a54ed102a8d9b04ad0604dc8dd468" kind="function"><name>is_synthetic_mouse_event</name></member>
@@ -530,15 +616,13 @@
     <member refid="classgodot_1_1_gaze_server_1a7816e27a1bf9d2ea7e1896e1e7393ecd" kind="function"><name>get_most_recent_event</name></member>
     <member refid="classgodot_1_1_gaze_server_1a8c24dd37784ddfea15b0f0e4d2d99255" kind="function"><name>ensure_process_connected</name></member>
     <member refid="classgodot_1_1_gaze_server_1a9d81a069fba97ef90f81c4651c905221" kind="function"><name>trigger_process</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a26c611815fc3e9d8d5844b350c1f00e4" kind="function"><name>start_processing</name></member>
+    <member refid="classgodot_1_1_gaze_server_1a24e638333115825f963b423ad39cd1f1" kind="function"><name>start_processing</name></member>
     <member refid="classgodot_1_1_gaze_server_1a068ee3727ded8f206a8898d284bb7ca2" kind="function"><name>stop_processing</name></member>
     <member refid="classgodot_1_1_gaze_server_1afc948682ecd5fe2317b82169d9916527" kind="function"><name>reset</name></member>
     <member refid="classgodot_1_1_gaze_server_1a9109d8c9a0f034f68552618a88cbabda" kind="function"><name>get_active_tracker_count</name></member>
     <member refid="classgodot_1_1_gaze_server_1a9f06a6233350dbe044526719255f87b3" kind="function"><name>set_device_profile</name></member>
     <member refid="classgodot_1_1_gaze_server_1a84899cb0aaa66991f20504eead1e7ef2" kind="function"><name>get_device_profile</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a8dfacc0a1776b333bef03fdf24bb664c" kind="function"><name>set_camera_offsets</name></member>
-    <member refid="classgodot_1_1_gaze_server_1ac083b079e13f32a51d9859cefd68e363" kind="function"><name>get_camera_offset</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a4a8f6dbbf0b2080afb15acc00ee34929" kind="function"><name>get_camera_tilt</name></member>
+    <member refid="classgodot_1_1_gaze_server_1a78dabc4d2d441f99a77249bd6c41385c" kind="function"><name>load_device_profile_from_settings</name></member>
     <member refid="classgodot_1_1_gaze_server_1a8dd9eaf9ec5b4d7087fbf7ee67608233" kind="function"><name>set_camera_vision_rid</name></member>
     <member refid="classgodot_1_1_gaze_server_1a23ef211266a122096071770531bf0188" kind="function"><name>get_camera_vision_rid</name></member>
     <member refid="classgodot_1_1_gaze_server_1a6c5dece3b44bcea175d4cc179b409560" kind="function"><name>set_pipeline_config</name></member>
@@ -547,13 +631,10 @@
     <member refid="classgodot_1_1_gaze_server_1a3e32c11465ece904320d1ae711c0769a" kind="function"><name>get_head_transform</name></member>
     <member refid="classgodot_1_1_gaze_server_1af5cf0844dea36e86a1de240cd848e8d4" kind="function"><name>get_head_position</name></member>
     <member refid="classgodot_1_1_gaze_server_1a26360d82adce8cff33abf39cd378a726" kind="function"><name>get_head_rotation</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a9c84033e127ecfa6ded08076022fb381" kind="function"><name>get_head_pose_origin_mm</name></member>
     <member refid="classgodot_1_1_gaze_server_1a301995dcbe7c593d29373db73f940e9e" kind="function"><name>get_head_pose_euler_deg</name></member>
     <member refid="classgodot_1_1_gaze_server_1a8f171849382e69b4186aa25a4ad22503" kind="function"><name>set_face_pose</name></member>
     <member refid="classgodot_1_1_gaze_server_1a0db0740d2f0d179074d1ead83a91194a" kind="function"><name>set_face_transform</name></member>
     <member refid="classgodot_1_1_gaze_server_1a43d4718cc5e5d7a21b68a21f69bc8a99" kind="function"><name>get_face_landmarks_2d</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a5d88b346f9e1a6237ee15c1c1ef92068" kind="function"><name>get_face_landmarks</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a0667e341f52790f2e381e6aaaa6a105f" kind="function"><name>get_debug_landmarks</name></member>
     <member refid="classgodot_1_1_gaze_server_1aa6b3cfe29fb3810f41d4ddb8d88833aa" kind="function"><name>set_face_landmarks_2d</name></member>
     <member refid="classgodot_1_1_gaze_server_1ae2ae3f7bc392406c24e50eede9c87b36" kind="function"><name>get_face_bbox</name></member>
     <member refid="classgodot_1_1_gaze_server_1adf18b6b05f4b1f9bcbc05a7fa26c4ec4" kind="function"><name>set_face_bbox</name></member>
@@ -572,9 +653,6 @@
     <member refid="classgodot_1_1_gaze_server_1ad7965f98a4207bed8c25ba736a2c1658" kind="function"><name>set_gaze</name></member>
     <member refid="classgodot_1_1_gaze_server_1a1c44fde1217e97ac46d191150a674bcf" kind="function"><name>get_gaze_screen_px</name></member>
     <member refid="classgodot_1_1_gaze_server_1aa7035530f707a20e028495f8b7b69b06" kind="function"><name>get_gaze_screen_mm</name></member>
-    <member refid="classgodot_1_1_gaze_server_1aa1d950de7895ef3f43bd6d67eabcf2ca" kind="function"><name>get_gaze_screen</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a63375206a4c74088edb4500c6702a9a3" kind="function"><name>get_projected_gaze</name></member>
-    <member refid="classgodot_1_1_gaze_server_1ac4390add8c2585c8caa0b4c14b994bdd" kind="function"><name>get_projected_gaze_mm</name></member>
     <member refid="classgodot_1_1_gaze_server_1aacf26a60eb26edf8f2ed09355d643021" kind="function"><name>get_left_eye_openness</name></member>
     <member refid="classgodot_1_1_gaze_server_1aeaacec721c84239197b9d69c74ebb7a2" kind="function"><name>get_right_eye_openness</name></member>
     <member refid="classgodot_1_1_gaze_server_1a843b66b74a15a2c9286db6defc105c4e" kind="function"><name>set_eye_openness</name></member>
@@ -612,8 +690,6 @@
     <member refid="classgodot_1_1_gaze_server_1a8e179acc82ed2a105a70f6b74630d272" kind="function"><name>set_mouse_stillness_threshold_px</name></member>
     <member refid="classgodot_1_1_gaze_server_1a1bbf59a09b2596bbb043310011e478ec" kind="function"><name>get_mouse_stillness_threshold_px</name></member>
     <member refid="classgodot_1_1_gaze_server_1a40d425b642ba56d62d37416b0377e4e1" kind="function"><name>get_canonical_viewport_size</name></member>
-    <member refid="classgodot_1_1_gaze_server_1a69aea5a350ec6f94e19994b549cc6d19" kind="function"><name>set_mouse_emulation_dwell_sec</name></member>
-    <member refid="classgodot_1_1_gaze_server_1ae0e1af81160134c07f3e6d8e8a9dde24" kind="function"><name>get_mouse_emulation_dwell_sec</name></member>
     <member refid="classgodot_1_1_gaze_server_1a5a2a0eaa64ef70ccb6890350e1dd35fd" kind="function"><name>set_mouse_emulation_transition_sec</name></member>
     <member refid="classgodot_1_1_gaze_server_1a8fb306926594759c067502e92a386e71" kind="function"><name>get_mouse_emulation_transition_sec</name></member>
     <member refid="classgodot_1_1_gaze_server_1a410161fe022a9685b7ee2fb0df7c13b1" kind="function"><name>set_verbosity</name></member>
@@ -626,13 +702,6 @@
     <member refid="classgodot_1_1_gaze_server_event_factory_1ad0a497c92c706cf64b6eccd235d5cc5a" kind="function"><name>~GazeServerEventFactory</name></member>
     <member refid="classgodot_1_1_gaze_server_event_factory_1af9adab444b2d4e83613deb1440e550db" kind="function"><name>create_gaze_event</name></member>
     <member refid="classgodot_1_1_gaze_server_event_factory_1af351219502d4291170f9959101055046" kind="function"><name>create_missing_event</name></member>
-  </compound>
-  <compound refid="structgodot_1_1_gaze_server_impl" kind="struct"><name>godot::GazeServerImpl</name>
-    <member refid="structgodot_1_1_gaze_server_impl_1a6429e3701c26355d705624edbd5a1186" kind="variable"><name>display</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1a140593a52373394f82c4685bc766568e" kind="variable"><name>camera</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1ab6f4f38e6fc62c8c5fa3ba777f47d2ff" kind="variable"><name>face</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1a1f6d9c8865a107840770ca888630d6ba" kind="variable"><name>eye</name></member>
-    <member refid="structgodot_1_1_gaze_server_impl_1a92f1c9184aaa959459c84cce876abf30" kind="variable"><name>pipeline_config</name></member>
   </compound>
   <compound refid="classgodot_1_1_gaze_tracker" kind="class"><name>godot::GazeTracker</name>
     <member refid="classgodot_1_1_gaze_tracker_1a032aa0bc381c279772c7327f7c9be050" kind="variable"><name>enabled</name></member>
@@ -652,6 +721,7 @@
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a22d4f4822ffe32576e30a98c4e13017c" kind="variable"><name>landmark_model</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a9caed53d039ae2433fa3d79d05e901b1" kind="variable"><name>eye_state_model</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a53a12c145d56e36775d5ef2222c8423e" kind="variable"><name>gaze_estimator</name></member>
+    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1aead3e76e6b575595bd6e7f06ff23e585" kind="variable"><name>core</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a6e23e70584cea649ae20a3263dbd24ca" kind="variable"><name>worker_thread</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ae344b36ac03a7cbc002b64f754d01161" kind="variable"><name>thread_running</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a366cd04b42906aea6dbab33ca4a1abf2" kind="variable"><name>state_mutex</name></member>
@@ -665,35 +735,16 @@
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a5e49de53afdfedf8f3c39ad54b5478a4" kind="variable"><name>initialized</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ae54b5e8341804774e9898aadb982e7d0" kind="variable"><name>config_dirty</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a5526e8abf6576e8e6a3286f5d0057cbb" kind="variable"><name>worker_busy</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ac25b5af4a66f99e3ba80b413a7ff6b10" kind="variable"><name>roll_filter</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a75b75d1b23b0586d59f9005bef9568ad" kind="variable"><name>face_found</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a06cd4ddaef4edb475442c2b291995cbc" kind="variable"><name>tracking_mode</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a8b7f5f42e2e38b4eabd3c29e2da1e752" kind="variable"><name>roi_anchor_face</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a68d00c422530afe824426a6f82043c8a" kind="variable"><name>roi_phys_w_mm</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ac4546c137458e43d7e7ca2de91dc5a94" kind="variable"><name>roi_phys_h_mm</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a8c99f0d7d92f57b62425043af1c65e0d" kind="variable"><name>last_rvec</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a2f5a7928b713decae8501e4fbb1a1344" kind="variable"><name>last_tvec</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ac9995661b5b2d5c1064c801cc417a136" kind="variable"><name>last_roll_hint_rad</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a8a5ce7e61b16108303480953ad67e20a" kind="variable"><name>tracking_face_center_cam</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a6d31684b7d559db01962e1ac36f7e556" kind="variable"><name>offset_work</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a0651c045166c8ca99dc4875db68f3675" kind="variable"><name>tracking_face_w</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1abd16c454bd96db23b33db5e7c60d4a16" kind="variable"><name>tracking_face_h</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a3cd7c9cbc682efedc41b38bde0e7bcdc" kind="variable"><name>last_frame_w</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ab357216c793d8571b13feeed80b81773" kind="variable"><name>last_frame_h</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a89dbe0aa50dc354d0dba83bea445db87" kind="variable"><name>frame_pool</name></member>
+    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ae3b954df413e546f6eb87a8eb6af214a" kind="variable"><name>stats_count</name></member>
+    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1aac13ff26c32af8f08f2a8f6231bd3910" kind="variable"><name>frame_pool</name></member>
+    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a18b3d843cb2a8fb3b7288892560bdbbc" kind="function"><name>_release_frame_slot</name></member>
+    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a23768e6140bfd4a1aafcf73efe236d87" kind="function"><name>_drain_mailboxes</name></member>
+    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ab718fb532235db884744948444424f4b" kind="function"><name>_finalize_initialize</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a7e45122d36e916c8a8d1db80275c7320" kind="function"><name>_worker_loop</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1abc1c103c404575522b9b5ef0dd9c5456" kind="function"><name>_stage_1_apply_roll_hint</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1af9ea1a7c6b1f5e3faa594a2701d1552f" kind="function"><name>_stage_2_detect_face_bbox</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a3225dde1f7b7703898bc6a86895dc728" kind="function"><name>_stage_3_extract_landmarks</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ae68964d95ee1d57a542434146ea30be7" kind="function"><name>_stage_4_solve_head_pose</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1aa69221a6478367dbb52d1fbc666d647b" kind="function"><name>_stage_5_extract_eye_crops</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a05904b31aa921533009420e908ca53c6" kind="function"><name>_stage_6_estimate_eye_state</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a0dc5ca04f46ed329b81c5b2de758f910" kind="function"><name>_stage_7_estimate_gaze_direction</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a20d85963c9ef8807d6527f8055d8540b" kind="function"><name>_stage_8_unroll_to_canonical_godot_camera</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a0ffc9687fab0931d446d7a687177b388" kind="function"><name>GazeTrackingPipeline</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a612fe6a79eefe4a5bc3e5431cb306d3a" kind="function"><name>~GazeTrackingPipeline</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a05eaf05b5450c991e2aa81c6567dd5cc" kind="function"><name>initialize</name></member>
-    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a582e0d1e53fec467da6cad69b02485ad" kind="function"><name>initialize</name></member>
+    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ac7372ff89c1dd2e653f2f6d5302a4127" kind="function"><name>initialize</name></member>
+    <member refid="class_gaze_1_1_gaze_tracking_pipeline_1aeb5bb187d006f9f9b9001b7b12d6eabc" kind="function"><name>initialize</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1ac4c20b6bd740df10836beddf6ed6814d" kind="function"><name>start</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a46066f73e1cd9d5ff45b731843969673" kind="function"><name>stop</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a56ef9ec41da76dff0407a6cb3e8d587d" kind="function"><name>process_frame_synchronous</name></member>
@@ -705,6 +756,102 @@
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a5ce06372b771ce2f356861ef448589c5" kind="function"><name>reset_tracker</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1a6ff64be17b701f18dfb5e341e7c2792f" kind="function"><name>is_initialized</name></member>
     <member refid="class_gaze_1_1_gaze_tracking_pipeline_1aa2f809fc4369523921e4c44bbfc118c4" kind="function"><name>is_busy</name></member>
+  </compound>
+  <compound refid="classgodot_1_1_gaze_tracking_state" kind="class"><name>godot::GazeTrackingState</name>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a891c7eb90fa11d6ad4ae3f4ad5b450ce" kind="variable"><name>mutex</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a6a1e448e73ae26252a54f526c3189dfa" kind="variable"><name>device_profile</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a83339308913ca485f09002b7011cbab4" kind="variable"><name>vision_camera_rid</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a4c1dacc64ea5aee720870c0e731741ea" kind="variable"><name>head_relative_transform</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a267d580a92fa0f25bed5b2a46d247c4b" kind="variable"><name>face_detected</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1ae4366122844ef456442b90d5786e0a79" kind="variable"><name>head_pose_translation</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a70a8e15e1dcda8f5252e77ddd688ed6f" kind="variable"><name>head_pose_rotation</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a3330e56deb6e6b39039d13ef53759611" kind="variable"><name>landmarks_2d</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a773413381e5cda5bb9158708d08a6a49" kind="variable"><name>face_bbox</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a85857c68f18ca52118cedcda91575362" kind="variable"><name>face_obb_2d</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a6e198915ffc84db9e706acf879830eab" kind="variable"><name>temporal_tracking</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1acd8227a4a87993c954ac410f5a0fe2b4" kind="variable"><name>roll_hint_rad</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a4be8fd454594744d5ddeabbc4782afe6" kind="variable"><name>auto_roll_enabled</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a52a45e7fdd84a11a02008531a929f611" kind="variable"><name>eye_relative_transform</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a7a1e625bba5bad505afbb459e1407dd3" kind="variable"><name>gaze_origin_cam</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a1df48e606d32b59965e1e1bb0a07953e" kind="variable"><name>gaze_direction_cam</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a331536fb92aeabc3ac384edc27996975" kind="variable"><name>gaze_success</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1aa7b74bc51a6952b8cc8f31a6e3652734" kind="variable"><name>screen_smoother</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a197ebebf5521cabf9da912a3ce6966dc" kind="variable"><name>smoother_state</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a83dfa114374e8c5574c4c8a4b86bd019" kind="variable"><name>latest_projected_gaze</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a60efba2ba9c69a38008dbff133513f49" kind="variable"><name>latest_filtered_gaze</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1aef354ae7d8cb7f76454ee1d8af7ebe71" kind="variable"><name>latest_projected_gaze_mm</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a206edd1dd1cb713da140a84c3952d81b" kind="variable"><name>latest_filtered_gaze_mm</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a3ec015731527ef9c08cb49852ee32656" kind="variable"><name>left_eye_openness</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a27148530ccf15a98e713e5947f8752fd" kind="variable"><name>right_eye_openness</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a6d6ea061deb9feeaf85295995bc82ac3" kind="variable"><name>left_eye_crop</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a734bfa54df9214314f01169d509cc473" kind="variable"><name>right_eye_crop</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a9b7b9c63a10f957efa7052006d50da58" kind="variable"><name>crop_requested</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a00c4772ffb6eef41484cc930881002cc" kind="variable"><name>current_frame_id</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a93c5a4948da886f93a56e26331554b3e" kind="variable"><name>last_event_time_usec</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a71e0099d62a3a5c17794e15f4d379a9e" kind="variable"><name>last_gaze_pos</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a8e7def6d4a775575cc646f09d1cb2355" kind="variable"><name>last_screen_pos</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1ad8273ebe2bc0484e9d382e320c9ed9d5" kind="variable"><name>most_recent_event</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a484065d4bd10b7afebcb5c63dd3697a1" kind="variable"><name>event_factory</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1ac5c68789a8a6a315aa4fd4e46f097257" kind="variable"><name>event_factory_checked</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a484ec868936cb4ae1c350fa832e294a8" kind="function"><name>project_window_px_unlocked</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a86821d6f8e1c09c213e89eb5a4379461" kind="function"><name>GazeTrackingState</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a8f27a4e13f09142894ba265e64c40876" kind="function"><name>~GazeTrackingState</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a5308a7be6cf88d064ea6e22573e437ad" kind="function"><name>GazeTrackingState</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a76c8484b09268794a210b8b6e1c11229" kind="function"><name>operator=</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a4f31138b897c3b4a38ed8539ec004f9f" kind="function"><name>reset</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a70827d4e2329ca487ecb42372894a7a9" kind="function"><name>set_device_profile</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a05e134364ca325a17313b73713f00dcb" kind="function"><name>get_device_profile</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a8592250b3a409e9c67ed6d6b179ea3e4" kind="function"><name>load_device_profile_from_settings</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a603dfaf593b3b80c4ad0890c6184abf6" kind="function"><name>set_camera_vision_rid</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1ae58aeb2d34196ca69831e61aa7951171" kind="function"><name>get_camera_vision_rid</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a5575ef0317f5ab13630637d4c3dd67b6" kind="function"><name>is_face_detected</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a4d0432a105aa0591ddf7bad04d50c205" kind="function"><name>get_head_transform</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a3836019181bd886b62f201eb0919368f" kind="function"><name>get_head_position</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1adfe964a32f95f1d7d9d70bd9bcd37ce0" kind="function"><name>get_head_rotation</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a65a643a067ae7c7272199c012ce974a6" kind="function"><name>get_head_pose_euler_deg</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a1c1690ced9a925c007eec5e3432eb139" kind="function"><name>set_face_pose</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a01769c1f087ff765b84dc6eb539e6bd8" kind="function"><name>set_face_transform</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1af3676c7300a472eccebb58af5485c246" kind="function"><name>get_face_landmarks_2d</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1ac305134ed5a9a9a414cea7aabee99974" kind="function"><name>set_face_landmarks_2d</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a4c92249ce37599fa4d4c7d584fa85862" kind="function"><name>get_face_bbox</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1abfd51e297cae8cf2bd06d4a02aaa7b30" kind="function"><name>set_face_bbox</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1adb0c9342dc3e7f5ce58c110ccb658e91" kind="function"><name>get_face_obb_2d</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a11e3afc5e1fa0a913ca8df1fffc5aa00" kind="function"><name>set_face_obb_2d</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a06c90a3d5b0bab4abece791e377ee63e" kind="function"><name>is_temporal_tracking</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a54a27956c845ee90709b5944d1920088" kind="function"><name>set_is_temporal_tracking</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1abd2726326048ea80ee60f8a481a70f51" kind="function"><name>set_roll_hint</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a778db5dbaadeb6a9bb73089f691a8349" kind="function"><name>get_roll_hint</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a09b29aabf2442be4af9a0c999406f8e5" kind="function"><name>set_auto_roll_enabled</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a0ca531adadea6f85ebe319bccb6a0db3" kind="function"><name>is_auto_roll_enabled</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1ae93cf2b635981ebf04317061f515a333" kind="function"><name>get_roll_settings</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a7c471b8f69258e9c1be14a7736a650b2" kind="function"><name>is_gaze_detected</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1af58e5d5b6702bfd87c5ecdb2be26b060" kind="function"><name>get_gaze_origin</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a8558ed641177291870acd7436a4c6b97" kind="function"><name>get_gaze_direction</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a63d47011c6c98dab6a754eebc59936be" kind="function"><name>set_gaze</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1affeb09fa5e12f164284daf2440265942" kind="function"><name>get_gaze_screen_px</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1ac0150c2521c46261db1d35ea591d462d" kind="function"><name>get_gaze_screen_mm</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1aa23439c0576866cc53bb9d70e96e19bb" kind="function"><name>get_left_eye_openness</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a842e8bfa057f6f6ef3a6d08323253c29" kind="function"><name>get_right_eye_openness</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a0528b5c1f32aca33b20db69c59a1f3af" kind="function"><name>set_eye_openness</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1af047394b14558c744ec145d24170026a" kind="function"><name>set_smoother</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a205e2076610d01dc58542bdeb68fa72e" kind="function"><name>get_smoother</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a6721d3a9348cc0478358f434780a719a" kind="function"><name>set_crop_requested</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1adb52ce0ea3f8b146eaa8f9bcfd351280" kind="function"><name>is_crop_requested</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1af188920171f281a434b563c0c560634a" kind="function"><name>get_eye_crops</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a8a55a4bca861c17bb6359317486a5eef" kind="function"><name>set_eye_crops</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1aabf74bf62c93de89b02fe1265d257814" kind="function"><name>project_ray_to_camera_plane</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1afb39b0e468d1ec8b8f9d0821aa6ca11a" kind="function"><name>project_ray_to_canvas</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a53fd800cb8bb62936792f7b8a315052c" kind="function"><name>project_ray_to_viewport</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1abf803eddf62c8f54fd3b96c39bab8890" kind="function"><name>apply_completed_frame</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1afbe9d00d5e52617803b11895b2e56a49" kind="function"><name>set_most_recent_event</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1aea54c4e21b051220985bdc27eea7501d" kind="function"><name>get_most_recent_event</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1ad16956379dcb5524a16567524f15e371" kind="function"><name>set_event_factory</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a81c4982efc506025c8f157ab8e01c4c6" kind="function"><name>ensure_event_factory_loaded</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a3820f09e76261e6bfebb5ac478fb98ff" kind="function"><name>get_event_factory</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a7d65b94d3d3cf3eb241a89167254ad78" kind="function"><name>create_default_event</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a87c86c6bbd10d09ddeec2ea2e5214ae2" kind="function"><name>create_default_missing_event</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1aead0dd9216d585b337e533639c8bcc39" kind="function"><name>get_last_event_time_usec</name></member>
+    <member refid="classgodot_1_1_gaze_tracking_state_1a741a0013f3e98013f9977b8fa72f2491" kind="function"><name>commit_synthesized_event_meta</name></member>
   </compound>
   <compound refid="struct_gaze_1_1_gaze_window_rect" kind="struct"><name>Gaze::GazeWindowRect</name>
     <member refid="struct_gaze_1_1_gaze_window_rect_1a0007cc15f434cdc1a42b6641e5920ff2" kind="variable"><name>x</name></member>
@@ -725,6 +872,10 @@
     <member refid="class_gaze_1_1_godot_camera_1a222c51343fd8e206f339ccbec0f691bf" kind="variable"><name>target_width</name></member>
     <member refid="class_gaze_1_1_godot_camera_1ad3cd6f89762f5734cc89fad5c032dc39" kind="variable"><name>target_height</name></member>
     <member refid="class_gaze_1_1_godot_camera_1a6420a5333b53d3af442f6a6de5867ee5" kind="variable"><name>latest_readback_ms</name></member>
+    <member refid="class_gaze_1_1_godot_camera_1a4b9bf403f01aead349edb2a2ac8eb9e4" kind="variable"><name>enabled_monitoring_feeds</name></member>
+    <member refid="class_gaze_1_1_godot_camera_1ab5913d2b3fc79f583b6a989075326b3a" kind="variable"><name>null_image_count</name></member>
+    <member refid="class_gaze_1_1_godot_camera_1a9e022f0160574f9094846b2820ba65c1" kind="variable"><name>empty_image_count</name></member>
+    <member refid="class_gaze_1_1_godot_camera_1ac0b409f080d0b47be41f48e459530c4c" kind="variable"><name>logged_first_frame</name></member>
     <member refid="class_gaze_1_1_godot_camera_1a36939af6f7faf6fd6eb772baaca1d7d0" kind="function"><name>GodotCamera</name></member>
     <member refid="class_gaze_1_1_godot_camera_1acd29c43588f15f5b18bcdc2021a8ce31" kind="function"><name>~GodotCamera</name></member>
     <member refid="class_gaze_1_1_godot_camera_1a9790ab2213ea82bb77632fe6e765e150" kind="function"><name>initialize</name></member>
@@ -732,16 +883,6 @@
     <member refid="class_gaze_1_1_godot_camera_1a1f5709064fc408789305988d04384325" kind="function"><name>grab_frame</name></member>
     <member refid="class_gaze_1_1_godot_camera_1a8c1634ff2034399afb54fb07001bb3cd" kind="function"><name>release</name></member>
     <member refid="class_gaze_1_1_godot_camera_1a79070234132711db7c66e393722781ed" kind="function"><name>get_latest_readback_ms</name></member>
-  </compound>
-  <compound refid="struct_gaze_1_1_head_pose" kind="struct"><name>Gaze::HeadPose</name>
-    <member refid="struct_gaze_1_1_head_pose_1af70cbb49e7ad8ffc2a5d66447bf62bcc" kind="variable"><name>pitch_rad</name></member>
-    <member refid="struct_gaze_1_1_head_pose_1ab33c18cffe26d8618ac1f4806eacc5e4" kind="variable"><name>yaw_rad</name></member>
-    <member refid="struct_gaze_1_1_head_pose_1a6e3121375992b6169d02360890a98483" kind="variable"><name>roll_rad</name></member>
-    <member refid="struct_gaze_1_1_head_pose_1a3d560f3a90a704cc9a7d1d37fe0ff496" kind="variable"><name>trans_x_mm</name></member>
-    <member refid="struct_gaze_1_1_head_pose_1a7f97b07cf3628cca5dc3734931572101" kind="variable"><name>trans_y_mm</name></member>
-    <member refid="struct_gaze_1_1_head_pose_1a6acb0c5346b1a86b2661acbcb7ba9828" kind="variable"><name>trans_z_mm</name></member>
-    <member refid="struct_gaze_1_1_head_pose_1a5f69231827897198e85608fff179f096" kind="function"><name>rotation_vector</name></member>
-    <member refid="struct_gaze_1_1_head_pose_1ab791056101d411f55ffaeec22e6c3923" kind="function"><name>translation</name></member>
   </compound>
   <compound refid="class_gaze_1_1_image_warper" kind="class"><name>Gaze::ImageWarper</name>
     <member refid="class_gaze_1_1_image_warper_1ad0e36d3e0a1d6f11c6818c73a0732af6" kind="function"><name>~ImageWarper</name></member>
@@ -772,8 +913,6 @@
     <member refid="classgodot_1_1_input_event_gaze_1a6388cb4d29cbc8d89278031a82c08b7d" kind="function"><name>get_head_transform</name></member>
     <member refid="classgodot_1_1_input_event_gaze_1a762e1a352ab6800a3a49267051ed3cfc" kind="function"><name>set_eye_transform</name></member>
     <member refid="classgodot_1_1_input_event_gaze_1ad9b62e2ef70da9a4302b398e038188ac" kind="function"><name>get_eye_transform</name></member>
-    <member refid="classgodot_1_1_input_event_gaze_1a6fcad6564cee08c6bfe41a104795ca2f" kind="function"><name>get_gaze_transform</name></member>
-    <member refid="classgodot_1_1_input_event_gaze_1aa073d03ad8b1d31d6e4aa4b4869ef60d" kind="function"><name>set_gaze_transform</name></member>
     <member refid="classgodot_1_1_input_event_gaze_1a089fe652aa16d1178675d3867ad09e6c" kind="function"><name>copy_from</name></member>
     <member refid="classgodot_1_1_input_event_gaze_1a2d5b5b04af966c2d93b68144afe67d16" kind="function"><name>as_text</name></member>
   </compound>
@@ -863,14 +1002,11 @@
     <member refid="classgodot_1_1_mock_vision_server_1a181eb28a8ae03bafef5e1c6edeeaf809" kind="function"><name>camera_get_current_image</name></member>
     <member refid="classgodot_1_1_mock_vision_server_1a6b5ba75e0437cfe2a71a6dd89900ddbc" kind="function"><name>get_camera_current_frame</name></member>
     <member refid="classgodot_1_1_mock_vision_server_1ac9ecd69c6d4fa719955a2b662ae0dec9" kind="function"><name>set_simulated_acceleration</name></member>
-    <member refid="classgodot_1_1_mock_vision_server_1a6b5b3db71732c984c4393f0c87de7a6d" kind="function"><name>inject_texture</name></member>
+    <member refid="classgodot_1_1_mock_vision_server_1acb358611cd86c171b357adbb5e6d548b" kind="function"><name>inject_texture</name></member>
   </compound>
   <compound refid="classgodot_1_1_mouse_gaze_emulation" kind="class"><name>godot::MouseGazeEmulation</name>
-    <member refid="classgodot_1_1_mouse_gaze_emulation_1a861a261080b66498290da8c7e7f1e1c2" kind="variable"><name>dwell_time_sec</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1ad7303dad137dfaf627bf2f90df02066b" kind="variable"><name>transition_duration_sec</name></member>
-    <member refid="classgodot_1_1_mouse_gaze_emulation_1ab2aacbba579d82f3a77bafdf309d0e05" kind="variable"><name>motion_threshold_px</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1ab272d5c959fccfff2c64cf7eb7fcd747" kind="variable"><name>arbitrator</name></member>
-    <member refid="classgodot_1_1_mouse_gaze_emulation_1ad92883a92ed56c0a24a4bf8b56055b24" kind="variable"><name>dwell_timer</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a0f6a8cc6fae993dc75c893e5a6b81dad" kind="variable"><name>blend_progress</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a70b97b630cd030bf3f325c88eb21d3bb" kind="variable"><name>last_mouse_pos</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a85e6071ade6558ac3eaf82ad83f285c1" kind="variable"><name>last_screen_mouse_pos</name></member>
@@ -885,16 +1021,12 @@
     <member refid="classgodot_1_1_mouse_gaze_emulation_1aa89d4f9abe06f490d0275bbbdaa0967c" kind="variable"><name>has_camera_data</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1acd44df9947963b74ff26e470fb92a6ab" kind="function"><name>MouseGazeEmulation</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a41bff64fda95b73686e69f9717749e15" kind="function"><name>~MouseGazeEmulation</name></member>
-    <member refid="classgodot_1_1_mouse_gaze_emulation_1a3d78847b99251e828e4aa3da7fc66e60" kind="function"><name>set_dwell_time</name></member>
-    <member refid="classgodot_1_1_mouse_gaze_emulation_1a2cdce985a5d4d3817ea234293f9bdebb" kind="function"><name>get_dwell_time</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1aec3f79ba0f11b5e433c247c5877bf536" kind="function"><name>set_stillness_duration</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a61b8da3c0f024e7eb1d7086365636f9f" kind="function"><name>get_stillness_duration</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a7aac969d181f9fc791cf51c698d57301" kind="function"><name>set_stillness_threshold</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a1f3f9100e591ab596629fc34921264c3" kind="function"><name>get_stillness_threshold</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a00e12d116326073fb5735a10712fe4e9" kind="function"><name>set_transition_duration</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1af2b999207383e834ebae202c21e7f763" kind="function"><name>get_transition_duration</name></member>
-    <member refid="classgodot_1_1_mouse_gaze_emulation_1aa72d483ca7bb69797a4ebbc9f8bcf0ff" kind="function"><name>set_motion_threshold</name></member>
-    <member refid="classgodot_1_1_mouse_gaze_emulation_1a7f1a095c1fe48e6b320fda6c6428abc3" kind="function"><name>get_motion_threshold</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1ab08a302e8a02d695f846fd477c81de8a" kind="function"><name>is_physical_mouse_still</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a7157894ee9f2b519da722738de09e9bd" kind="function"><name>is_physical_mouse_active</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a9e38f1115fe63ac589caebd31e6a211e" kind="function"><name>has_interacted</name></member>
@@ -903,10 +1035,9 @@
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a066ee263cdcfa190d751da92e31bb8a9" kind="function"><name>update</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a3345192d5a062013b209db4e285bae74" kind="function"><name>is_emulation_active</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1ac36edc4787dffd8ad575392e70965f88" kind="function"><name>is_in_transition</name></member>
-    <member refid="classgodot_1_1_mouse_gaze_emulation_1a61e76542aef8664a0f56fa9b13781f0a" kind="function"><name>get_dwell_timer</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a1ea977a4a716f74a29d9d9529fa09990" kind="function"><name>get_blend_progress</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1a7f3e88da3516e15cdd2cfca90b7ea651" kind="function"><name>get_eased_blend_factor</name></member>
-    <member refid="classgodot_1_1_mouse_gaze_emulation_1a96dd95d6a8dcc404f5429419849cd238" kind="function"><name>synthesize_event</name></member>
+    <member refid="classgodot_1_1_mouse_gaze_emulation_1a123caa8516014c64a4948ce0dec0aa5a" kind="function"><name>compute_emulated_payload</name></member>
     <member refid="classgodot_1_1_mouse_gaze_emulation_1ae5683ebe731de153dd75ef8e32eba833" kind="function"><name>reset</name></member>
   </compound>
   <compound refid="class_gaze_1_1_mouse_stillness_arbitrator" kind="class"><name>Gaze::MouseStillnessArbitrator</name>
@@ -954,6 +1085,9 @@
     <member refid="classgodot_1_1_one_euro_filter_state_1ad447f8ddb5690f5cff04228510e27809" kind="function"><name>~OneEuroFilterState</name></member>
   </compound>
   <compound refid="classgodot_1_1_one_euro_smoother" kind="class"><name>godot::OneEuroSmoother</name>
+    <member refid="classgodot_1_1_one_euro_smoother_1a87daee38b4b964b62e3beacbc251eeb0" kind="variable"><name>DEFAULT_MIN_CUTOFF</name></member>
+    <member refid="classgodot_1_1_one_euro_smoother_1a309b2f2d67f203820bc58f64a2779fb3" kind="variable"><name>DEFAULT_BETA</name></member>
+    <member refid="classgodot_1_1_one_euro_smoother_1ae64769651a33deae5df9ed16c37a8764" kind="variable"><name>DEFAULT_D_CUTOFF</name></member>
     <member refid="classgodot_1_1_one_euro_smoother_1a3189b144c5a71eacd835d63ad2eec8ea" kind="variable"><name>min_cutoff</name></member>
     <member refid="classgodot_1_1_one_euro_smoother_1a8d333ea987add402ca3c18cc9fa9d14e" kind="variable"><name>beta</name></member>
     <member refid="classgodot_1_1_one_euro_smoother_1ac9d4e86796064fe6ef38c8e0f59a1a1a" kind="variable"><name>d_cutoff</name></member>
@@ -974,7 +1108,6 @@
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1a14191cfd8f9da4bba336ec0e4c76e94b" kind="variable"><name>model_path</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1aabeae38220c2a2af46278cf96d84bf8a" kind="variable"><name>model_buffer</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1a8b859465625df0a0085546757148e951" kind="variable"><name>load_from_buffer</name></member>
-    <member refid="class_gaze_1_1_o_r_t_eye_state_model_1a0580a6e52e7eb676f4bb1632f90e8492" kind="variable"><name>env</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1af4a95e31e67fe34d03f4df6c8c6c24a6" kind="variable"><name>session_options</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1abf1cfe468b02b33a10cf74137ae32c55" kind="variable"><name>session</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1af22193963e4466d19e12afcde7fb3e37" kind="variable"><name>memory_info</name></member>
@@ -982,11 +1115,11 @@
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1a752fa68ab8df11c165bc5f1a48d45980" kind="variable"><name>output_name</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1a7c464eb6e751e3bf19a965bd5800ddc1" kind="variable"><name>input_tensor_data</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1a5ac385870ac898b257736e7d32d83730" kind="variable"><name>input_shape</name></member>
-    <member refid="class_gaze_1_1_o_r_t_eye_state_model_1aeb4b0c09b75cc6f75c74f50636cd528c" kind="function"><name>preprocess_eye_crop_32</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1af37ac6c30ab349cbbfa07f783f6a3af2" kind="function"><name>ORTEyeStateModel</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1a7c8f54343f1f7acce384911a5fc990d9" kind="function"><name>ORTEyeStateModel</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1ab7873270769365bd5e199d9223596777" kind="function"><name>~ORTEyeStateModel</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1aebf72419b6db7092ab89ffba43ad3b35" kind="function"><name>initialize</name></member>
+    <member refid="class_gaze_1_1_o_r_t_eye_state_model_1abb0a6c5a34585fc27922b38d0ef888b2" kind="function"><name>infer_raw_tensor</name></member>
     <member refid="class_gaze_1_1_o_r_t_eye_state_model_1a41542ae045ee3c8b9df3a414a461a73b" kind="function"><name>estimate_openness</name></member>
   </compound>
   <compound refid="class_gaze_1_1_o_r_t_gaze_model" kind="class"><name>Gaze::ORTGazeModel</name>
@@ -1006,9 +1139,9 @@
     <member refid="class_gaze_1_1_o_r_t_gaze_model_1a6fcb187332769b4c79a523bcef7d2591" kind="function"><name>preprocess_eye_crop</name></member>
     <member refid="class_gaze_1_1_o_r_t_gaze_model_1abb79047badbd7ab8ce5c621d8711e879" kind="function"><name>ORTGazeModel</name></member>
     <member refid="class_gaze_1_1_o_r_t_gaze_model_1ac161a5ba84b50679276dce4d511438ef" kind="function"><name>ORTGazeModel</name></member>
-    <member refid="class_gaze_1_1_o_r_t_gaze_model_1ad07c4803d77b91af848e81f4cfa2a851" kind="function"><name>ORTGazeModel</name></member>
     <member refid="class_gaze_1_1_o_r_t_gaze_model_1ac5e0e7134c4e97b8d89b3adfee344da4" kind="function"><name>~ORTGazeModel</name></member>
     <member refid="class_gaze_1_1_o_r_t_gaze_model_1a3e605a670506add0f7a4b4aa916d5060" kind="function"><name>initialize</name></member>
+    <member refid="class_gaze_1_1_o_r_t_gaze_model_1ab3ff70fdc47503b24f3e6e123d7d7995" kind="function"><name>infer_raw_tensors</name></member>
     <member refid="class_gaze_1_1_o_r_t_gaze_model_1a89dc0e7b31bc054b43e42a8fe6f734c1" kind="function"><name>estimate_raw_gaze</name></member>
     <member refid="class_gaze_1_1_o_r_t_gaze_model_1a90a87379c8b415212f8abc4349386087" kind="function"><name>set_config</name></member>
   </compound>
@@ -1023,17 +1156,18 @@
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1a459e0df54bebd3eebc0fea1251c735e7" kind="variable"><name>output_names</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1a49127995af6d5f1ee10d928ff628b027" kind="variable"><name>cached_crop_60</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1abafeecdc38243e85f26d68ce44f6396e" kind="variable"><name>cached_input_tensor</name></member>
-    <member refid="class_gaze_1_1_o_r_t_landmark_model_1a03b1378e851fbfaed66474de08bdee51" kind="function"><name>preprocess_face_crop</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1a4df101dc9de79afaf1a51f12adc4f0e0" kind="function"><name>ORTLandmarkModel</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1ade43b0c3a2102df79499278749467c2f" kind="function"><name>ORTLandmarkModel</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1a2d26fa1d73adf2c6a73cbffc819419d6" kind="function"><name>~ORTLandmarkModel</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1a56086aaf3f327df7b6c3e7e62fcd5e52" kind="function"><name>initialize</name></member>
+    <member refid="class_gaze_1_1_o_r_t_landmark_model_1a5161fac3984731bb6a0ec2cd45e1c828" kind="function"><name>infer_raw_tensor</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1a4c17fcecb46cc85657c99ec20c2626aa" kind="function"><name>extract_landmarks_norm</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1a9307140ef205e5a84631072ebc1b9af3" kind="function"><name>extract_landmarks</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1a6c27c4449363ac36f17043180678a53f" kind="function"><name>extract_landmarks</name></member>
     <member refid="class_gaze_1_1_o_r_t_landmark_model_1a3cb5e3d6e1ee6b9890831864fbb65b69" kind="function"><name>extract_landmarks_working_space</name></member>
   </compound>
   <compound refid="class_gaze_1_1_o_r_t_yu_net_detector" kind="class"><name>Gaze::ORTYuNetDetector</name>
+    <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1afd97fffaf8a84d5b8151ec62eb6f6b98" kind="typedef"><name>Anchor</name></member>
     <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1ac8ea64ec74d1682152a8dad490638cda" kind="variable"><name>input_width</name></member>
     <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1a7d8b2a1552b7ab7201ec45d161df588f" kind="variable"><name>input_height</name></member>
     <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1acaf78e5ed92d1a45a0b32c6fcb467de9" kind="variable"><name>is_nhwc</name></member>
@@ -1056,16 +1190,12 @@
     <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1a39ff876a885d94ad157c108cfb5b2bbb" kind="function"><name>~ORTYuNetDetector</name></member>
     <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1a1406acf6a869a7a7d02b42b9a3fa53d0" kind="function"><name>initialize</name></member>
     <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1ab51e8e86c9fa6074405bab05191df5d0" kind="function"><name>set_config</name></member>
+    <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1a3ca455bbdd019a94e82e0bf36b00e028" kind="function"><name>infer_from_tensor</name></member>
     <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1a199784aca9aa4f4998b3a99f7356c2fc" kind="function"><name>process_frame_single_pass</name></member>
     <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1a42f80f15d7a076385a0ce159fdea47ac" kind="function"><name>process_frame</name></member>
     <member refid="class_gaze_1_1_o_r_t_yu_net_detector_1a8ae9164093f9c21c715ebe55d794e6c4" kind="function"><name>get_canonical_godot_model_points</name></member>
   </compound>
   <compound refid="struct_gaze_1_1_pipeline_config" kind="struct"><name>Gaze::PipelineConfig</name>
-    <member refid="struct_gaze_1_1_pipeline_config_1a991e55fea6ecb0c32535ec315d557374" kind="variable"><name>pitch_t_gain</name></member>
-    <member refid="struct_gaze_1_1_pipeline_config_1a7e5d5db4a92697f6d117172bde9edc60" kind="variable"><name>yaw_t_gain</name></member>
-    <member refid="struct_gaze_1_1_pipeline_config_1a567bda07664640fe1a13575cae12390c" kind="variable"><name>nose_y</name></member>
-    <member refid="struct_gaze_1_1_pipeline_config_1a1189ca8edfb86dbc1b886852e9321954" kind="variable"><name>nose_z</name></member>
-    <member refid="struct_gaze_1_1_pipeline_config_1acbaac2ac7f6017d28407733ff4c2fded" kind="variable"><name>ipd_mm</name></member>
     <member refid="struct_gaze_1_1_pipeline_config_1a1c9b354cbc738ea1947478839cc2bfed" kind="variable"><name>desired_camera_width</name></member>
     <member refid="struct_gaze_1_1_pipeline_config_1aaee25596e0592ad97674cf2762ee8490" kind="variable"><name>desired_camera_height</name></member>
     <member refid="struct_gaze_1_1_pipeline_config_1aa1f01bffcfbd3b7d7b2ad144b4e9a4e6" kind="variable"><name>debug_image_throttle_interval</name></member>
@@ -1090,6 +1220,15 @@
     <member refid="struct_gaze_1_1_mouse_stillness_arbitrator_1_1_point2_d_1adb1d1f4f9cba2fe560a2b0aee1592668" kind="function"><name>operator*</name></member>
     <member refid="struct_gaze_1_1_mouse_stillness_arbitrator_1_1_point2_d_1ad6bfeb916a84c0b66424ae932b0faf01" kind="function"><name>length</name></member>
   </compound>
+  <compound refid="structgodot_1_1_gaze_pointer_controller_1_1_pointer_dispatch_actions" kind="struct"><name>godot::GazePointerController::PointerDispatchActions</name>
+    <member refid="structgodot_1_1_gaze_pointer_controller_1_1_pointer_dispatch_actions_1aa5e8075e1a6a7df911a337614a7f603b" kind="variable"><name>send_motion</name></member>
+    <member refid="structgodot_1_1_gaze_pointer_controller_1_1_pointer_dispatch_actions_1ac9d7236f11aefbaebc09965c963de95e" kind="variable"><name>motion_pos</name></member>
+    <member refid="structgodot_1_1_gaze_pointer_controller_1_1_pointer_dispatch_actions_1aee518b3a671c6b78961aea70e7d14588" kind="variable"><name>motion_rel</name></member>
+    <member refid="structgodot_1_1_gaze_pointer_controller_1_1_pointer_dispatch_actions_1af362e6f5a7c54feda33aabf2b1d18551" kind="variable"><name>motion_vel</name></member>
+    <member refid="structgodot_1_1_gaze_pointer_controller_1_1_pointer_dispatch_actions_1a04fb9964db8dbc311c18fade217ccfca" kind="variable"><name>send_button</name></member>
+    <member refid="structgodot_1_1_gaze_pointer_controller_1_1_pointer_dispatch_actions_1a3139b3a0df568dd2292e0d6b3e74aa7e" kind="variable"><name>button_pressed</name></member>
+    <member refid="structgodot_1_1_gaze_pointer_controller_1_1_pointer_dispatch_actions_1a2981a5a747a5c5fa9bc7bb004c58a821" kind="variable"><name>button_pos</name></member>
+  </compound>
   <compound refid="class_gaze_1_1_concurrency_1_1_pool" kind="class"><name>Gaze::Concurrency::Pool</name>
     <member refid="class_gaze_1_1_concurrency_1_1_pool_1a955c6126b378938135451052c92729f6" kind="variable"><name>items</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_pool_1ac4a51deeabb3c2ddb8d53bbb6348478c" kind="variable"><name>mutex</name></member>
@@ -1101,9 +1240,8 @@
     <member refid="class_gaze_1_1_concurrency_1_1_pool_1a2ff5e11d8b5d60ab7bc46b2205f4d113" kind="function"><name>Pool</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_pool_1a9cd92e6f0c3cd13bef703203a989f167" kind="function"><name>operator=</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_pool_1a40a341a8b922e20023aba00afd3ed6bc" kind="function"><name>take</name></member>
-    <member refid="class_gaze_1_1_concurrency_1_1_pool_1a6c903fa82affa5eccabb4d7e40fcf6dc" kind="function"><name>release</name></member>
+    <member refid="class_gaze_1_1_concurrency_1_1_pool_1aa96882c66532a4a7d0f05d38b1cec16b" kind="function"><name>release</name></member>
     <member refid="class_gaze_1_1_concurrency_1_1_pool_1a58ab29e5e883ef196d790ab94b40cc5b" kind="function"><name>get</name></member>
-    <member refid="class_gaze_1_1_concurrency_1_1_pool_1af3ee43a99d4ef0261c64ea9c45bc2317" kind="function"><name>get_frame</name></member>
   </compound>
   <compound refid="class_gaze_1_1_projection_engine" kind="class"><name>Gaze::ProjectionEngine</name>
     <member refid="class_gaze_1_1_projection_engine_1a7bf651918a4b21f13e06e2fc401f86f8" kind="variable"><name>placement</name></member>
@@ -1132,7 +1270,6 @@
     <member refid="class_gaze_1_1_projection_engine_1a702af3b59a4e742ea25e43e4f4af1d48" kind="function"><name>pixel_to_millimeter</name></member>
     <member refid="class_gaze_1_1_projection_engine_1a283d1496569c8a418638f55d98b13f25" kind="function"><name>screen_mm_to_camera_space</name></member>
     <member refid="class_gaze_1_1_projection_engine_1a3fe06d84bd683196bceae659cbab844f" kind="function"><name>project_gaze</name></member>
-    <member refid="class_gaze_1_1_projection_engine_1a76a235b72ada715947e5e75ca7d83e0e" kind="function"><name>gravity_to_orientation</name></member>
   </compound>
   <compound refid="struct_gaze_1_1_mouse_stillness_arbitrator_1_1_sample" kind="struct"><name>Gaze::MouseStillnessArbitrator::Sample</name>
     <member refid="struct_gaze_1_1_mouse_stillness_arbitrator_1_1_sample_1a6702f7caf963c101cfcc91bfdd8fe712" kind="variable"><name>timestamp_usec</name></member>
@@ -1287,7 +1424,6 @@
     <member refid="classgodot_1_1_vision_server_1a1b887f029644e9f8fe2016fa1422db3d" kind="function"><name>camera_get_focal_length</name></member>
     <member refid="classgodot_1_1_vision_server_1a20378b77c0668dc723ba6446875be1da" kind="function"><name>camera_set_fov</name></member>
     <member refid="classgodot_1_1_vision_server_1a646a7355c2c87ce6214284b1078cd5ca" kind="function"><name>camera_get_fov</name></member>
-    <member refid="classgodot_1_1_vision_server_1a2f08934369e54b58cbed71c8427f4364" kind="function"><name>inject_texture</name></member>
     <member refid="classgodot_1_1_vision_server_1a6a077be45fb502ef66adbd69a9b1baf0" kind="function"><name>camera_start</name></member>
     <member refid="classgodot_1_1_vision_server_1a03c288b98c40f01d8686ff087d6e9085" kind="function"><name>camera_is_active</name></member>
     <member refid="classgodot_1_1_vision_server_1acfd359215cca0d1bd9c86a2832b883bc" kind="function"><name>camera_stop</name></member>
@@ -1299,6 +1435,12 @@
     <member refid="classgodot_1_1_vision_server_1ae723eed2cc069d00b1e59761f33617b5" kind="function"><name>camera_free</name></member>
     <member refid="classgodot_1_1_vision_server_1ad9768aeaf47648743bff2c0b57b10735" kind="function"><name>get_camera_current_frame</name></member>
     <member refid="classgodot_1_1_vision_server_1a3cba4eaf008618ba583b0a0887f23f5a" kind="function"><name>get_singleton</name></member>
+  </compound>
+  <compound refid="struct_gaze_1_1_yu_net_anchor" kind="struct"><name>Gaze::YuNetAnchor</name>
+    <member refid="struct_gaze_1_1_yu_net_anchor_1a8f8a76be25a127be8b7a619f38ea87b8" kind="variable"><name>cx</name></member>
+    <member refid="struct_gaze_1_1_yu_net_anchor_1ac8f174809238dd64ad0825d34f1141be" kind="variable"><name>cy</name></member>
+    <member refid="struct_gaze_1_1_yu_net_anchor_1a6eeb0352cf849a712d655cd05f031203" kind="variable"><name>stride_x</name></member>
+    <member refid="struct_gaze_1_1_yu_net_anchor_1aedb26d3274795739eb920a6be31b3ba0" kind="variable"><name>stride_y</name></member>
   </compound>
   <compound refid="struct_gaze_1_1_yu_net_result" kind="struct"><name>Gaze::YuNetResult</name>
     <member refid="struct_gaze_1_1_yu_net_result_1af19c961b9926bf425d0e5f5694dc41b3" kind="variable"><name>face_detected</name></member>
@@ -1312,7 +1454,8 @@
     <member refid="struct_gaze_1_1_yu_net_result_1a099fc3e444b6c1156d58a187815deb10" kind="variable"><name>nose_tip_px</name></member>
     <member refid="struct_gaze_1_1_yu_net_result_1a658e03ca505148fdfa30392e16e97425" kind="variable"><name>mouth_right_px</name></member>
     <member refid="struct_gaze_1_1_yu_net_result_1a5446788ed8753356720a12e17f11daa4" kind="variable"><name>mouth_left_px</name></member>
-    <member refid="struct_gaze_1_1_yu_net_result_1a87093338f062e6226e3fb340d7d110f9" kind="variable"><name>head_pose</name></member>
+  </compound>
+  <compound refid="namespace_0d030213326326377303163234153376075260206040357106" kind="namespace"><name>@030213326326377303163234153376075260206040357106</name>
   </compound>
   <compound refid="namespace_gaze" kind="namespace"><name>Gaze</name>
     <member refid="gaze__frame__data_8hpp_1a40579fcd8bc2c3f9b6f013db2104e31b" kind="enum"><name>PipelineTrackingMode</name></member>
@@ -1356,8 +1499,12 @@
     <member refid="math__defs_8hpp_1a97438f8805f1361b33a9fa6ddd07c253" kind="variable"><name>DEG_TO_RAD</name></member>
     <member refid="math__defs_8hpp_1a4ac56bd607c627828ef9c833eb11dcc5" kind="variable"><name>RAD_TO_DEG</name></member>
     <member refid="math__defs_8hpp_1a7061a980ac72084619f520d70a9cb4c4" kind="variable"><name>DEFAULT_CAMERA_FOV_DEGREES</name></member>
-    <member refid="math__defs_8hpp_1a695977898a860cf2664056c17d90281e" kind="variable"><name>DEFAULT_FOCAL_TO_WIDTH_RATIO</name></member>
     <member refid="register__types_8cpp_1a8aa78114bd59aafab0ace66afaed635a" kind="variable"><name>g_is_exiting</name></member>
+    <member refid="display__metrics__math_8cpp_1ab1cf2a8180daba27561019fca2bcb6fb" kind="function"><name>metrics_from_dpi</name></member>
+    <member refid="display__metrics__math_8cpp_1af76ace5e6a3dd13baea544cab95c4c4d" kind="function"><name>metrics_from_ios_points</name></member>
+    <member refid="display__metrics__math_8cpp_1ab227c08a5902465fb4cee2c9d84e9a3f" kind="function"><name>cocoa_rect_to_desktop_px</name></member>
+    <member refid="display__metrics__math_8cpp_1af01dfcc746ba61d2f5f5744be0fea34f" kind="function"><name>cocoa_point_to_desktop_px</name></member>
+    <member refid="frame__unpack_8cpp_1a595dbc148e197353217087b8cf06390a" kind="function"><name>unpack_bgr24_strided</name></member>
     <member refid="log_8hpp_1a4e8b4a47826f4c164d7d60f397016f4b" kind="function"><name>get_log_handler</name></member>
     <member refid="log_8hpp_1ab0a1a866820926f27fe9db889c06c50f" kind="function"><name>register_log_handler</name></member>
     <member refid="log_8hpp_1a366b0861e58dddd38558309cc9cff88b" kind="function"><name>log_kv_impl</name></member>
@@ -1378,6 +1525,25 @@
     <member refid="math__defs_8hpp_1ab5f0997d3b9b2bc468cba03eb7909257" kind="function"><name>diagonal_to_horizontal_fov</name></member>
     <member refid="math__defs_8hpp_1a3d03452f9d85f2fa05c9f0bb14771fd0" kind="function"><name>calculate_default_focal_length</name></member>
     <member refid="math__defs_8hpp_1a9ead7c039bb0664ab5145a5c3af96f60" kind="function"><name>rotate_image</name></member>
+    <member refid="math__defs_8hpp_1a11683b0a10e55d66cca35c5affe36e56" kind="function"><name>normalize_orthogonal_roll_deg</name></member>
+    <member refid="math__defs_8hpp_1a822e6c90146264e7ec8cc14b488af9b3" kind="function"><name>rotate_image_orthogonal_bgr</name></member>
+    <member refid="model__codecs_8cpp_1a3f3ffef5243c474716d2b63df9549350" kind="function"><name>yunet_nms</name></member>
+    <member refid="model__codecs_8cpp_1ab062e15061ad7568b3d3b4599375f1a8" kind="function"><name>yunet_generate_anchors</name></member>
+    <member refid="model__codecs_8cpp_1a31f219cd17fc9d1544b1ccaf3a5b4cca" kind="function"><name>yunet_preprocess_bgr</name></member>
+    <member refid="model__codecs_8cpp_1ab64f2905f4500f7f911e71da6ff997ea" kind="function"><name>yunet_decode_outputs</name></member>
+    <member refid="model__codecs_8cpp_1aaed9701a60465d0789ad8e542fd09f1f" kind="function"><name>landmark_adjust_bbox</name></member>
+    <member refid="model__codecs_8cpp_1a80f350a5255b71d246bbfa50a179db4f" kind="function"><name>landmark_pack_bgr_nchw</name></member>
+    <member refid="model__codecs_8cpp_1ac8656098c8eeaff4716305e79157cfd3" kind="function"><name>validate_face_crop_geometry</name></member>
+    <member refid="model__codecs_8cpp_1ae5cb810c645769a761f8b007e04c03b0" kind="function"><name>landmark_preprocess_camera_space</name></member>
+    <member refid="model__codecs_8cpp_1a01964864c1e40a1c7ee3db3a9329c437" kind="function"><name>landmark_preprocess_working_space</name></member>
+    <member refid="model__codecs_8cpp_1a4a9e09849e409274086a370a37be4345" kind="function"><name>landmark_decode_outputs</name></member>
+    <member refid="model__codecs_8cpp_1a3f63294ebf9267e0bd5920f8a9808a03" kind="function"><name>eye_state_preprocess_32</name></member>
+    <member refid="model__codecs_8cpp_1adcc6d7e932e9bdb910274651a2d93d3a" kind="function"><name>eye_state_decode_output</name></member>
+    <member refid="model__codecs_8cpp_1a26480fccda7afe732b580a498b198783" kind="function"><name>gaze_preprocess_eye_crop</name></member>
+    <member refid="model__codecs_8cpp_1a1b0648e8055180f9d2ccb54b8ebdbfb6" kind="function"><name>gaze_compute_head_pose_angles_deg</name></member>
+    <member refid="model__codecs_8cpp_1a5aef988efcf39e055dd330523294a66a" kind="function"><name>gaze_prepare_inputs</name></member>
+    <member refid="model__codecs_8cpp_1a94aec3c6044666e0dbcc57327e332256" kind="function"><name>gaze_decode_output</name></member>
+    <member refid="model__codecs_8hpp_1a325313971ba477987b77a311481938e0" kind="function"><name>yunet_decode_outputs</name></member>
     <member refid="opencv__space__conversions_8hpp_1a39bb91ad586cc70d9972541e0181ebc4" kind="function"><name>operator*</name></member>
     <member refid="opencv__space__conversions_8hpp_1ad4b54f0a7702cf4ae42a2a3e9df94d7d" kind="function"><name>dot</name></member>
     <member refid="opencv__space__conversions_8hpp_1af5794485a3baeae154d79350c580f906" kind="function"><name>cross</name></member>
@@ -1397,20 +1563,11 @@
     <member refid="sqpnp__solver_8cpp_1a14173c22a4a6017ae5b802e3753583b3" kind="function"><name>SQPnPSolver::solve&lt; Space::GodotCameraImagePixels &gt;</name></member>
     <member refid="sqpnp__solver_8cpp_1af7be9a743b54eb4f89a4eeb80b64f63a" kind="function"><name>SQPnPSolver::solve_rvec&lt; Space::GodotCameraWorkingImagePixels &gt;</name></member>
     <member refid="sqpnp__solver_8cpp_1a4de025689f7568246f4874a0475fdfea" kind="function"><name>SQPnPSolver::solve_rvec&lt; Space::GodotCameraImagePixels &gt;</name></member>
-    <member refid="gaze__display__fallback_8cpp_1a9330e5e2c14098ff364900ddad0b2f59" kind="function"><name>gaze_fallback_get_display_metrics</name></member>
-    <member refid="gaze__display__fallback_8cpp_1aced30d546bea6b4f996998c729ccbef4" kind="function"><name>gaze_fallback_get_window_rect</name></member>
-    <member refid="gaze__display__fallback_8cpp_1a503f23ce2d467427a704e32a22a1d551" kind="function"><name>gaze_fallback_get_mouse_position</name></member>
-    <member refid="gaze__display__fallback_8cpp_1abfe7025e6ffa0e836a6b4350e1079702" kind="function"><name>gaze_fallback_get_mouse_button_state</name></member>
-    <member refid="ort__gaze__model_8hpp_1acc280d0d313f97f3deab08e12d3403f7" kind="function"><name>get_ort_env</name></member>
-    <member refid="ort__landmark__model_8cpp_1a34cbf9587c03da28adf638c0bfc119f0" kind="function"><name>adjust_bounding_box</name></member>
-    <member refid="ort__yunet__detector_8cpp_1a3a5bfeef24e334ab182b0048325905a0" kind="function"><name>bilinear_resize_direct</name></member>
-    <member refid="ort__yunet__detector_8cpp_1a2ca870b83ddfea6fbd46037506ca580e" kind="function"><name>nms</name></member>
     <member refid="platform__ort_8fallback_8cpp_1a1d0831bfa024ca9bdba9b785b4f9270f" kind="function"><name>platform_create_ort_session</name></member>
     <member refid="platform__ort_8fallback_8cpp_1aa056d0da16f7a14294069d186098b1c0" kind="function"><name>platform_create_ort_session</name></member>
-    <member refid="gaze__display__server__web_8cpp_1ad72d078b6ab3a1009145cb191727f5f0" kind="function"><name>gaze_web_get_display_metrics</name></member>
-    <member refid="gaze__display__server__web_8cpp_1a47d593f6da185d51b81daf429be3ebac" kind="function"><name>gaze_web_get_window_rect</name></member>
-    <member refid="gaze__display__server__web_8cpp_1a5af8bfe6bbb0323ce8e84200f44c9c32" kind="function"><name>gaze_web_get_mouse_position</name></member>
-    <member refid="gaze__display__server__web_8cpp_1a0fa34310eadf7bf48bf72761a6326870" kind="function"><name>gaze_web_get_mouse_button_state</name></member>
+    <member refid="platform__ort_8hpp_1acc280d0d313f97f3deab08e12d3403f7" kind="function"><name>get_ort_env</name></member>
+  </compound>
+  <compound refid="namespace_gaze_1_1_0d065204016163144027314103327154102050031065064224" kind="namespace"><name>Gaze::@065204016163144027314103327154102050031065064224</name>
   </compound>
   <compound refid="namespace_gaze_1_1_0d160217063045063025206327035156146041154044037175" kind="namespace"><name>Gaze::@160217063045063025206327035156146041154044037175</name>
   </compound>
@@ -1430,27 +1587,28 @@
     <member refid="opencv__space__conversions_8hpp_1a523812da8346802890718e0a3c38f316" kind="function"><name>godot_camera_hint_rolled_to_godot_camera</name></member>
   </compound>
   <compound refid="namespacegodot" kind="namespace"><name>godot</name>
-    <member refid="gaze__server_8cpp_1a842b97b33af13de607e202287e25d4cb" kind="typedef"><name>DisplayInfo</name></member>
-    <member refid="gaze__server_8cpp_1ab070609219a178075b631f7a0e54dfe9" kind="typedef"><name>CameraInfo</name></member>
-    <member refid="gaze__server_8cpp_1aa24283970a9aaa3091d657d00c57ad5c" kind="typedef"><name>FaceInfo</name></member>
-    <member refid="gaze__server_8cpp_1aaa7ce825608ed8737c49e990b8d07885" kind="typedef"><name>EyeInfo</name></member>
-    <member refid="vision__server_8hpp_1afcd7be7020b34eea5e6a7f3f1fb53892" kind="typedef"><name>GazeVisionServer</name></member>
-    <member refid="vision__server_8hpp_1aa43b7184144b93b376af4769d3234caa" kind="typedef"><name>GazeVisionServerMock</name></member>
     <member refid="register__types_8cpp_1a2e0a35449b9e5f34114b836c4067868e" kind="variable"><name>singletons_initialized</name></member>
     <member refid="register__types_8cpp_1afeeb9dfa64a26d3565a3b36580d7c043" kind="variable"><name>vision_server_singleton</name></member>
     <member refid="register__types_8cpp_1a742bb3c63b2210a23496673ecab3c7de" kind="variable"><name>gaze_server_singleton</name></member>
     <member refid="register__types_8cpp_1a46a088efd1400bfc9988018e115d8997" kind="variable"><name>gaze_display_server_singleton</name></member>
-    <member refid="gaze__server_8cpp_1a013a7ab46fcb140cb63f30a8714d4656" kind="function"><name>_get_gds</name></member>
-    <member refid="gaze__server_8cpp_1ad236010cbcf08245b59d3f79c3fd4b16" kind="function"><name>_calc_projected_window_px</name></member>
+    <member refid="gaze__pointer__controller_8cpp_1afdf04bff78b8818247f3e785f1763113" kind="function"><name>_screen_center_mm_to_window_px_ctrl</name></member>
+    <member refid="gaze__server_8cpp_1aa6cffd635b73a52aab25784bfb0ad57b" kind="function"><name>_invoke_event_factory_gaze</name></member>
+    <member refid="gaze__server_8cpp_1a5cefd662eb139418fe76c3ddea49c646" kind="function"><name>_invoke_event_factory_missing</name></member>
+    <member refid="gaze__server_8cpp_1a221d5acf8ff3a5fbce99d1ec12df24a5" kind="function"><name>_populate_gaze_frame</name></member>
+    <member refid="gaze__server_8cpp_1abaed9b448328b329aef0bd503a82d23f" kind="function"><name>_build_completed_snapshot</name></member>
+    <member refid="gaze__tracking__state_8cpp_1adfcb9bac854c9dd50b17076bd343429f" kind="function"><name>_window_px_to_screen_center_mm_state</name></member>
     <member refid="godot__files_8hpp_1a8b35896322b0f4af040f508f62eff6ed" kind="function"><name>resolve_model_path</name></member>
     <member refid="godot__files_8hpp_1a438d87c72f03b6b817f49243709e71b3" kind="function"><name>load_file_buffer</name></member>
     <member refid="input__event__gaze_8cpp_1a767b4bfdf2fd65fdfa1ce89a079ae80e" kind="function"><name>_clamp_to_viewport</name></member>
     <member refid="register__types_8cpp_1ab47c55fc6efbb2b016683f73c317a77a" kind="function"><name>register_gaze_project_settings</name></member>
     <member refid="register__types_8cpp_1a44536aa859139788af035a57e9582873" kind="function"><name>setup_gaze_singletons</name></member>
-    <member refid="register__types_8cpp_1a83e33e24f3a2aabede89915437abcccd" kind="function"><name>on_startup_callback</name></member>
     <member refid="register__types_8cpp_1a5bdb7944917b948a595175b7dd080a38" kind="function"><name>initialize_gaze_module</name></member>
     <member refid="register__types_8cpp_1aa63ec0122dad078a5d8132f4f93f9ce1" kind="function"><name>uninitialize_gaze_module</name></member>
     <member refid="register__types_8cpp_1a26ba0015844c927077a2fdd22bf05f11" kind="function"><name>gaze_library_init</name></member>
+  </compound>
+  <compound refid="namespacegodot_1_1_0d170275124055235226375061360033272142366154332145" kind="namespace"><name>godot::@170275124055235226375061360033272142366154332145</name>
+  </compound>
+  <compound refid="namespacegodot_1_1_0d224250147202232165157267330315145161013163122301" kind="namespace"><name>godot::@224250147202232165157267330315145161013163122301</name>
   </compound>
   <compound refid="architecture_8md" kind="file"><name>architecture.md</name>
   </compound>
@@ -1478,6 +1636,10 @@
   </compound>
   <compound refid="damped__spring_8hpp" kind="file"><name>damped_spring.hpp</name>
   </compound>
+  <compound refid="display__metrics__math_8cpp" kind="file"><name>display_metrics_math.cpp</name>
+  </compound>
+  <compound refid="display__metrics__math_8hpp" kind="file"><name>display_metrics_math.hpp</name>
+  </compound>
   <compound refid="eye__blink__estimator_8hpp" kind="file"><name>eye_blink_estimator.hpp</name>
   </compound>
   <compound refid="face__model__geometry_8hpp" kind="file"><name>face_model_geometry.hpp</name>
@@ -1486,15 +1648,27 @@
   </compound>
   <compound refid="fill__accumulator_8hpp" kind="file"><name>fill_accumulator.hpp</name>
   </compound>
+  <compound refid="frame__unpack_8cpp" kind="file"><name>frame_unpack.cpp</name>
+  </compound>
+  <compound refid="frame__unpack_8hpp" kind="file"><name>frame_unpack.hpp</name>
+  </compound>
   <compound refid="gaze__display__types_8hpp" kind="file"><name>gaze_display_types.hpp</name>
   </compound>
   <compound refid="gaze__frame__data_8hpp" kind="file"><name>gaze_frame_data.hpp</name>
   </compound>
   <compound refid="gaze__model_8hpp" kind="file"><name>gaze_model.hpp</name>
   </compound>
+  <compound refid="gaze__pipeline__core_8cpp" kind="file"><name>gaze_pipeline_core.cpp</name>
+  </compound>
+  <compound refid="gaze__pipeline__core_8hpp" kind="file"><name>gaze_pipeline_core.hpp</name>
+  </compound>
   <compound refid="log_8hpp" kind="file"><name>log.hpp</name>
   </compound>
   <compound refid="math__defs_8hpp" kind="file"><name>math_defs.hpp</name>
+  </compound>
+  <compound refid="model__codecs_8cpp" kind="file"><name>model_codecs.cpp</name>
+  </compound>
+  <compound refid="model__codecs_8hpp" kind="file"><name>model_codecs.hpp</name>
   </compound>
   <compound refid="mouse__stillness__arbitrator_8hpp" kind="file"><name>mouse_stillness_arbitrator.hpp</name>
   </compound>
@@ -1541,10 +1715,6 @@
   <compound refid="gaze__device__profile_8hpp" kind="file"><name>gaze_device_profile.hpp</name>
   </compound>
   <compound refid="gaze__display__server_8cpp" kind="file"><name>gaze_display_server.cpp</name>
-    <member refid="gaze__display__server_8cpp_1a1fefd3b67ca85bf5ec59673644e54702" kind="define"><name>NATIVE_GET_METRICS</name></member>
-    <member refid="gaze__display__server_8cpp_1afba3d913c73cd612abf62fb9d54bf29f" kind="define"><name>NATIVE_GET_WINDOW_RECT</name></member>
-    <member refid="gaze__display__server_8cpp_1a4a9e16c09fc791fea20b334f2d1a6d76" kind="define"><name>NATIVE_GET_MOUSE_POSITION</name></member>
-    <member refid="gaze__display__server_8cpp_1af9815553a4d2c29c749e26a388347037" kind="define"><name>NATIVE_GET_MOUSE_BUTTONS</name></member>
   </compound>
   <compound refid="gaze__display__server_8hpp" kind="file"><name>gaze_display_server.hpp</name>
   </compound>
@@ -1560,9 +1730,13 @@
   </compound>
   <compound refid="gaze__pipeline__config_8hpp" kind="file"><name>gaze_pipeline_config.hpp</name>
   </compound>
-  <compound refid="gaze__profile_8cpp" kind="file"><name>gaze_profile.cpp</name>
+  <compound refid="gaze__pipeline__runner_8cpp" kind="file"><name>gaze_pipeline_runner.cpp</name>
   </compound>
-  <compound refid="gaze__profile_8hpp" kind="file"><name>gaze_profile.hpp</name>
+  <compound refid="gaze__pipeline__runner_8hpp" kind="file"><name>gaze_pipeline_runner.hpp</name>
+  </compound>
+  <compound refid="gaze__pointer__controller_8cpp" kind="file"><name>gaze_pointer_controller.cpp</name>
+  </compound>
+  <compound refid="gaze__pointer__controller_8hpp" kind="file"><name>gaze_pointer_controller.hpp</name>
   </compound>
   <compound refid="gaze__server_8cpp" kind="file"><name>gaze_server.cpp</name>
   </compound>
@@ -1571,6 +1745,10 @@
   <compound refid="gaze__tracker_8cpp" kind="file"><name>gaze_tracker.cpp</name>
   </compound>
   <compound refid="gaze__tracker_8hpp" kind="file"><name>gaze_tracker.hpp</name>
+  </compound>
+  <compound refid="gaze__tracking__state_8cpp" kind="file"><name>gaze_tracking_state.cpp</name>
+  </compound>
+  <compound refid="gaze__tracking__state_8hpp" kind="file"><name>gaze_tracking_state.hpp</name>
   </compound>
   <compound refid="godot__camera_8cpp" kind="file"><name>godot_camera.cpp</name>
   </compound>
@@ -1613,9 +1791,9 @@
   </compound>
   <compound refid="vision__server__web_8cpp" kind="file"><name>vision_server_web.cpp</name>
   </compound>
-  <compound refid="gaze__display__fallback_8cpp" kind="file"><name>gaze_display_fallback.cpp</name>
+  <compound refid="web__binding__state_8cpp" kind="file"><name>web_binding_state.cpp</name>
   </compound>
-  <compound refid="gaze__display__fallback_8hpp" kind="file"><name>gaze_display_fallback.hpp</name>
+  <compound refid="web__binding__state_8hpp" kind="file"><name>web_binding_state.hpp</name>
   </compound>
   <compound refid="gaze__tracking__pipeline_8cpp" kind="file"><name>gaze_tracking_pipeline.cpp</name>
   </compound>
@@ -1641,17 +1819,49 @@
   </compound>
   <compound refid="platform__ort_8hpp" kind="file"><name>platform_ort.hpp</name>
   </compound>
-  <compound refid="face__model__geometry_8js" kind="file"><name>face_model_geometry.js</name>
+  <compound refid="gaze__bridge_8js" kind="file"><name>gaze_bridge.js</name>
   </compound>
   <compound refid="gaze__display__server__web_8cpp" kind="file"><name>gaze_display_server_web.cpp</name>
   </compound>
-  <compound refid="gaze__display__server__web_8hpp" kind="file"><name>gaze_display_server_web.hpp</name>
+  <compound refid="gaze__worker_8js" kind="file"><name>gaze_worker.js</name>
   </compound>
-  <compound refid="gaze__sidecar_8js" kind="file"><name>gaze_sidecar.js</name>
-  </compound>
-  <compound refid="web__binding__state_8cpp" kind="file"><name>web_binding_state.cpp</name>
-  </compound>
-  <compound refid="web__binding__state_8hpp" kind="file"><name>web_binding_state.hpp</name>
+  <compound refid="gaze__worker__core_8cpp" kind="file"><name>gaze_worker_core.cpp</name>
+    <member refid="gaze__worker__core_8cpp_1af9a13aa111653e55860181cc4e65c14c" kind="define"><name>GAZE_KEEPALIVE</name></member>
+    <member refid="gaze__worker__core_8cpp_1a6f94f94d92e556e9183ac6d156a5a321" kind="function"><name>gaze_core_create</name></member>
+    <member refid="gaze__worker__core_8cpp_1a9b880a150f36c4882d07ce2de59009ef" kind="function"><name>gaze_core_destroy</name></member>
+    <member refid="gaze__worker__core_8cpp_1aa098f248fa090024778211987b00b16f" kind="function"><name>gaze_core_reset</name></member>
+    <member refid="gaze__worker__core_8cpp_1a283a8ce3fe539d457e0efae965b7d49f" kind="function"><name>gaze_core_configure_yunet</name></member>
+    <member refid="gaze__worker__core_8cpp_1aa2c108c3a964e570273f67cb4969c516" kind="function"><name>gaze_core_alloc_rgba</name></member>
+    <member refid="gaze__worker__core_8cpp_1ad0a0b9f271f432cae43011f265b25206" kind="function"><name>gaze_core_begin_frame</name></member>
+    <member refid="gaze__worker__core_8cpp_1a93d3e0eb85d27be4791b86a643effbee" kind="function"><name>gaze_core_get_yunet_input_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1a37c22f45c3ef65aa168501397c423643" kind="function"><name>gaze_core_get_yunet_input_len</name></member>
+    <member refid="gaze__worker__core_8cpp_1aea2636a5bda087041526dbece9ebc97b" kind="function"><name>gaze_core_get_yunet_width</name></member>
+    <member refid="gaze__worker__core_8cpp_1a6a25763d3852df6b572500732c9fccb0" kind="function"><name>gaze_core_get_yunet_height</name></member>
+    <member refid="gaze__worker__core_8cpp_1a9f86a6ff82fb21d2b300d3493a87d7ec" kind="function"><name>gaze_core_get_yunet_is_nhwc</name></member>
+    <member refid="gaze__worker__core_8cpp_1acc92a5e0d82a1f9f8ef3071353bc4e24" kind="function"><name>gaze_core_alloc_yunet_stride_buffer</name></member>
+    <member refid="gaze__worker__core_8cpp_1ac2f5140969cfb67c8d81c3ab0ccd6785" kind="function"><name>gaze_core_finish_yunet</name></member>
+    <member refid="gaze__worker__core_8cpp_1ab3813018c86d324885f0ddf4d76c38a2" kind="function"><name>gaze_core_prepare_landmarks</name></member>
+    <member refid="gaze__worker__core_8cpp_1a387d3cca5b3ef7d4f8dd1f8dfa840adc" kind="function"><name>gaze_core_get_landmark_input_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1adcdf3307e5ea79914844229ac878147b" kind="function"><name>gaze_core_alloc_landmark_output</name></member>
+    <member refid="gaze__worker__core_8cpp_1a69a9917bffc9d9d4676694531a7c9f60" kind="function"><name>gaze_core_finish_landmarks</name></member>
+    <member refid="gaze__worker__core_8cpp_1a749c2005030420120561ebd2e25b2550" kind="function"><name>gaze_core_prepare_eyes_and_gaze</name></member>
+    <member refid="gaze__worker__core_8cpp_1a2e7984cf6dce062bdab186d74b44d42a" kind="function"><name>gaze_core_get_left_eye_32_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1ae78d4b18155f59b0cb5082b1b26b8b7b" kind="function"><name>gaze_core_get_right_eye_32_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1a9732ddf534554d645b2ef0ad827d8b05" kind="function"><name>gaze_core_get_adas_left_eye_60_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1a60998793141663b65c5882e300a0ae5b" kind="function"><name>gaze_core_get_adas_right_eye_60_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1a5a5b0ab80f3f35730312d6df6ad06abe" kind="function"><name>gaze_core_get_head_angles_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1a835ef8926e72d9b70bdabab579feb3fe" kind="function"><name>gaze_core_alloc_eye_state_output</name></member>
+    <member refid="gaze__worker__core_8cpp_1abb282346dc04764462ca23ec6ec45048" kind="function"><name>gaze_core_alloc_gaze_output</name></member>
+    <member refid="gaze__worker__core_8cpp_1ae3e7745aff188d733fd3ff0866a827cf" kind="function"><name>gaze_core_finish_frame</name></member>
+    <member refid="gaze__worker__core_8cpp_1a10b832fcc379155d20c6d66505ee5965" kind="function"><name>gaze_core_finish_no_face</name></member>
+    <member refid="gaze__worker__core_8cpp_1a2213544a92488cb83eef2121d0e99eae" kind="function"><name>gaze_core_get_packet_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1a6abbe625297a7d65cdb4098db2da2370" kind="function"><name>gaze_core_get_packet_len</name></member>
+    <member refid="gaze__worker__core_8cpp_1ab9d27277a5dc0e6208725ea2531b457b" kind="function"><name>gaze_core_get_preview_rgb_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1a3ed8ca97335b8d311659ad1ae1a7e65b" kind="function"><name>gaze_core_get_preview_width</name></member>
+    <member refid="gaze__worker__core_8cpp_1a14ff5cd29c2de476bba55e520eba1ed6" kind="function"><name>gaze_core_get_preview_height</name></member>
+    <member refid="gaze__worker__core_8cpp_1ab954cdef5fe794e2db02058469c80c9a" kind="function"><name>gaze_core_has_crops</name></member>
+    <member refid="gaze__worker__core_8cpp_1aa6f231b0b9c0183646f3775dd082816c" kind="function"><name>gaze_core_get_left_eye_crop_ptr</name></member>
+    <member refid="gaze__worker__core_8cpp_1a067c9912cf035033ed462f9535e52206" kind="function"><name>gaze_core_get_right_eye_crop_ptr</name></member>
   </compound>
   <compound refid="md_docs_2architecture" kind="page"><name>md_docs_2architecture</name>
   </compound>

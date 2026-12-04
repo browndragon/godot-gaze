@@ -15,6 +15,5 @@ var classgodot_1_1_vision_server =
     [ "get_camera_current_frame", "classgodot_1_1_vision_server.html#ad9768aeaf47648743bff2c0b57b10735", null ],
     [ "get_camera_current_texture", "classgodot_1_1_vision_server.html#a89c29bb40ca0e5453d3faf6e636397b8", null ],
     [ "get_gravity_vector", "classgodot_1_1_vision_server.html#a067e714ed2f27d1cf4c4b581a3b65eb3", null ],
-    [ "get_raw_acceleration", "classgodot_1_1_vision_server.html#a09127e37d532ad94f80ffb08e5bccbba", null ],
-    [ "inject_texture", "classgodot_1_1_vision_server.html#a2f08934369e54b58cbed71c8427f4364", null ]
+    [ "get_raw_acceleration", "classgodot_1_1_vision_server.html#a09127e37d532ad94f80ffb08e5bccbba", null ]
 ];

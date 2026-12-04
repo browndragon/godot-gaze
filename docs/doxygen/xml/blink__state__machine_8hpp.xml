@@ -3,7 +3,7 @@
   <compounddef id="blink__state__machine_8hpp" kind="file" language="C++">
     <compoundname>blink_state_machine.hpp</compoundname>
     <includes local="no">cstdint</includes>
-    <includedby refid="gaze__server_8hpp" local="yes">src/godot/gaze_server.hpp</includedby>
+    <includedby refid="gaze__pointer__controller_8hpp" local="yes">src/godot/gaze_pointer_controller.hpp</includedby>
     <incdepgraph>
       <node id="1">
         <label>src/core/blink_state_machine.hpp</label>
@@ -23,6 +23,12 @@
         </childnode>
       </node>
       <node id="2">
+        <label>src/godot/gaze_pointer_controller.hpp</label>
+        <link refid="gaze__pointer__controller_8hpp_source"/>
+        <childnode refid="3" relation="include">
+        </childnode>
+      </node>
+      <node id="3">
         <label>src/godot/gaze_server.hpp</label>
         <link refid="gaze__server_8hpp_source"/>
       </node>

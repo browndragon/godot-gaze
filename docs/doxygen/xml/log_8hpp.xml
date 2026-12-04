@@ -6,13 +6,17 @@
     <includes local="no">sstream</includes>
     <includes local="no">string</includes>
     <includes local="no">atomic</includes>
+    <includedby refid="model__codecs_8cpp" local="yes">src/core/model_codecs.cpp</includedby>
+    <includedby refid="gaze__pipeline__runner_8cpp" local="yes">src/godot/gaze_pipeline_runner.cpp</includedby>
     <includedby refid="gaze__server_8cpp" local="yes">src/godot/gaze_server.cpp</includedby>
+    <includedby refid="gaze__tracking__state_8cpp" local="yes">src/godot/gaze_tracking_state.cpp</includedby>
     <includedby refid="godot__camera_8cpp" local="yes">src/godot/godot_camera.cpp</includedby>
     <includedby refid="godot__files_8hpp" local="yes">src/godot/godot_files.hpp</includedby>
     <includedby refid="register__types_8cpp" local="yes">src/godot/register_types.cpp</includedby>
     <includedby refid="vision__server_8cpp" local="yes">src/godot/vision_server.cpp</includedby>
     <includedby refid="vision__server__native_8cpp" local="yes">src/godot/vision_server_native.cpp</includedby>
     <includedby refid="vision__server__web_8cpp" local="yes">src/godot/vision_server_web.cpp</includedby>
+    <includedby refid="web__binding__state_8cpp" local="yes">src/godot/web_binding_state.cpp</includedby>
     <includedby refid="gaze__tracking__pipeline_8cpp" local="yes">src/native/gaze_tracking_pipeline.cpp</includedby>
     <includedby refid="ort__eye__state__model_8cpp" local="yes">src/native/ort_eye_state_model.cpp</includedby>
     <includedby refid="ort__gaze__model_8cpp" local="yes">src/native/ort_gaze_model.cpp</includedby>

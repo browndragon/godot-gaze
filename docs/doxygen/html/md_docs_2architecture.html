@@ -156,12 +156,12 @@ flowchart TD
     end
 
     subgraph L3[&quot;Layer 3: Godot GDExtension Servers &amp; Platform Backends&quot;]
-        GS[&quot;GazeServer Singleton&lt;br/&gt;(RID State Ownership &amp; Concurrency)&quot;]
+        GS[&quot;GazeServer Singleton&lt;br/&gt;(Coordinates GazeTrackingState, GazePipelineRunner, GazePointerController)&quot;]
         VS[&quot;VisionServer Singleton&lt;br/&gt;(Frame Ingestion &amp; Textures)&quot;]
-        GDS[&quot;GazeDisplayServer&lt;br/&gt;(Logical Pixel Platform Abstraction)&quot;]
+        GDS[&quot;GazeDisplayServer&lt;br/&gt;(Window Pixel (win_px) Platform Abstraction)&quot;]
         MGE[&quot;MouseGazeEmulation&lt;br/&gt;(Pointer Stillness Arbitration)&quot;]
-        JS[&quot;Web JavaScriptBridge Sidecar&lt;br/&gt;(Emscripten / ONNX Web)&quot;]
-        WIN[&quot;Windows WMF Backend&lt;br/&gt;(MultiByte UTF-8 Path Safety)&quot;]
+        JS[&quot;Web Worker Bridge&lt;br/&gt;(WebBindingState / gaze_bridge.js)&quot;]
+        WIN[&quot;Windows Backend&lt;br/&gt;(Per-Monitor DPI Display &amp; Async WMFCamera)&quot;]
     end
 
     subgraph L2[&quot;Layer 2: Native ML Inference &amp; Pipeline&quot;]
@@ -205,11 +205,10 @@ flowchart TD
 <li>For detailed neural model specifications, tensor formats, and provenances, see <a class="el" href="md_docs_2vision__models.html" title="Vision Models &amp; Camera Ingestion Specification">Vision Models &amp; Camera Ingestion Specification</a>.</li>
 </ul>
 </li>
-<li><b>Layer 3 (Platforms &amp; Servers - <span class="tt">src/godot/</span>, <span class="tt">src/windows/</span>, <span class="tt">src/web/</span>):</b><ul>
-<li>Implements Godot's RID (Resource Identifier) server architecture (<span class="tt">GazeServer</span>, <span class="tt">VisionServer</span>).</li>
+<li><b>Layer 3 (Platforms &amp; Servers - <span class="tt">src/godot/</span>, <span class="tt">src/macos/</span>, <span class="tt">src/windows/</span>, <span class="tt">src/linux/</span>, <span class="tt">src/android/</span>, <span class="tt">src/ios/</span>, <span class="tt">src/web/</span>):</b><ul>
+<li>Implements Godot's server architecture (<span class="tt">GazeServer</span>, <span class="tt">VisionServer</span>, <span class="tt">GazeDisplayServer</span>) with <span class="tt">GazeServer</span> decomposed into focused collaborators (<span class="tt">GazeTrackingState</span>, <span class="tt">GazePipelineRunner</span>, <span class="tt">GazePointerController</span>) using non-recursive <span class="tt">std::mutex</span> guards and unlocked callbacks, and <span class="tt">GazeDisplayServer</span> selecting platform display overrides statically via per-platform <span class="tt">.cpp</span> linkage.</li>
 <li>Manages platform camera feeds (Windows Media Foundation, Godot CameraFeed, Web <span class="tt">getUserMedia</span>).</li>
 <li>Normalizes hardware capture frames to packed BGR8 working buffers (see <a href="vision_models.md#1-camera-ingestion-architecture--color-formats">Vision Models &amp; Camera Ingestion Specification</a>).</li>
-<li>Enforces Pimpl (<span class="tt">GazeServerImpl</span>) encapsulation to insulate Godot bindings from native allocations.</li>
 </ul>
 </li>
 <li><b>Layer 4 (High-Level Nodes &amp; Events - <span class="tt">src/godot/</span> &amp; downstream scenes):</b><ul>
@@ -240,8 +239,8 @@ sequenceDiagram
     MainThread-&gt;&gt;MainThread: Update Spatial RIDs &amp; Screen Projections</pre>
 </div>
 <ul>
-<li><b>Lock-Free Pipeline Execution:</b> The background inference worker thread communicates with Godot exclusively via <span class="tt">AtomicMailbox&lt;GazeFrameData*&gt;</span>. The worker loop never locks <span class="tt">GazeServer::state_mutex</span>.</li>
-<li><b>Main Thread Mutex Safety:</b> <span class="tt">GazeServer::state_mutex</span> exists solely to synchronize concurrent or recursive GDScript/C++ calls against internal RID registry dictionaries.</li>
+<li><b>Lock-Free Pipeline Execution:</b> The background inference worker thread communicates with Godot exclusively via <span class="tt">AtomicMailbox&lt;GazeFrameData*&gt;</span>. The worker loop never acquires any <span class="tt">GazeServer</span> component mutex.</li>
+<li><b>Component Mutex Safety:</b> <span class="tt">GazeTrackingState</span>, <span class="tt">GazePipelineRunner</span>, and <span class="tt">GazePointerController</span> each guard their internal state with a non-recursive <span class="tt">std::mutex</span>, never nest locks, and release all locks before dispatching Godot signals, <span class="tt">GazeEventFactory</span> calls, <span class="tt">Input::parse_input_event()</span>, <span class="tt">GazeDisplayServer::parse_mouse_*()</span>, or <span class="tt">ResourceLoader::load()</span>.</li>
 </ul>
 <hr  />
 <h1 class="doxsection"><a class="anchor" id="autotoc_md40"></a>
@@ -261,32 +260,34 @@ Why Zero-Copy GPU Roundtrips Were Rejected</h2>
 <div class="mermaidgraph">
 <pre class="mermaid">
 flowchart LR
-    subgraph BrowserJS[&quot;Browser Main Thread (JavaScript)&quot;]
-        Cam[&quot;getUserMedia&lt;br/&gt;Video Stream&quot;]
-        ONNXWeb[&quot;onnxruntime-web&lt;br/&gt;(WebGL / WebGPU)&quot;]
+    subgraph Worker[&quot;Dedicated Web Worker (gaze_worker.js)&quot;]
+        ORTW[&quot;Self-Hosted onnxruntime-web&lt;br/&gt;(WASM EP, 4 .ort Models)&quot;]
+        CoreW[&quot;gaze_worker_core.wasm&lt;br/&gt;(src/core/ GazePipelineCore + SQPnP)&quot;]
+    end
+
+    subgraph BrowserJS[&quot;Browser Main Thread (gaze_bridge.js)&quot;]
+        Cam[&quot;getUserMedia / MockVisionServer&lt;br/&gt;RGBA Frames&quot;]
     end
 
     subgraph GodotWASM[&quot;Godot C++ GDExtension (WebAssembly)&quot;]
-        Bridge[&quot;JavaScriptBridge Ingestion&quot;]
-        PnP[&quot;PnP LM / SQPnP Solvers&lt;br/&gt;(src/core/pnp_solver.cpp)&quot;]
-        Proj[&quot;Screen Ray Projections&lt;br/&gt;(src/core/projection_engine.cpp)&quot;]
+        Bridge[&quot;WebBindingState &amp; GazePipelineRunner&lt;br/&gt;(EM_ASM Binary Transfer)&quot;]
+        Server[&quot;GazeServer &amp; GazeTrackingState&quot;]
     end
 
-    Cam --&gt; ONNXWeb
-    ONNXWeb -- &quot;Raw 2D Landmarks &amp; Crops&quot; --&gt; Bridge
-    Bridge --&gt; PnP --&gt; Proj</pre>
+    Cam --&gt; CoreW
+    CoreW &lt;--&gt; ORTW
+    CoreW -- &quot;128-Float Packet + On-Demand Preview/Crops&quot; --&gt; Bridge --&gt; Server</pre>
 </div>
 <ol type="1">
-<li><b>Hardware &amp; ML I/O Bridge (<span class="tt">gaze_sidecar.js</span>):</b><ul>
-<li>Manages browser permissions and video stream capture (<span class="tt">navigator.mediaDevices.getUserMedia</span>).</li>
-<li>Executes neural network graphs in browser-optimized WebGL/WebGPU kernels via <span class="tt">onnxruntime-web</span>.</li>
-<li>Passes raw bounding boxes and 2D landmark coordinates to Godot via <span class="tt">JavaScriptBridge</span>.</li>
+<li><b>Main-Thread Camera &amp; DOM Bridge (<span class="tt">gaze_bridge.js</span>):</b><ul>
+<li>Manages browser permissions, <span class="tt">navigator.mediaDevices.getUserMedia</span> capture (or receives <span class="tt">MockVisionServer</span> frames in <span class="tt">web_test</span> builds), screen-space CSS <span class="tt">win_px</span> canvas geometry (<span class="tt">getCanvasScreenRect()</span>), and passive DOM pointer listeners (<span class="tt">window.__gaze_last_mouse_*</span>).</li>
+<li>Owns zero pipeline math and performs no <span class="tt">console.*</span> monkey-patching or DOM debug overlays (Godot's <span class="tt">debug_cam_feed.tscn</span> renders on-demand preview/eye-crop buffers inside the engine viewport).</li>
 </ul>
 </li>
-<li><b>Unified Mathematical Core (C++ WebAssembly):</b><ul>
-<li>100% of spatial geometry, PnP head pose solving, basis rotations, and screen ray projections are compiled directly from <span class="tt">src/core/</span> into WebAssembly.</li>
-<li>Eliminates JavaScript math duplication and guarantees identical behavior between Native desktop and Web builds.</li>
-<li>WebAssembly execution reduces main-thread CPU time by ~2x–4x compared to pure JavaScript numerical loops.</li>
+<li><b>Dedicated Web Worker &amp; Shared Pure-C++ Core (<span class="tt">gaze_worker.js</span> + <span class="tt">gaze_worker_core.wasm</span>):</b><ul>
+<li>Loads all 4 <span class="tt">.ort</span> models from Godot's <span class="tt">ProjectSettings</span> (<span class="tt">gaze/models/*</span>) through self-hosted <span class="tt">onnxruntime-web@1.31.1</span> staged in <span class="tt">project/addons/godot-gaze/bin/web/ort/</span> (zero external CDN requests).</li>
+<li>Executes 100% of pipeline logic (YuNet pre/post-processing, 35-pt ADAS landmark regression, SQPnP 3D head pose, eye openness, ADAS gaze estimation, and canonical unrolling) via <span class="tt">src/core/GazePipelineCore</span> compiled to standalone WASM, guaranteeing native/web mathematical parity.</li>
+<li>Emits a compact 128-float typed-array packet (plus optional preview RGB and 60×60 eye-crop BGR buffers only when requested) copied into C++ via <span class="tt">EM_ASM</span> in <span class="tt">WebBindingState</span> and queued into <span class="tt">GazePipelineRunner</span>.</li>
 </ul>
 </li>
 </ol>
@@ -318,15 +319,14 @@ flowchart TD
 <li><b><span class="tt">InputEventGaze</span></b>:<ul>
 <li>Dispatched when face detection and gaze estimation succeed.</li>
 <li><b>Localized 2D Coordinates</b>:<ul>
-<li><span class="tt">get_eye_gaze(local_to = null, clamping = CLAMPING_DEFAULT) -&gt; Vector2</span>: Combined eye-gaze viewport/canvas coordinate in logical pixels (<span class="tt">lpix</span>). When <span class="tt">local_to</span> (<span class="tt">CanvasItem</span>) is passed, returns coordinates mapped directly into the local 2D coordinate space of <span class="tt">local_to</span>. Defaults to <span class="tt">Vector2(NAN, NAN)</span> when unavailable/invalid; callers should check <span class="tt">pos.is_finite()</span>.</li>
-<li><span class="tt">get_nose_gaze(local_to = null, clamping = CLAMPING_DEFAULT) -&gt; Vector2</span>: Head pose projection coordinate in logical pixels (<span class="tt">lpix</span>). Defaults to <span class="tt">Vector2(NAN, NAN)</span> when unavailable/invalid.</li>
+<li><span class="tt">get_eye_gaze(local_to = null, clamping = CLAMPING_DEFAULT) -&gt; Vector2</span>: Combined eye-gaze position in Godot Viewport Canvas coordinates (or in <span class="tt">local_to</span>'s local 2D space when a <span class="tt">CanvasItem</span> is passed). Defaults to <span class="tt">Vector2(NAN, NAN)</span> when unavailable/invalid; callers should check <span class="tt">pos.is_finite()</span>.</li>
+<li><span class="tt">get_nose_gaze(local_to = null, clamping = CLAMPING_DEFAULT) -&gt; Vector2</span>: Head pose projection in Godot Viewport Canvas coordinates (or <span class="tt">local_to</span>'s local space). Defaults to <span class="tt">Vector2(NAN, NAN)</span> when unavailable/invalid.</li>
 <li>Property <span class="tt">eye_gaze: Vector2</span>: Reads/writes raw canvas eye-gaze position using default clamping.</li>
 </ul>
 </li>
 <li><b>3D Spatial Transforms</b>:<ul>
 <li><span class="tt">head_transform: Transform3D</span>: 3D head pose origin and orientation in camera millimeters.</li>
-<li><span class="tt">eye_transform: Transform3D</span>: 3D inter-eye midpoint transform in camera millimeters.</li>
-<li><span class="tt">gaze_transform: Transform3D</span>: 3D gaze ray origin and orientation in camera millimeters.</li>
+<li><span class="tt">eye_transform: Transform3D</span>: 3D gaze ray origin and orientation in camera millimeters.</li>
 </ul>
 </li>
 <li><b>Clamping (<span class="tt">ClampingMode</span>)</b>:<ul>
@@ -365,53 +365,33 @@ flowchart TD
 7. GazeDisplayServer &amp; Platform Windowing Abstraction</h1>
 <p>To ensure mathematically consistent projection geometry and seamless mouse-gaze emulation, <span class="tt">godot-gaze</span> introduces <span class="tt">GazeDisplayServer</span> as an authoritative platform windowing and pointer abstraction.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md51"></a>
-7.1. Architectural Rationale: Why Not Rely on Godot's <span class="tt">DisplayServer</span>?</h2>
-<p>Direct reliance on Godot's built-in <span class="tt">DisplayServer</span> across tracking and projection code is strictly prohibited in <span class="tt">godot-gaze</span>. Godot's <span class="tt">DisplayServer</span> has platform-dependent quirks, coordinate frame inconsistencies, and non-client decoration offsets:</p><ul>
-<li>On macOS, direct Cocoa window coordinates can diverge from Godot's active viewport coordinate frame, and window setters/getters have subtle scaling semantics across engine revisions.</li>
-<li>On Windows, <span class="tt">DisplayServer.window_get_position()</span> includes non-client window borders and drop shadows, offsetting the client drawing area.</li>
-<li>On Web (HTML5), Godot reports internal WebGL canvas buffer dimensions rather than CSS layout geometry.</li>
+7.1. Architectural Rationale: Override Only Where Needed</h2>
+<p>Direct reliance on Godot's built-in <span class="tt">DisplayServer</span> across tracking and projection code is strictly prohibited in <span class="tt">godot-gaze</span> (enforced by <span class="tt">tests/test_style.py</span>). <span class="tt">GazeDisplayServer</span> centralizes all display geometry and pointer queries for four concrete reasons:</p><ul>
+<li><b>Physical panel dimensions in <span class="tt">mm</span></b>: Godot's <span class="tt">DisplayServer</span> exposes integer DPI (<span class="tt">screen_get_dpi()</span>), not physical millimeters. On desktop/mobile OSes where exact physical glass measurements are exposed (<span class="tt">CGDisplayScreenSize</span> on macOS, <span class="tt">GetDpiForMonitor(MDT_RAW_DPI)</span> on Windows, <span class="tt">DisplayMetrics.xdpi/ydpi</span> on Android), <span class="tt">GazeDisplayServer</span> queries them directly.</li>
+<li><b>Client-area canvas origin without OS borders/chrome</b>: <span class="tt">GazeDisplayServer</span> needs the exact top-left pixel of the drawable Godot canvas (excluding titlebars, Windows DWM borders/drop-shadows, and browser chrome) so 3D camera-to-screen rays align cleanly with canvas widgets.</li>
+<li><b>Web pointer &amp; button masks</b>: <span class="tt">DisplayServerWeb</span> cannot query global mouse button masks or CSS screen-space canvas bounds directly.</li>
+<li><b>Headless mocking (<span class="tt">MockGazeDisplayServer</span>)</b>: Subclassing <span class="tt">GazeDisplayServer</span> provides deterministic CI fixtures without OS side effects.</li>
 </ul>
-<p>Downstream tracking math (<span class="tt">ProjectionEngine</span>, <span class="tt">GazeServer</span>, and <span class="tt">MouseGazeEmulation</span>) requires a single, self-consistent coordinate model. Rather than scattering ad-hoc platform workarounds throughout consumers, <span class="tt">GazeDisplayServer</span> acts as the single authoritative display geometry provider, backed by dedicated per-platform native implementations (<span class="tt">src/macos</span>, <span class="tt">src/windows</span>, <span class="tt">src/ios</span>, <span class="tt">src/android</span>, <span class="tt">src/web</span>, <span class="tt">src/native</span>). All spatial queries across the codebase route strictly through <span class="tt">GazeDisplayServer</span>.</p>
+<p>Implementation uses a compile-time split-<span class="tt">.cpp</span> design: <a href="../src/godot/gaze_display_server.cpp"><span class="tt">gaze_display_server.cpp</span></a> provides shared methods and <span class="tt">default_*()</span> helpers backed by Godot's <span class="tt">DisplayServer</span>, while <span class="tt">SCons</span> links the single target platform file (<span class="tt">src/&lt;platform&gt;/gaze_display_server_&lt;platform&gt;.cpp</span>) defining the four <span class="tt">query_*</span> hooks with zero runtime vtable/indirection overhead and zero fake hardcoded resolutions.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md52"></a>
-7.2. The Unified Coordinate Contract: Logical Pixels (<span class="tt">lpix</span>)</h2>
+7.2. The Unified Coordinate Contract: Godot Window Pixels (<span class="tt">win_px</span>)</h2>
 <p>Across the entire project, exactly <b>two</b> coordinate systems exist:</p><ol type="1">
 <li><b>Camera Millimeters (3D Physical)</b>: Physical metric coordinates centered at the tracking camera sensor ($+X$ right, $+Y$ up, $-Z$ forward in Godot camera convention).</li>
-<li><b>Logical Pixels (<span class="tt">lpix</span>, 2D)</b>: The authoritative 2D display and viewport coordinate space matching Godot's 2D canvas and input event system.</li>
+<li><b>Godot Window Pixels (<span class="tt">win_px</span>, 2D)</b>: The authoritative 2D display, window, and pointer coordinate space matching Godot's <span class="tt">Window</span>, <span class="tt">root-&gt;get_final_transform()</span>, and mouse events on the active platform (native backing pixels on macOS/Windows/Linux/Android/iOS; CSS logical pixels on Web).</li>
 </ol>
-<p>All spatial and pointer queries on <span class="tt">GazeDisplayServer</span> operate strictly in <b>Logical Pixels (<span class="tt">lpix</span>)</b>:</p><ul>
-<li><b><span class="tt">get_screen_size_pixels()</span></b>: Display dimensions $(W_{\text{disp}}, H_{\text{disp}})_{\text{lpix}}$ in logical units matching the viewport coordinate system.</li>
-<li><b><span class="tt">get_window_rect_pixels()</span></b>: Application window client rect $[x, y, w, h]_{\text{lpix}}$ relative to display top-left origin.</li>
-<li><b><span class="tt">mouse_get_position()</span></b>: OS cursor screen position $(x, y)_{\text{lpix}}$ relative to display top-left origin.</li>
-<li><b><span class="tt">get_window_mouse_position()</span></b>: OS cursor position relative to the application window client area in logical pixels.</li>
-<li><b><span class="tt">mouse_get_button_state()</span></b>: Bitmask of pressed mouse buttons directly from the OS.</li>
-<li><b><span class="tt">get_screen_scale()</span></b>: Backing-store HiDPI scale factor ($2.0$ on Retina, $\text{DPI}/96$ on Windows, <span class="tt">devicePixelRatio</span> on Web).</li>
-<li><b><span class="tt">get_pixel_pitch_mm()</span></b>: Physical millimeters per logical pixel: $(W_{\text{mm}} / W_{\text{lpix}}, H_{\text{mm}} / H_{\text{lpix}})$.</li>
-<li><b><span class="tt">window_px_to_canvas()</span></b>: Authoritative viewport transformation converting window-local logical pixels directly to canonical 2D Viewport canvas coordinates (inverting <span class="tt">root-&gt;get_final_transform()</span>) without any artificial scale multipliers.</li>
+<p>All spatial and pointer queries on <span class="tt">GazeDisplayServer</span> operate strictly in <b><span class="tt">win_px</span></b>:</p><ul>
+<li><b><span class="tt">get_screen_size_pixels()</span></b>: Display dimensions $(W_{\text{disp}}, H_{\text{disp}})_{\text{win_px}}$.</li>
+<li><b><span class="tt">get_window_rect_pixels()</span></b>: Drawable client-area rect $[x, y, w, h]_{\text{win_px}}$ relative to desktop top-left origin.</li>
+<li><b><span class="tt">mouse_get_position()</span></b>: OS cursor screen position $(x, y)_{\text{win_px}}$ relative to desktop top-left origin.</li>
+<li><b><span class="tt">get_window_mouse_position()</span></b>: OS cursor position relative to the application window client area in <span class="tt">win_px</span>.</li>
+<li><b><span class="tt">mouse_get_button_state()</span></b>: Bitmask of pressed mouse buttons directly from the OS/<span class="tt">DisplayServer</span>.</li>
+<li><b><span class="tt">get_screen_scale()</span></b>: HiDPI scale factor ($2.0$ on macOS Retina, $\text{effective DPI}/96$ on Windows, <span class="tt">devicePixelRatio</span> on Web).</li>
+<li><b><span class="tt">get_pixel_pitch_mm()</span></b>: Physical millimeters per <span class="tt">win_px</span>: $(W_{\text{mm}} / W_{\text{win_px}}, H_{\text{mm}} / H_{\text{win_px}})$.</li>
+<li><b><span class="tt">window_px_to_canvas()</span></b>: Authoritative viewport transformation converting window-local <span class="tt">win_px</span> directly to canonical 2D Viewport canvas coordinates (inverting <span class="tt">root-&gt;get_final_transform()</span>) without any scale multipliers.</li>
 </ul>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md53"></a>
-7.3. Platform Geometry Mapping Matrix</h2>
-<table class="markdownTable">
-<tr class="markdownTableHead">
-<th class="markdownTableHeadLeft">Platform  </th><th class="markdownTableHeadLeft">Query / Metric  </th><th class="markdownTableHeadLeft">Native Source / Normalization  </th><th class="markdownTableHeadLeft"><span class="tt">GazeDisplayServer</span> (Authoritative)  </th><th class="markdownTableHeadLeft">Design Rationale  </th></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyLeft"><b>macOS</b>  </td><td class="markdownTableBodyLeft"><span class="tt">get_window_rect_pixels()</span>  </td><td class="markdownTableBodyLeft"><span class="tt">[window contentRectForFrameRect:[window frame]]</span> scaled by <span class="tt">backingScaleFactor</span>  </td><td class="markdownTableBodyLeft"><b>Logical Pixels (<span class="tt">lpix</span>)</b>  </td><td class="markdownTableBodyLeft">Directly matches Godot's client viewport dimensions and position without title bar or border decoration offsets.  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyLeft"><b>macOS</b>  </td><td class="markdownTableBodyLeft"><span class="tt">get_screen_size_pixels()</span>  </td><td class="markdownTableBodyLeft"><span class="tt">CGDisplayModeGetPixelWidth/Height</span>  </td><td class="markdownTableBodyLeft"><b>Logical Pixels (<span class="tt">lpix</span>)</b>  </td><td class="markdownTableBodyLeft">Authoritative display resolution matching window and viewport coordinates.  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyLeft"><b>macOS</b>  </td><td class="markdownTableBodyLeft"><span class="tt">mouse_get_position()</span>  </td><td class="markdownTableBodyLeft"><span class="tt">[NSEvent mouseLocation]</span> scaled by <span class="tt">backingScaleFactor</span>  </td><td class="markdownTableBodyLeft"><b>Logical Pixels (<span class="tt">lpix</span>)</b>  </td><td class="markdownTableBodyLeft">Seamlessly matches <span class="tt">DisplayServer</span> mouse tracking and Godot canvas mouse events.  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyLeft"><b>Windows</b>  </td><td class="markdownTableBodyLeft"><span class="tt">get_window_rect_pixels()</span>  </td><td class="markdownTableBodyLeft"><span class="tt">GetClientRect</span> + <span class="tt">ClientToScreen</span> normalized to client viewport  </td><td class="markdownTableBodyLeft"><b>Logical Client Rect</b>  </td><td class="markdownTableBodyLeft">Eliminates window drop-shadows and title bar decorations.  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyLeft"><b>Windows</b>  </td><td class="markdownTableBodyLeft"><span class="tt">mouse_get_position()</span>  </td><td class="markdownTableBodyLeft"><span class="tt">GetCursorPos</span>  </td><td class="markdownTableBodyLeft"><b>Logical Pixels</b>  </td><td class="markdownTableBodyLeft">Consistent multi-monitor desktop coordinate space.  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyLeft"><b>Web</b>  </td><td class="markdownTableBodyLeft"><span class="tt">get_window_rect_pixels()</span>  </td><td class="markdownTableBodyLeft"><span class="tt">canvas.getBoundingClientRect()</span>  </td><td class="markdownTableBodyLeft"><b>CSS Pixels</b>  </td><td class="markdownTableBodyLeft">Aligns client canvas placement with DOM layout geometry.  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyLeft"><b>Web</b>  </td><td class="markdownTableBodyLeft"><span class="tt">mouse_get_position()</span>  </td><td class="markdownTableBodyLeft">DOM pointer/mouse events relative to document  </td><td class="markdownTableBodyLeft"><b>CSS Pixels</b>  </td><td class="markdownTableBodyLeft">1:1 consistency with browser window geometry.  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyLeft"><b>iOS</b>  </td><td class="markdownTableBodyLeft"><span class="tt">window_rect</span> / <span class="tt">screen_size</span>  </td><td class="markdownTableBodyLeft"><span class="tt">UIScreen.bounds</span>, <span class="tt">UIWindow.bounds</span>  </td><td class="markdownTableBodyLeft"><b>UIKit Points</b>  </td><td class="markdownTableBodyLeft">Preserves 1:1 scale invariance with touch coordinates.  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyLeft"><b>Android</b>  </td><td class="markdownTableBodyLeft"><span class="tt">window_rect</span> / <span class="tt">screen_size</span>  </td><td class="markdownTableBodyLeft">WindowManager metrics  </td><td class="markdownTableBodyLeft"><b>DIPs / Surface Pixels</b>  </td><td class="markdownTableBodyLeft">Consistent logical units across display densities.  </td></tr>
-</table>
+7.3. Platform Runtime Semantics Matrix</h2>
+<p>See Platform Runtime Semantics Matrix for the full six-platform breakdown of <span class="tt">win_px</span> definitions, physical millimeter sources, client window rect handling, camera ingestion formats, and ONNX Execution Providers. </p>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->
 </div><!-- doc-content -->

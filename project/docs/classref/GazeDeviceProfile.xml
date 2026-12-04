@@ -1,66 +1,66 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="GazeDeviceProfile" inherits="Resource">
-	<brief_description></brief_description>
+	<brief_description>Serializable Godot Resource describing display geometry in Godot Window Pixels (win_px) and millimeters, plus physical camera mounting offset, roll, and horizontal FOV.</brief_description>
 	<description></description>
 	<tutorials></tutorials>
 	<methods>
 		<method name="get_pixel_pitch_mm">
 			<return type="Vector2"></return>
-			<description></description>
+			<description>Returns physical pixel pitch in millimeters per Godot Window Pixel (mm / win_px).</description>
 		</method>
 		<method name="set_pixel_pitch_mm">
 			<return type="void"></return>
 			<param index="0" name="p_pitch" type="Vector2"></param>
-			<description></description>
+			<description>Sets physical pixel pitch in millimeters per Godot Window Pixel (mm / win_px).</description>
 		</method>
 		<method name="get_logical_size_px">
 			<return type="Vector2i"></return>
-			<description></description>
+			<description>Returns display resolution in Godot Window Pixels (win_px).</description>
 		</method>
 		<method name="set_logical_size_px">
 			<return type="void"></return>
 			<param index="0" name="p_size" type="Vector2i"></param>
-			<description></description>
+			<description>Sets display resolution in Godot Window Pixels (win_px).</description>
 		</method>
 		<method name="get_camera_offset_mm">
 			<return type="Vector3"></return>
-			<description></description>
+			<description>Returns physical offset from screen center to camera optical center in millimeters.</description>
 		</method>
 		<method name="set_camera_offset_mm">
 			<return type="void"></return>
 			<param index="0" name="p_offset" type="Vector3"></param>
-			<description></description>
+			<description>Sets physical offset from screen center to camera optical center in millimeters.</description>
 		</method>
 		<method name="get_camera_roll_deg">
 			<return type="double"></return>
-			<description></description>
+			<description>Returns fixed camera sensor mounting roll in degrees.</description>
 		</method>
 		<method name="set_camera_roll_deg">
 			<return type="void"></return>
 			<param index="0" name="p_roll" type="double"></param>
-			<description></description>
+			<description>Sets fixed camera sensor mounting roll in degrees.</description>
 		</method>
 		<method name="get_camera_hfov_deg">
 			<return type="double"></return>
-			<description></description>
+			<description>Returns camera horizontal field of view in degrees.</description>
 		</method>
 		<method name="set_camera_hfov_deg">
 			<return type="void"></return>
 			<param index="0" name="p_hfov" type="double"></param>
-			<description></description>
+			<description>Sets camera horizontal field of view in degrees.</description>
 		</method>
 		<method name="get_physical_size_mm">
 			<return type="Vector2"></return>
-			<description></description>
+			<description>Returns physical display panel size in millimeters (logical_size_px * pixel_pitch_mm).</description>
 		</method>
 		<method name="set_physical_size_mm">
 			<return type="void"></return>
 			<param index="0" name="p_size" type="Vector2"></param>
-			<description></description>
+			<description>Updates pixel_pitch_mm from known physical display panel dimensions in millimeters.</description>
 		</method>
 		<method name="get_dpi">
 			<return type="Vector2"></return>
-			<description></description>
+			<description>Returns effective dots per win_px inch (25.4 / pixel_pitch_mm).</description>
 		</method>
 		<method name="get_focal_length_px">
 			<return type="double"></return>
@@ -71,22 +71,22 @@
 			<return type="Vector2"></return>
 			<param index="0" name="p_origin_cam_mm" type="const Vector3 &amp;"></param>
 			<param index="1" name="p_direction_cam" type="const Vector3 &amp;"></param>
-			<description></description>
+			<description>Projects a 3D camera-space ray (mm) onto desktop Godot Window Pixels (win_px).</description>
 		</method>
 		<method name="unproject_px_to_cam_mm">
 			<return type="Vector3"></return>
 			<param index="0" name="p_screen_px" type="const Vector2 &amp;"></param>
-			<description></description>
+			<description>Unprojects a desktop Godot Window Pixel (win_px) coordinate back to the display plane in camera space (mm).</description>
 		</method>
 		<method name="calibrate_from_card_width">
 			<return type="void"></return>
 			<param index="0" name="card_width_lpix" type="double"></param>
 			<param index="1" name="card_width_mm" type="double"></param>
-			<description></description>
+			<description>Calibrates pixel pitch using a reference physical card width measured in win_px.</description>
 		</method>
 		<method name="create_system_guess">
 			<return type="Ref&lt; GazeDeviceProfile &gt;"></return>
-			<description></description>
+			<description>Constructs a default profile from the active GazeDisplayServer screen metrics in win_px and mm.</description>
 		</method>
 		<method name="get_focal_length_under_scaling_static">
 			<return type="double"></return>

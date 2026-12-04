@@ -1,13 +1,14 @@
 var searchData=
 [
-  ['parse_5fmouse_5fbutton_0',['parse_mouse_button',['../classgodot_1_1_gaze_display_server.html#a49a158a4bcfa6d5b549b871e12960ce7',1,'godot::GazeDisplayServer::parse_mouse_button()'],['../classgodot_1_1_mock_gaze_display_server.html#a0523728bd4967d0edcbebb7e4832bed1',1,'godot::MockGazeDisplayServer::parse_mouse_button()']]],
-  ['parse_5fmouse_5fmotion_1',['parse_mouse_motion',['../classgodot_1_1_gaze_display_server.html#a4b616296f9164d9f815eb5408f163f12',1,'godot::GazeDisplayServer::parse_mouse_motion()'],['../classgodot_1_1_mock_gaze_display_server.html#a28b0a8ed5b4fa05bced562c47130fbda',1,'godot::MockGazeDisplayServer::parse_mouse_motion()']]],
-  ['pixel_5fto_5fmillimeter_2',['pixel_to_millimeter',['../class_gaze_1_1_projection_engine.html#a702af3b59a4e742ea25e43e4f4af1d48',1,'Gaze::ProjectionEngine']]],
-  ['process_5fdwell_5fdelta_3',['process_dwell_delta',['../classgodot_1_1_fill_accumulator.html#aae2062f49799bb6893b23bc41265ec91',1,'godot::FillAccumulator']]],
-  ['process_5ferror_5fdelta_4',['process_error_delta',['../classgodot_1_1_fill_accumulator.html#a8d1db8df866e14d0cc7f2749cd4717e7',1,'godot::FillAccumulator']]],
-  ['project_5fgaze_5',['project_gaze',['../class_gaze_1_1_projection_engine.html#a3fe06d84bd683196bceae659cbab844f',1,'Gaze::ProjectionEngine']]],
-  ['project_5fray_5fto_5fcamera_5fplane_6',['project_ray_to_camera_plane',['../classgodot_1_1_gaze_server.html#a456c4cc19663f4186a12fcaa4ea9cc36',1,'godot::GazeServer::project_ray_to_camera_plane()'],['../opencv__space__conversions_8hpp.html#a8479afdd6055ba7cc0ca119848c4b0b0',1,'Gaze::project_ray_to_camera_plane()']]],
-  ['project_5fray_5fto_5fcanvas_7',['project_ray_to_canvas',['../classgodot_1_1_gaze_server.html#a40560cb70716da157931466cabb71026',1,'godot::GazeServer']]],
-  ['project_5fray_5fto_5fviewport_8',['project_ray_to_viewport',['../classgodot_1_1_gaze_server.html#a377fa1f5b94a4e157fc0e126d9688e31',1,'godot::GazeServer']]],
-  ['put_9',['put',['../class_gaze_1_1_concurrency_1_1_atomic_mailbox.html#a5d9f5dc5baaa30dc38dccf0cfb8ebaca',1,'Gaze::Concurrency::AtomicMailbox']]]
+  ['inject_5ftexture_0',['inject_texture',['../classgodot_1_1_mock_vision_server.html#acb358611cd86c171b357adbb5e6d548b',1,'godot::MockVisionServer']]],
+  ['is_5factive_5ftarget_5fdwell_1',['is_active_target_dwell',['../classgodot_1_1_fill_accumulator.html#a7f2c348a4abb659022c249e7a37859cb',1,'godot::FillAccumulator']]],
+  ['is_5fclamping_5fby_5fdefault_2',['is_clamping_by_default',['../classgodot_1_1_gaze_server.html#af0585c386114fba80be375b80689fb51',1,'godot::GazeServer']]],
+  ['is_5fempty_3',['is_empty',['../classgodot_1_1_fill_accumulator.html#a17c13d3395c38d0a502451bc9f2f1655',1,'godot::FillAccumulator']]],
+  ['is_5fface_5ftracked_4',['is_face_tracked',['../classgodot_1_1_input_event_gaze_base.html#abf8f978bea3b276b437a689180e76138',1,'godot::InputEventGazeBase::is_face_tracked()'],['../classgodot_1_1_input_event_gaze.html#aceb6dbffce3c03e48b8cdd3d6b7fb866',1,'godot::InputEventGaze::is_face_tracked()'],['../classgodot_1_1_input_event_gaze_missing.html#a280adacd326f635970e784b5eb6c06c1',1,'godot::InputEventGazeMissing::is_face_tracked()']]],
+  ['is_5ffilled_5',['is_filled',['../classgodot_1_1_fill_accumulator.html#aa03771304c4b792e31251dc4641a15bd',1,'godot::FillAccumulator']]],
+  ['is_5fmouse_5femulated_6',['is_mouse_emulated',['../classgodot_1_1_gaze_server.html#ab1c6979216b46b6e2fa29fcb777902fa',1,'godot::GazeServer']]],
+  ['is_5fpending_7',['is_pending',['../class_gaze_1_1_concurrency_1_1_atomic_mailbox.html#a5e07c054a87963e1f6a2dc1e706dca99',1,'Gaze::Concurrency::AtomicMailbox']]],
+  ['is_5fphysical_5fmouse_5factive_8',['is_physical_mouse_active',['../classgodot_1_1_gaze_server.html#ad1c2893cae2c2f34fb4ba922080b190f',1,'godot::GazeServer']]],
+  ['is_5fphysical_5fmouse_5fstill_9',['is_physical_mouse_still',['../classgodot_1_1_gaze_server.html#a18e0fa63c0b5b0abdc81a209c659eada',1,'godot::GazeServer']]],
+  ['is_5ftracking_5factive_10',['is_tracking_active',['../classgodot_1_1_gaze_tracker.html#a56bf0348a0518adcb5908f557cef3afa',1,'godot::GazeTracker']]]
 ];

@@ -4,7 +4,7 @@
     <compoundname>sigmoidal_filter.hpp</compoundname>
     <includes local="no">cmath</includes>
     <includes local="no">algorithm</includes>
-    <includedby refid="gaze__tracking__pipeline_8hpp" local="yes">src/native/gaze_tracking_pipeline.hpp</includedby>
+    <includedby refid="gaze__pipeline__core_8hpp" local="yes">src/core/gaze_pipeline_core.hpp</includedby>
     <incdepgraph>
       <node id="1">
         <label>src/core/sigmoidal_filter.hpp</label>
@@ -22,15 +22,27 @@
       </node>
     </incdepgraph>
     <invincdepgraph>
+      <node id="2">
+        <label>src/core/gaze_pipeline_core.hpp</label>
+        <link refid="gaze__pipeline__core_8hpp"/>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+      </node>
       <node id="1">
         <label>src/core/sigmoidal_filter.hpp</label>
         <link refid="sigmoidal__filter_8hpp"/>
         <childnode refid="2" relation="include">
         </childnode>
       </node>
-      <node id="2">
+      <node id="3">
         <label>src/native/gaze_tracking_pipeline.hpp</label>
         <link refid="gaze__tracking__pipeline_8hpp_source"/>
+      </node>
+      <node id="4">
+        <label>src/web/gaze_worker_core.cpp</label>
+        <link refid="gaze__worker__core_8cpp"/>
       </node>
     </invincdepgraph>
     <innerclass refid="class_gaze_1_1_sigmoidal_filter" prot="public">Gaze::SigmoidalFilter</innerclass>

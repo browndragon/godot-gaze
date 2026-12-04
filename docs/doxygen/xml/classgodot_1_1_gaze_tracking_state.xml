@@ -1,0 +1,1633 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.17.0" xml:lang="en-US">
+  <compounddef id="classgodot_1_1_gaze_tracking_state" kind="class" language="C++" prot="public">
+    <compoundname>godot::GazeTrackingState</compoundname>
+    <innerclass refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot" prot="public">godot::GazeTrackingState::CompletedFrameSnapshot</innerclass>
+    <sectiondef kind="private-attrib">
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a891c7eb90fa11d6ad4ae3f4ad5b450ce" prot="private" static="no" mutable="yes">
+        <type>std::mutex</type>
+        <definition>std::mutex godot::GazeTrackingState::mutex</definition>
+        <argsstring></argsstring>
+        <name>mutex</name>
+        <qualifiedname>godot::GazeTrackingState::mutex</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="48" column="24" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="48" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a6a1e448e73ae26252a54f526c3189dfa" prot="private" static="no" mutable="no">
+        <type>Ref&lt; <ref refid="classgodot_1_1_gaze_device_profile" kindref="compound">GazeDeviceProfile</ref> &gt;</type>
+        <definition>Ref&lt;GazeDeviceProfile&gt; godot::GazeTrackingState::device_profile</definition>
+        <argsstring></argsstring>
+        <name>device_profile</name>
+        <qualifiedname>godot::GazeTrackingState::device_profile</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="50" column="9" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="50" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a83339308913ca485f09002b7011cbab4" prot="private" static="no" mutable="no">
+        <type>RID</type>
+        <definition>RID godot::GazeTrackingState::vision_camera_rid</definition>
+        <argsstring></argsstring>
+        <name>vision_camera_rid</name>
+        <qualifiedname>godot::GazeTrackingState::vision_camera_rid</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="51" column="9" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="51" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a4c1dacc64ea5aee720870c0e731741ea" prot="private" static="no" mutable="no">
+        <type>Transform3D</type>
+        <definition>Transform3D godot::GazeTrackingState::head_relative_transform</definition>
+        <argsstring></argsstring>
+        <name>head_relative_transform</name>
+        <qualifiedname>godot::GazeTrackingState::head_relative_transform</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="53" column="17" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="53" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a267d580a92fa0f25bed5b2a46d247c4b" prot="private" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::face_detected</definition>
+        <argsstring></argsstring>
+        <name>face_detected</name>
+        <qualifiedname>godot::GazeTrackingState::face_detected</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="54" column="10" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="54" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1ae4366122844ef456442b90d5786e0a79" prot="private" static="no" mutable="no">
+        <type><ref refid="opencv__space__conversions_8hpp_1a0491a44211152b05dd97f8d68ff790f7" kindref="member">Gaze::GodotCameraVector3</ref></type>
+        <definition>Gaze::GodotCameraVector3 godot::GazeTrackingState::head_pose_translation</definition>
+        <argsstring></argsstring>
+        <name>head_pose_translation</name>
+        <qualifiedname>godot::GazeTrackingState::head_pose_translation</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="55" column="30" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="55" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a70a8e15e1dcda8f5252e77ddd688ed6f" prot="private" static="no" mutable="no">
+        <type><ref refid="opencv__space__conversions_8hpp_1a0491a44211152b05dd97f8d68ff790f7" kindref="member">Gaze::GodotCameraVector3</ref></type>
+        <definition>Gaze::GodotCameraVector3 godot::GazeTrackingState::head_pose_rotation</definition>
+        <argsstring></argsstring>
+        <name>head_pose_rotation</name>
+        <qualifiedname>godot::GazeTrackingState::head_pose_rotation</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="56" column="30" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="56" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a3330e56deb6e6b39039d13ef53759611" prot="private" static="no" mutable="no">
+        <type>PackedVector2Array</type>
+        <definition>PackedVector2Array godot::GazeTrackingState::landmarks_2d</definition>
+        <argsstring></argsstring>
+        <name>landmarks_2d</name>
+        <qualifiedname>godot::GazeTrackingState::landmarks_2d</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="57" column="24" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="57" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a773413381e5cda5bb9158708d08a6a49" prot="private" static="no" mutable="no">
+        <type>Rect2</type>
+        <definition>Rect2 godot::GazeTrackingState::face_bbox</definition>
+        <argsstring></argsstring>
+        <name>face_bbox</name>
+        <qualifiedname>godot::GazeTrackingState::face_bbox</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="58" column="11" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="58" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a85857c68f18ca52118cedcda91575362" prot="private" static="no" mutable="no">
+        <type>PackedVector2Array</type>
+        <definition>PackedVector2Array godot::GazeTrackingState::face_obb_2d</definition>
+        <argsstring></argsstring>
+        <name>face_obb_2d</name>
+        <qualifiedname>godot::GazeTrackingState::face_obb_2d</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="59" column="24" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="59" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a6e198915ffc84db9e706acf879830eab" prot="private" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::temporal_tracking</definition>
+        <argsstring></argsstring>
+        <name>temporal_tracking</name>
+        <qualifiedname>godot::GazeTrackingState::temporal_tracking</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="60" column="10" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="60" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1acd8227a4a87993c954ac410f5a0fe2b4" prot="private" static="no" mutable="no">
+        <type>float</type>
+        <definition>float godot::GazeTrackingState::roll_hint_rad</definition>
+        <argsstring></argsstring>
+        <name>roll_hint_rad</name>
+        <qualifiedname>godot::GazeTrackingState::roll_hint_rad</qualifiedname>
+        <initializer>= 0.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="61" column="11" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="61" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a4be8fd454594744d5ddeabbc4782afe6" prot="private" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::auto_roll_enabled</definition>
+        <argsstring></argsstring>
+        <name>auto_roll_enabled</name>
+        <qualifiedname>godot::GazeTrackingState::auto_roll_enabled</qualifiedname>
+        <initializer>= true</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="62" column="10" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="62" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a52a45e7fdd84a11a02008531a929f611" prot="private" static="no" mutable="no">
+        <type>Transform3D</type>
+        <definition>Transform3D godot::GazeTrackingState::eye_relative_transform</definition>
+        <argsstring></argsstring>
+        <name>eye_relative_transform</name>
+        <qualifiedname>godot::GazeTrackingState::eye_relative_transform</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="64" column="17" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="64" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a7a1e625bba5bad505afbb459e1407dd3" prot="private" static="no" mutable="no">
+        <type>Vector3</type>
+        <definition>Vector3 godot::GazeTrackingState::gaze_origin_cam</definition>
+        <argsstring></argsstring>
+        <name>gaze_origin_cam</name>
+        <qualifiedname>godot::GazeTrackingState::gaze_origin_cam</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="65" column="13" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="65" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a1df48e606d32b59965e1e1bb0a07953e" prot="private" static="no" mutable="no">
+        <type>Vector3</type>
+        <definition>Vector3 godot::GazeTrackingState::gaze_direction_cam</definition>
+        <argsstring></argsstring>
+        <name>gaze_direction_cam</name>
+        <qualifiedname>godot::GazeTrackingState::gaze_direction_cam</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="66" column="13" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="66" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a331536fb92aeabc3ac384edc27996975" prot="private" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::gaze_success</definition>
+        <argsstring></argsstring>
+        <name>gaze_success</name>
+        <qualifiedname>godot::GazeTrackingState::gaze_success</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="67" column="10" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="67" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1aa7b74bc51a6952b8cc8f31a6e3652734" prot="private" static="no" mutable="no">
+        <type>Ref&lt; <ref refid="classgodot_1_1_smoother" kindref="compound">Smoother</ref> &gt;</type>
+        <definition>Ref&lt;Smoother&gt; godot::GazeTrackingState::screen_smoother</definition>
+        <argsstring></argsstring>
+        <name>screen_smoother</name>
+        <qualifiedname>godot::GazeTrackingState::screen_smoother</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="68" column="9" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="68" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a197ebebf5521cabf9da912a3ce6966dc" prot="private" static="no" mutable="no">
+        <type>Array</type>
+        <definition>Array godot::GazeTrackingState::smoother_state</definition>
+        <argsstring></argsstring>
+        <name>smoother_state</name>
+        <qualifiedname>godot::GazeTrackingState::smoother_state</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="69" column="11" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="69" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a83dfa114374e8c5574c4c8a4b86bd019" prot="private" static="no" mutable="no">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::latest_projected_gaze</definition>
+        <argsstring></argsstring>
+        <name>latest_projected_gaze</name>
+        <qualifiedname>godot::GazeTrackingState::latest_projected_gaze</qualifiedname>
+        <initializer>= Vector2(NAN, NAN)</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="71" column="13" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="71" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a60efba2ba9c69a38008dbff133513f49" prot="private" static="no" mutable="no">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::latest_filtered_gaze</definition>
+        <argsstring></argsstring>
+        <name>latest_filtered_gaze</name>
+        <qualifiedname>godot::GazeTrackingState::latest_filtered_gaze</qualifiedname>
+        <initializer>= Vector2(NAN, NAN)</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="72" column="13" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="72" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1aef354ae7d8cb7f76454ee1d8af7ebe71" prot="private" static="no" mutable="no">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::latest_projected_gaze_mm</definition>
+        <argsstring></argsstring>
+        <name>latest_projected_gaze_mm</name>
+        <qualifiedname>godot::GazeTrackingState::latest_projected_gaze_mm</qualifiedname>
+        <initializer>= Vector2(NAN, NAN)</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="73" column="13" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="73" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a206edd1dd1cb713da140a84c3952d81b" prot="private" static="no" mutable="no">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::latest_filtered_gaze_mm</definition>
+        <argsstring></argsstring>
+        <name>latest_filtered_gaze_mm</name>
+        <qualifiedname>godot::GazeTrackingState::latest_filtered_gaze_mm</qualifiedname>
+        <initializer>= Vector2(NAN, NAN)</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="74" column="13" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="74" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a3ec015731527ef9c08cb49852ee32656" prot="private" static="no" mutable="no">
+        <type>float</type>
+        <definition>float godot::GazeTrackingState::left_eye_openness</definition>
+        <argsstring></argsstring>
+        <name>left_eye_openness</name>
+        <qualifiedname>godot::GazeTrackingState::left_eye_openness</qualifiedname>
+        <initializer>= 1.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="76" column="11" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="76" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a27148530ccf15a98e713e5947f8752fd" prot="private" static="no" mutable="no">
+        <type>float</type>
+        <definition>float godot::GazeTrackingState::right_eye_openness</definition>
+        <argsstring></argsstring>
+        <name>right_eye_openness</name>
+        <qualifiedname>godot::GazeTrackingState::right_eye_openness</qualifiedname>
+        <initializer>= 1.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="77" column="11" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="77" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a6d6ea061deb9feeaf85295995bc82ac3" prot="private" static="no" mutable="no">
+        <type>Ref&lt; Image &gt;</type>
+        <definition>Ref&lt;Image&gt; godot::GazeTrackingState::left_eye_crop</definition>
+        <argsstring></argsstring>
+        <name>left_eye_crop</name>
+        <qualifiedname>godot::GazeTrackingState::left_eye_crop</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="78" column="9" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="78" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a734bfa54df9214314f01169d509cc473" prot="private" static="no" mutable="no">
+        <type>Ref&lt; Image &gt;</type>
+        <definition>Ref&lt;Image&gt; godot::GazeTrackingState::right_eye_crop</definition>
+        <argsstring></argsstring>
+        <name>right_eye_crop</name>
+        <qualifiedname>godot::GazeTrackingState::right_eye_crop</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="79" column="9" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="79" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a9b7b9c63a10f957efa7052006d50da58" prot="private" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::crop_requested</definition>
+        <argsstring></argsstring>
+        <name>crop_requested</name>
+        <qualifiedname>godot::GazeTrackingState::crop_requested</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="80" column="10" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="80" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a00c4772ffb6eef41484cc930881002cc" prot="private" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t godot::GazeTrackingState::current_frame_id</definition>
+        <argsstring></argsstring>
+        <name>current_frame_id</name>
+        <qualifiedname>godot::GazeTrackingState::current_frame_id</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="82" column="14" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="82" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a93c5a4948da886f93a56e26331554b3e" prot="private" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t godot::GazeTrackingState::last_event_time_usec</definition>
+        <argsstring></argsstring>
+        <name>last_event_time_usec</name>
+        <qualifiedname>godot::GazeTrackingState::last_event_time_usec</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="83" column="14" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="83" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a71e0099d62a3a5c17794e15f4d379a9e" prot="private" static="no" mutable="no">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::last_gaze_pos</definition>
+        <argsstring></argsstring>
+        <name>last_gaze_pos</name>
+        <qualifiedname>godot::GazeTrackingState::last_gaze_pos</qualifiedname>
+        <initializer>= Vector2(0, 0)</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="84" column="13" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="84" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a8e7def6d4a775575cc646f09d1cb2355" prot="private" static="no" mutable="no">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::last_screen_pos</definition>
+        <argsstring></argsstring>
+        <name>last_screen_pos</name>
+        <qualifiedname>godot::GazeTrackingState::last_screen_pos</qualifiedname>
+        <initializer>= Vector2(0, 0)</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="85" column="13" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="85" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1ad8273ebe2bc0484e9d382e320c9ed9d5" prot="private" static="no" mutable="no">
+        <type>Ref&lt; <ref refid="classgodot_1_1_input_event_gaze_base" kindref="compound">InputEventGazeBase</ref> &gt;</type>
+        <definition>Ref&lt;InputEventGazeBase&gt; godot::GazeTrackingState::most_recent_event</definition>
+        <argsstring></argsstring>
+        <name>most_recent_event</name>
+        <qualifiedname>godot::GazeTrackingState::most_recent_event</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="86" column="9" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="86" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1a484065d4bd10b7afebcb5c63dd3697a1" prot="private" static="no" mutable="no">
+        <type>Ref&lt; <ref refid="classgodot_1_1_gaze_event_factory" kindref="compound">GazeEventFactory</ref> &gt;</type>
+        <definition>Ref&lt;GazeEventFactory&gt; godot::GazeTrackingState::event_factory</definition>
+        <argsstring></argsstring>
+        <name>event_factory</name>
+        <qualifiedname>godot::GazeTrackingState::event_factory</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="87" column="9" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="87" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classgodot_1_1_gaze_tracking_state_1ac5c68789a8a6a315aa4fd4e46f097257" prot="private" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::event_factory_checked</definition>
+        <argsstring></argsstring>
+        <name>event_factory_checked</name>
+        <qualifiedname>godot::GazeTrackingState::event_factory_checked</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="88" column="10" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="88" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="private-static-func">
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a484ec868936cb4ae1c350fa832e294a8" prot="private" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::project_window_px_unlocked</definition>
+        <argsstring>(const Ref&lt; GazeDeviceProfile &gt; &amp;p_profile, GazeDisplayServer *p_gds, const Vector3 &amp;p_origin_cam, const Vector3 &amp;p_direction_cam)</argsstring>
+        <name>project_window_px_unlocked</name>
+        <qualifiedname>godot::GazeTrackingState::project_window_px_unlocked</qualifiedname>
+        <param>
+          <type>const Ref&lt; <ref refid="classgodot_1_1_gaze_device_profile" kindref="compound">GazeDeviceProfile</ref> &gt; &amp;</type>
+          <declname>p_profile</declname>
+        </param>
+        <param>
+          <type><ref refid="classgodot_1_1_gaze_display_server" kindref="compound">GazeDisplayServer</ref> *</type>
+          <declname>p_gds</declname>
+        </param>
+        <param>
+          <type>const Vector3 &amp;</type>
+          <declname>p_origin_cam</declname>
+        </param>
+        <param>
+          <type>const Vector3 &amp;</type>
+          <declname>p_direction_cam</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="90" column="20" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="28" bodyend="43"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a86821d6f8e1c09c213e89eb5a4379461" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>godot::GazeTrackingState::GazeTrackingState</definition>
+        <argsstring>()</argsstring>
+        <name>GazeTrackingState</name>
+        <qualifiedname>godot::GazeTrackingState::GazeTrackingState</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="98" column="5" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="45" bodyend="76"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a8f27a4e13f09142894ba265e64c40876" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>godot::GazeTrackingState::~GazeTrackingState</definition>
+        <argsstring>()=default</argsstring>
+        <name>~GazeTrackingState</name>
+        <qualifiedname>godot::GazeTrackingState::~GazeTrackingState</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="99" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a5308a7be6cf88d064ea6e22573e437ad" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>godot::GazeTrackingState::GazeTrackingState</definition>
+        <argsstring>(const GazeTrackingState &amp;)=delete</argsstring>
+        <name>GazeTrackingState</name>
+        <qualifiedname>godot::GazeTrackingState::GazeTrackingState</qualifiedname>
+        <param>
+          <type>const GazeTrackingState &amp;</type>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="101" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a76c8484b09268794a210b8b6e1c11229" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>GazeTrackingState &amp;</type>
+        <definition>GazeTrackingState &amp; godot::GazeTrackingState::operator=</definition>
+        <argsstring>(const GazeTrackingState &amp;)=delete</argsstring>
+        <name>operator=</name>
+        <qualifiedname>godot::GazeTrackingState::operator=</qualifiedname>
+        <param>
+          <type>const GazeTrackingState &amp;</type>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="102" column="23"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a4f31138b897c3b4a38ed8539ec004f9f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::reset</definition>
+        <argsstring>()</argsstring>
+        <name>reset</name>
+        <qualifiedname>godot::GazeTrackingState::reset</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="104" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="78" bodyend="118"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a70827d4e2329ca487ecb42372894a7a9" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_device_profile</definition>
+        <argsstring>(const Ref&lt; GazeDeviceProfile &gt; &amp;p_profile)</argsstring>
+        <name>set_device_profile</name>
+        <qualifiedname>godot::GazeTrackingState::set_device_profile</qualifiedname>
+        <param>
+          <type>const Ref&lt; <ref refid="classgodot_1_1_gaze_device_profile" kindref="compound">GazeDeviceProfile</ref> &gt; &amp;</type>
+          <declname>p_profile</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="107" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="120" bodyend="123"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a05e134364ca325a17313b73713f00dcb" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Ref&lt; <ref refid="classgodot_1_1_gaze_device_profile" kindref="compound">GazeDeviceProfile</ref> &gt;</type>
+        <definition>Ref&lt; GazeDeviceProfile &gt; godot::GazeTrackingState::get_device_profile</definition>
+        <argsstring>() const</argsstring>
+        <name>get_device_profile</name>
+        <qualifiedname>godot::GazeTrackingState::get_device_profile</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="108" column="9" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="125" bodyend="128"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a8592250b3a409e9c67ed6d6b179ea3e4" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::load_device_profile_from_settings</definition>
+        <argsstring>()</argsstring>
+        <name>load_device_profile_from_settings</name>
+        <qualifiedname>godot::GazeTrackingState::load_device_profile_from_settings</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="109" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="130" bodyend="183"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a603dfaf593b3b80c4ad0890c6184abf6" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_camera_vision_rid</definition>
+        <argsstring>(RID p_vision_camera)</argsstring>
+        <name>set_camera_vision_rid</name>
+        <qualifiedname>godot::GazeTrackingState::set_camera_vision_rid</qualifiedname>
+        <param>
+          <type>RID</type>
+          <declname>p_vision_camera</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="111" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="185" bodyend="188"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1ae58aeb2d34196ca69831e61aa7951171" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>RID</type>
+        <definition>RID godot::GazeTrackingState::get_camera_vision_rid</definition>
+        <argsstring>() const</argsstring>
+        <name>get_camera_vision_rid</name>
+        <qualifiedname>godot::GazeTrackingState::get_camera_vision_rid</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="112" column="9" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="190" bodyend="193"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a5575ef0317f5ab13630637d4c3dd67b6" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::is_face_detected</definition>
+        <argsstring>() const</argsstring>
+        <name>is_face_detected</name>
+        <qualifiedname>godot::GazeTrackingState::is_face_detected</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="115" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="195" bodyend="198"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a4d0432a105aa0591ddf7bad04d50c205" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Transform3D</type>
+        <definition>Transform3D godot::GazeTrackingState::get_head_transform</definition>
+        <argsstring>() const</argsstring>
+        <name>get_head_transform</name>
+        <qualifiedname>godot::GazeTrackingState::get_head_transform</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="116" column="17" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="200" bodyend="203"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a3836019181bd886b62f201eb0919368f" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector3</type>
+        <definition>Vector3 godot::GazeTrackingState::get_head_position</definition>
+        <argsstring>() const</argsstring>
+        <name>get_head_position</name>
+        <qualifiedname>godot::GazeTrackingState::get_head_position</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="117" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="205" bodyend="208"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1adfe964a32f95f1d7d9d70bd9bcd37ce0" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector3</type>
+        <definition>Vector3 godot::GazeTrackingState::get_head_rotation</definition>
+        <argsstring>() const</argsstring>
+        <name>get_head_rotation</name>
+        <qualifiedname>godot::GazeTrackingState::get_head_rotation</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="118" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="210" bodyend="213"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a65a643a067ae7c7272199c012ce974a6" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector3</type>
+        <definition>Vector3 godot::GazeTrackingState::get_head_pose_euler_deg</definition>
+        <argsstring>() const</argsstring>
+        <name>get_head_pose_euler_deg</name>
+        <qualifiedname>godot::GazeTrackingState::get_head_pose_euler_deg</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="119" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="215" bodyend="222"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a1c1690ced9a925c007eec5e3432eb139" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_face_pose</definition>
+        <argsstring>(Vector3 p_translation, Vector3 p_rotation, bool p_detected)</argsstring>
+        <name>set_face_pose</name>
+        <qualifiedname>godot::GazeTrackingState::set_face_pose</qualifiedname>
+        <param>
+          <type>Vector3</type>
+          <declname>p_translation</declname>
+        </param>
+        <param>
+          <type>Vector3</type>
+          <declname>p_rotation</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>p_detected</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="120" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="224" bodyend="238"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a01769c1f087ff765b84dc6eb539e6bd8" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_face_transform</definition>
+        <argsstring>(const Transform3D &amp;p_transform, const Vector3 &amp;p_rotation, bool p_detected)</argsstring>
+        <name>set_face_transform</name>
+        <qualifiedname>godot::GazeTrackingState::set_face_transform</qualifiedname>
+        <param>
+          <type>const Transform3D &amp;</type>
+          <declname>p_transform</declname>
+        </param>
+        <param>
+          <type>const Vector3 &amp;</type>
+          <declname>p_rotation</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>p_detected</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="121" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="240" bodyend="251"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1af3676c7300a472eccebb58af5485c246" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>PackedVector2Array</type>
+        <definition>PackedVector2Array godot::GazeTrackingState::get_face_landmarks_2d</definition>
+        <argsstring>() const</argsstring>
+        <name>get_face_landmarks_2d</name>
+        <qualifiedname>godot::GazeTrackingState::get_face_landmarks_2d</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="123" column="24" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="253" bodyend="256"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1ac305134ed5a9a9a414cea7aabee99974" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_face_landmarks_2d</definition>
+        <argsstring>(const PackedVector2Array &amp;p_landmarks)</argsstring>
+        <name>set_face_landmarks_2d</name>
+        <qualifiedname>godot::GazeTrackingState::set_face_landmarks_2d</qualifiedname>
+        <param>
+          <type>const PackedVector2Array &amp;</type>
+          <declname>p_landmarks</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="124" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="258" bodyend="261"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a4c92249ce37599fa4d4c7d584fa85862" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Rect2</type>
+        <definition>Rect2 godot::GazeTrackingState::get_face_bbox</definition>
+        <argsstring>() const</argsstring>
+        <name>get_face_bbox</name>
+        <qualifiedname>godot::GazeTrackingState::get_face_bbox</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="125" column="11" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="263" bodyend="266"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1abfd51e297cae8cf2bd06d4a02aaa7b30" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_face_bbox</definition>
+        <argsstring>(const Rect2 &amp;p_bbox)</argsstring>
+        <name>set_face_bbox</name>
+        <qualifiedname>godot::GazeTrackingState::set_face_bbox</qualifiedname>
+        <param>
+          <type>const Rect2 &amp;</type>
+          <declname>p_bbox</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="126" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="268" bodyend="271"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1adb0c9342dc3e7f5ce58c110ccb658e91" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>PackedVector2Array</type>
+        <definition>PackedVector2Array godot::GazeTrackingState::get_face_obb_2d</definition>
+        <argsstring>() const</argsstring>
+        <name>get_face_obb_2d</name>
+        <qualifiedname>godot::GazeTrackingState::get_face_obb_2d</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="127" column="24" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="273" bodyend="276"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a11e3afc5e1fa0a913ca8df1fffc5aa00" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_face_obb_2d</definition>
+        <argsstring>(const PackedVector2Array &amp;p_obb)</argsstring>
+        <name>set_face_obb_2d</name>
+        <qualifiedname>godot::GazeTrackingState::set_face_obb_2d</qualifiedname>
+        <param>
+          <type>const PackedVector2Array &amp;</type>
+          <declname>p_obb</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="128" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="278" bodyend="281"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a06c90a3d5b0bab4abece791e377ee63e" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::is_temporal_tracking</definition>
+        <argsstring>() const</argsstring>
+        <name>is_temporal_tracking</name>
+        <qualifiedname>godot::GazeTrackingState::is_temporal_tracking</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="129" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="283" bodyend="286"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a54a27956c845ee90709b5944d1920088" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_is_temporal_tracking</definition>
+        <argsstring>(bool p_temporal)</argsstring>
+        <name>set_is_temporal_tracking</name>
+        <qualifiedname>godot::GazeTrackingState::set_is_temporal_tracking</qualifiedname>
+        <param>
+          <type>bool</type>
+          <declname>p_temporal</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="130" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="288" bodyend="291"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1abd2726326048ea80ee60f8a481a70f51" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_roll_hint</definition>
+        <argsstring>(float p_roll_hint_rad)</argsstring>
+        <name>set_roll_hint</name>
+        <qualifiedname>godot::GazeTrackingState::set_roll_hint</qualifiedname>
+        <param>
+          <type>float</type>
+          <declname>p_roll_hint_rad</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="132" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="293" bodyend="297"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a778db5dbaadeb6a9bb73089f691a8349" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>float</type>
+        <definition>float godot::GazeTrackingState::get_roll_hint</definition>
+        <argsstring>() const</argsstring>
+        <name>get_roll_hint</name>
+        <qualifiedname>godot::GazeTrackingState::get_roll_hint</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="133" column="11" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="299" bodyend="302"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a09b29aabf2442be4af9a0c999406f8e5" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_auto_roll_enabled</definition>
+        <argsstring>(bool p_enabled)</argsstring>
+        <name>set_auto_roll_enabled</name>
+        <qualifiedname>godot::GazeTrackingState::set_auto_roll_enabled</qualifiedname>
+        <param>
+          <type>bool</type>
+          <declname>p_enabled</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="134" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="304" bodyend="307"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a0ca531adadea6f85ebe319bccb6a0db3" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::is_auto_roll_enabled</definition>
+        <argsstring>() const</argsstring>
+        <name>is_auto_roll_enabled</name>
+        <qualifiedname>godot::GazeTrackingState::is_auto_roll_enabled</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="135" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="309" bodyend="312"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1ae93cf2b635981ebf04317061f515a333" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::get_roll_settings</definition>
+        <argsstring>(bool &amp;r_auto_roll_enabled, float &amp;r_roll_hint_rad) const</argsstring>
+        <name>get_roll_settings</name>
+        <qualifiedname>godot::GazeTrackingState::get_roll_settings</qualifiedname>
+        <param>
+          <type>bool &amp;</type>
+          <declname>r_auto_roll_enabled</declname>
+        </param>
+        <param>
+          <type>float &amp;</type>
+          <declname>r_roll_hint_rad</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="136" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="314" bodyend="318"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a7c471b8f69258e9c1be14a7736a650b2" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::is_gaze_detected</definition>
+        <argsstring>() const</argsstring>
+        <name>is_gaze_detected</name>
+        <qualifiedname>godot::GazeTrackingState::is_gaze_detected</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="139" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="320" bodyend="323"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1af58e5d5b6702bfd87c5ecdb2be26b060" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector3</type>
+        <definition>Vector3 godot::GazeTrackingState::get_gaze_origin</definition>
+        <argsstring>() const</argsstring>
+        <name>get_gaze_origin</name>
+        <qualifiedname>godot::GazeTrackingState::get_gaze_origin</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="140" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="325" bodyend="328"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a8558ed641177291870acd7436a4c6b97" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector3</type>
+        <definition>Vector3 godot::GazeTrackingState::get_gaze_direction</definition>
+        <argsstring>() const</argsstring>
+        <name>get_gaze_direction</name>
+        <qualifiedname>godot::GazeTrackingState::get_gaze_direction</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="141" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="330" bodyend="333"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a63d47011c6c98dab6a754eebc59936be" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_gaze</definition>
+        <argsstring>(Vector3 p_origin_cam, Vector3 p_direction_cam)</argsstring>
+        <name>set_gaze</name>
+        <qualifiedname>godot::GazeTrackingState::set_gaze</qualifiedname>
+        <param>
+          <type>Vector3</type>
+          <declname>p_origin_cam</declname>
+        </param>
+        <param>
+          <type>Vector3</type>
+          <declname>p_direction_cam</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="142" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="335" bodyend="387"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1affeb09fa5e12f164284daf2440265942" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::get_gaze_screen_px</definition>
+        <argsstring>(bool p_smoothed) const</argsstring>
+        <name>get_gaze_screen_px</name>
+        <qualifiedname>godot::GazeTrackingState::get_gaze_screen_px</qualifiedname>
+        <param>
+          <type>bool</type>
+          <declname>p_smoothed</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="143" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="389" bodyend="392"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1ac0150c2521c46261db1d35ea591d462d" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::get_gaze_screen_mm</definition>
+        <argsstring>(bool p_smoothed) const</argsstring>
+        <name>get_gaze_screen_mm</name>
+        <qualifiedname>godot::GazeTrackingState::get_gaze_screen_mm</qualifiedname>
+        <param>
+          <type>bool</type>
+          <declname>p_smoothed</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="144" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="394" bodyend="397"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1aa23439c0576866cc53bb9d70e96e19bb" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>float</type>
+        <definition>float godot::GazeTrackingState::get_left_eye_openness</definition>
+        <argsstring>() const</argsstring>
+        <name>get_left_eye_openness</name>
+        <qualifiedname>godot::GazeTrackingState::get_left_eye_openness</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="146" column="11" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="399" bodyend="402"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a842e8bfa057f6f6ef3a6d08323253c29" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>float</type>
+        <definition>float godot::GazeTrackingState::get_right_eye_openness</definition>
+        <argsstring>() const</argsstring>
+        <name>get_right_eye_openness</name>
+        <qualifiedname>godot::GazeTrackingState::get_right_eye_openness</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="147" column="11" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="404" bodyend="407"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a0528b5c1f32aca33b20db69c59a1f3af" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_eye_openness</definition>
+        <argsstring>(float p_left, float p_right)</argsstring>
+        <name>set_eye_openness</name>
+        <qualifiedname>godot::GazeTrackingState::set_eye_openness</qualifiedname>
+        <param>
+          <type>float</type>
+          <declname>p_left</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>p_right</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="148" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="409" bodyend="413"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1af047394b14558c744ec145d24170026a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_smoother</definition>
+        <argsstring>(const Ref&lt; Smoother &gt; &amp;p_smoother)</argsstring>
+        <name>set_smoother</name>
+        <qualifiedname>godot::GazeTrackingState::set_smoother</qualifiedname>
+        <param>
+          <type>const Ref&lt; <ref refid="classgodot_1_1_smoother" kindref="compound">Smoother</ref> &gt; &amp;</type>
+          <declname>p_smoother</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="150" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="415" bodyend="427"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a205e2076610d01dc58542bdeb68fa72e" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Ref&lt; <ref refid="classgodot_1_1_smoother" kindref="compound">Smoother</ref> &gt;</type>
+        <definition>Ref&lt; Smoother &gt; godot::GazeTrackingState::get_smoother</definition>
+        <argsstring>() const</argsstring>
+        <name>get_smoother</name>
+        <qualifiedname>godot::GazeTrackingState::get_smoother</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="151" column="9" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="429" bodyend="432"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a6721d3a9348cc0478358f434780a719a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_crop_requested</definition>
+        <argsstring>(bool p_requested)</argsstring>
+        <name>set_crop_requested</name>
+        <qualifiedname>godot::GazeTrackingState::set_crop_requested</qualifiedname>
+        <param>
+          <type>bool</type>
+          <declname>p_requested</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="153" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="434" bodyend="437"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1adb52ce0ea3f8b146eaa8f9bcfd351280" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool godot::GazeTrackingState::is_crop_requested</definition>
+        <argsstring>() const</argsstring>
+        <name>is_crop_requested</name>
+        <qualifiedname>godot::GazeTrackingState::is_crop_requested</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="154" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="439" bodyend="442"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1af188920171f281a434b563c0c560634a" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Array</type>
+        <definition>Array godot::GazeTrackingState::get_eye_crops</definition>
+        <argsstring>() const</argsstring>
+        <name>get_eye_crops</name>
+        <qualifiedname>godot::GazeTrackingState::get_eye_crops</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="155" column="11" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="444" bodyend="450"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a8a55a4bca861c17bb6359317486a5eef" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_eye_crops</definition>
+        <argsstring>(const Ref&lt; Image &gt; &amp;p_left_crop, const Ref&lt; Image &gt; &amp;p_right_crop)</argsstring>
+        <name>set_eye_crops</name>
+        <qualifiedname>godot::GazeTrackingState::set_eye_crops</qualifiedname>
+        <param>
+          <type>const Ref&lt; Image &gt; &amp;</type>
+          <declname>p_left_crop</declname>
+        </param>
+        <param>
+          <type>const Ref&lt; Image &gt; &amp;</type>
+          <declname>p_right_crop</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="156" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="452" bodyend="456"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1aabf74bf62c93de89b02fe1265d257814" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector3</type>
+        <definition>Vector3 godot::GazeTrackingState::project_ray_to_camera_plane</definition>
+        <argsstring>(const Vector3 &amp;p_origin_cam, const Vector3 &amp;p_direction_cam) const</argsstring>
+        <name>project_ray_to_camera_plane</name>
+        <qualifiedname>godot::GazeTrackingState::project_ray_to_camera_plane</qualifiedname>
+        <param>
+          <type>const Vector3 &amp;</type>
+          <declname>p_origin_cam</declname>
+        </param>
+        <param>
+          <type>const Vector3 &amp;</type>
+          <declname>p_direction_cam</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="159" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="458" bodyend="466"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1afb39b0e468d1ec8b8f9d0821aa6ca11a" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::project_ray_to_canvas</definition>
+        <argsstring>(const Vector3 &amp;p_origin_cam, const Vector3 &amp;p_direction_cam, const CanvasItem *p_local_to) const</argsstring>
+        <name>project_ray_to_canvas</name>
+        <qualifiedname>godot::GazeTrackingState::project_ray_to_canvas</qualifiedname>
+        <param>
+          <type>const Vector3 &amp;</type>
+          <declname>p_origin_cam</declname>
+        </param>
+        <param>
+          <type>const Vector3 &amp;</type>
+          <declname>p_direction_cam</declname>
+        </param>
+        <param>
+          <type>const CanvasItem *</type>
+          <declname>p_local_to</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="160" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="477" bodyend="487"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a53fd800cb8bb62936792f7b8a315052c" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Vector2</type>
+        <definition>Vector2 godot::GazeTrackingState::project_ray_to_viewport</definition>
+        <argsstring>(const Vector3 &amp;p_origin_cam, const Vector3 &amp;p_direction_cam) const</argsstring>
+        <name>project_ray_to_viewport</name>
+        <qualifiedname>godot::GazeTrackingState::project_ray_to_viewport</qualifiedname>
+        <param>
+          <type>const Vector3 &amp;</type>
+          <declname>p_origin_cam</declname>
+        </param>
+        <param>
+          <type>const Vector3 &amp;</type>
+          <declname>p_direction_cam</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="161" column="13" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="468" bodyend="475"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1abf803eddf62c8f54fd3b96c39bab8890" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::apply_completed_frame</definition>
+        <argsstring>(const CompletedFrameSnapshot &amp;p_snap)</argsstring>
+        <name>apply_completed_frame</name>
+        <qualifiedname>godot::GazeTrackingState::apply_completed_frame</qualifiedname>
+        <param>
+          <type>const <ref refid="structgodot_1_1_gaze_tracking_state_1_1_completed_frame_snapshot" kindref="compound">CompletedFrameSnapshot</ref> &amp;</type>
+          <declname>p_snap</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="164" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="489" bodyend="551"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1afbe9d00d5e52617803b11895b2e56a49" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_most_recent_event</definition>
+        <argsstring>(const Ref&lt; InputEventGazeBase &gt; &amp;p_event)</argsstring>
+        <name>set_most_recent_event</name>
+        <qualifiedname>godot::GazeTrackingState::set_most_recent_event</qualifiedname>
+        <param>
+          <type>const Ref&lt; <ref refid="classgodot_1_1_input_event_gaze_base" kindref="compound">InputEventGazeBase</ref> &gt; &amp;</type>
+          <declname>p_event</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="165" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="553" bodyend="556"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1aea54c4e21b051220985bdc27eea7501d" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>Ref&lt; <ref refid="classgodot_1_1_input_event_gaze_base" kindref="compound">InputEventGazeBase</ref> &gt;</type>
+        <definition>Ref&lt; InputEventGazeBase &gt; godot::GazeTrackingState::get_most_recent_event</definition>
+        <argsstring>() const</argsstring>
+        <name>get_most_recent_event</name>
+        <qualifiedname>godot::GazeTrackingState::get_most_recent_event</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="166" column="9" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="558" bodyend="561"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1ad16956379dcb5524a16567524f15e371" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::set_event_factory</definition>
+        <argsstring>(const Ref&lt; GazeEventFactory &gt; &amp;p_factory)</argsstring>
+        <name>set_event_factory</name>
+        <qualifiedname>godot::GazeTrackingState::set_event_factory</qualifiedname>
+        <param>
+          <type>const Ref&lt; <ref refid="classgodot_1_1_gaze_event_factory" kindref="compound">GazeEventFactory</ref> &gt; &amp;</type>
+          <declname>p_factory</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="168" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="563" bodyend="573"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a81c4982efc506025c8f157ab8e01c4c6" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::ensure_event_factory_loaded</definition>
+        <argsstring>()</argsstring>
+        <name>ensure_event_factory_loaded</name>
+        <qualifiedname>godot::GazeTrackingState::ensure_event_factory_loaded</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="169" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="575" bodyend="620"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a3820f09e76261e6bfebb5ac478fb98ff" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>Ref&lt; <ref refid="classgodot_1_1_gaze_event_factory" kindref="compound">GazeEventFactory</ref> &gt;</type>
+        <definition>Ref&lt; GazeEventFactory &gt; godot::GazeTrackingState::get_event_factory</definition>
+        <argsstring>()</argsstring>
+        <name>get_event_factory</name>
+        <qualifiedname>godot::GazeTrackingState::get_event_factory</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="170" column="9" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="622" bodyend="626"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a7d65b94d3d3cf3eb241a89167254ad78" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>Ref&lt; <ref refid="classgodot_1_1_input_event_gaze" kindref="compound">InputEventGaze</ref> &gt;</type>
+        <definition>Ref&lt; InputEventGaze &gt; godot::GazeTrackingState::create_default_event</definition>
+        <argsstring>()</argsstring>
+        <name>create_default_event</name>
+        <qualifiedname>godot::GazeTrackingState::create_default_event</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="172" column="9" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="628" bodyend="712"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a87c86c6bbd10d09ddeec2ea2e5214ae2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>Ref&lt; <ref refid="classgodot_1_1_input_event_gaze_missing" kindref="compound">InputEventGazeMissing</ref> &gt;</type>
+        <definition>Ref&lt; InputEventGazeMissing &gt; godot::GazeTrackingState::create_default_missing_event</definition>
+        <argsstring>(int p_reason)</argsstring>
+        <name>create_default_missing_event</name>
+        <qualifiedname>godot::GazeTrackingState::create_default_missing_event</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>p_reason</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="173" column="9" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="714" bodyend="734"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1aead0dd9216d585b337e533639c8bcc39" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>uint64_t</type>
+        <definition>uint64_t godot::GazeTrackingState::get_last_event_time_usec</definition>
+        <argsstring>() const</argsstring>
+        <name>get_last_event_time_usec</name>
+        <qualifiedname>godot::GazeTrackingState::get_last_event_time_usec</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="175" column="14" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="736" bodyend="739"/>
+      </memberdef>
+      <memberdef kind="function" id="classgodot_1_1_gaze_tracking_state_1a741a0013f3e98013f9977b8fa72f2491" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void godot::GazeTrackingState::commit_synthesized_event_meta</definition>
+        <argsstring>(uint64_t p_now_usec, const Vector2 &amp;p_canvas_pos, const Vector2 &amp;p_screen_pos, uint64_t &amp;r_frame_id)</argsstring>
+        <name>commit_synthesized_event_meta</name>
+        <qualifiedname>godot::GazeTrackingState::commit_synthesized_event_meta</qualifiedname>
+        <param>
+          <type>uint64_t</type>
+          <declname>p_now_usec</declname>
+        </param>
+        <param>
+          <type>const Vector2 &amp;</type>
+          <declname>p_canvas_pos</declname>
+        </param>
+        <param>
+          <type>const Vector2 &amp;</type>
+          <declname>p_screen_pos</declname>
+        </param>
+        <param>
+          <type>uint64_t &amp;</type>
+          <declname>r_frame_id</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/godot/gaze_tracking_state.hpp" line="176" column="10" bodyfile="src/godot/gaze_tracking_state.cpp" bodystart="741" bodyend="752"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="src/godot/gaze_tracking_state.hpp" line="26" column="1" bodyfile="src/godot/gaze_tracking_state.hpp" bodystart="26" bodyend="182"/>
+    <listofallmembers>
+      <member refid="classgodot_1_1_gaze_tracking_state_1abf803eddf62c8f54fd3b96c39bab8890" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>apply_completed_frame</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a4be8fd454594744d5ddeabbc4782afe6" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>auto_roll_enabled</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a741a0013f3e98013f9977b8fa72f2491" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>commit_synthesized_event_meta</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a7d65b94d3d3cf3eb241a89167254ad78" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>create_default_event</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a87c86c6bbd10d09ddeec2ea2e5214ae2" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>create_default_missing_event</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a9b7b9c63a10f957efa7052006d50da58" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>crop_requested</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a00c4772ffb6eef41484cc930881002cc" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>current_frame_id</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a6a1e448e73ae26252a54f526c3189dfa" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>device_profile</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a81c4982efc506025c8f157ab8e01c4c6" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>ensure_event_factory_loaded</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a484065d4bd10b7afebcb5c63dd3697a1" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>event_factory</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1ac5c68789a8a6a315aa4fd4e46f097257" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>event_factory_checked</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a52a45e7fdd84a11a02008531a929f611" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>eye_relative_transform</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a773413381e5cda5bb9158708d08a6a49" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>face_bbox</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a267d580a92fa0f25bed5b2a46d247c4b" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>face_detected</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a85857c68f18ca52118cedcda91575362" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>face_obb_2d</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a1df48e606d32b59965e1e1bb0a07953e" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>gaze_direction_cam</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a7a1e625bba5bad505afbb459e1407dd3" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>gaze_origin_cam</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a331536fb92aeabc3ac384edc27996975" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>gaze_success</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a86821d6f8e1c09c213e89eb5a4379461" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>GazeTrackingState</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a5308a7be6cf88d064ea6e22573e437ad" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>GazeTrackingState</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1ae58aeb2d34196ca69831e61aa7951171" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_camera_vision_rid</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a05e134364ca325a17313b73713f00dcb" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_device_profile</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a3820f09e76261e6bfebb5ac478fb98ff" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_event_factory</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1af188920171f281a434b563c0c560634a" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_eye_crops</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a4c92249ce37599fa4d4c7d584fa85862" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_face_bbox</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1af3676c7300a472eccebb58af5485c246" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_face_landmarks_2d</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1adb0c9342dc3e7f5ce58c110ccb658e91" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_face_obb_2d</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a8558ed641177291870acd7436a4c6b97" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_gaze_direction</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1af58e5d5b6702bfd87c5ecdb2be26b060" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_gaze_origin</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1ac0150c2521c46261db1d35ea591d462d" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_gaze_screen_mm</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1affeb09fa5e12f164284daf2440265942" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_gaze_screen_px</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a65a643a067ae7c7272199c012ce974a6" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_head_pose_euler_deg</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a3836019181bd886b62f201eb0919368f" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_head_position</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1adfe964a32f95f1d7d9d70bd9bcd37ce0" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_head_rotation</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a4d0432a105aa0591ddf7bad04d50c205" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_head_transform</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1aead0dd9216d585b337e533639c8bcc39" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_last_event_time_usec</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1aa23439c0576866cc53bb9d70e96e19bb" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_left_eye_openness</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1aea54c4e21b051220985bdc27eea7501d" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_most_recent_event</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a842e8bfa057f6f6ef3a6d08323253c29" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_right_eye_openness</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a778db5dbaadeb6a9bb73089f691a8349" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_roll_hint</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1ae93cf2b635981ebf04317061f515a333" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_roll_settings</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a205e2076610d01dc58542bdeb68fa72e" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>get_smoother</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a70a8e15e1dcda8f5252e77ddd688ed6f" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>head_pose_rotation</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1ae4366122844ef456442b90d5786e0a79" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>head_pose_translation</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a4c1dacc64ea5aee720870c0e731741ea" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>head_relative_transform</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a0ca531adadea6f85ebe319bccb6a0db3" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>is_auto_roll_enabled</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1adb52ce0ea3f8b146eaa8f9bcfd351280" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>is_crop_requested</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a5575ef0317f5ab13630637d4c3dd67b6" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>is_face_detected</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a7c471b8f69258e9c1be14a7736a650b2" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>is_gaze_detected</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a06c90a3d5b0bab4abece791e377ee63e" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>is_temporal_tracking</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a3330e56deb6e6b39039d13ef53759611" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>landmarks_2d</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a93c5a4948da886f93a56e26331554b3e" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>last_event_time_usec</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a71e0099d62a3a5c17794e15f4d379a9e" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>last_gaze_pos</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a8e7def6d4a775575cc646f09d1cb2355" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>last_screen_pos</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a60efba2ba9c69a38008dbff133513f49" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>latest_filtered_gaze</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a206edd1dd1cb713da140a84c3952d81b" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>latest_filtered_gaze_mm</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a83dfa114374e8c5574c4c8a4b86bd019" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>latest_projected_gaze</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1aef354ae7d8cb7f76454ee1d8af7ebe71" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>latest_projected_gaze_mm</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a6d6ea061deb9feeaf85295995bc82ac3" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>left_eye_crop</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a3ec015731527ef9c08cb49852ee32656" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>left_eye_openness</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a8592250b3a409e9c67ed6d6b179ea3e4" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>load_device_profile_from_settings</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1ad8273ebe2bc0484e9d382e320c9ed9d5" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>most_recent_event</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a891c7eb90fa11d6ad4ae3f4ad5b450ce" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>mutex</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a76c8484b09268794a210b8b6e1c11229" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>operator=</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1aabf74bf62c93de89b02fe1265d257814" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>project_ray_to_camera_plane</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1afb39b0e468d1ec8b8f9d0821aa6ca11a" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>project_ray_to_canvas</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a53fd800cb8bb62936792f7b8a315052c" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>project_ray_to_viewport</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a484ec868936cb4ae1c350fa832e294a8" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>project_window_px_unlocked</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a4f31138b897c3b4a38ed8539ec004f9f" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>reset</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a734bfa54df9214314f01169d509cc473" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>right_eye_crop</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a27148530ccf15a98e713e5947f8752fd" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>right_eye_openness</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1acd8227a4a87993c954ac410f5a0fe2b4" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>roll_hint_rad</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1aa7b74bc51a6952b8cc8f31a6e3652734" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>screen_smoother</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a09b29aabf2442be4af9a0c999406f8e5" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_auto_roll_enabled</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a603dfaf593b3b80c4ad0890c6184abf6" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_camera_vision_rid</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a6721d3a9348cc0478358f434780a719a" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_crop_requested</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a70827d4e2329ca487ecb42372894a7a9" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_device_profile</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1ad16956379dcb5524a16567524f15e371" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_event_factory</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a8a55a4bca861c17bb6359317486a5eef" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_eye_crops</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a0528b5c1f32aca33b20db69c59a1f3af" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_eye_openness</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1abfd51e297cae8cf2bd06d4a02aaa7b30" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_face_bbox</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1ac305134ed5a9a9a414cea7aabee99974" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_face_landmarks_2d</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a11e3afc5e1fa0a913ca8df1fffc5aa00" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_face_obb_2d</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a1c1690ced9a925c007eec5e3432eb139" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_face_pose</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a01769c1f087ff765b84dc6eb539e6bd8" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_face_transform</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a63d47011c6c98dab6a754eebc59936be" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_gaze</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a54a27956c845ee90709b5944d1920088" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_is_temporal_tracking</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1afbe9d00d5e52617803b11895b2e56a49" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_most_recent_event</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1abd2726326048ea80ee60f8a481a70f51" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_roll_hint</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1af047394b14558c744ec145d24170026a" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>set_smoother</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a197ebebf5521cabf9da912a3ce6966dc" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>smoother_state</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a6e198915ffc84db9e706acf879830eab" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>temporal_tracking</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a83339308913ca485f09002b7011cbab4" prot="private" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>vision_camera_rid</name></member>
+      <member refid="classgodot_1_1_gaze_tracking_state_1a8f27a4e13f09142894ba265e64c40876" prot="public" virt="non-virtual"><scope>godot::GazeTrackingState</scope><name>~GazeTrackingState</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

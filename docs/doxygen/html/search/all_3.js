@@ -13,9 +13,9 @@ var searchData=
   ['2_20parameterization_20scale_20invariance_10',['2. Parameterization &amp;amp; Scale Invariance',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md79',1,'']]],
   ['2_20platform_20specific_20camera_20ingestion_20details_11',['1.2. Platform-Specific Camera Ingestion Details',['../md_docs_2vision__models.html#autotoc_md98',1,'']]],
   ['2_20pointer_20arbitration_20mouse_20emulation_20mousegazeemulation_12',['6.2. Pointer Arbitration &amp;amp; Mouse Emulation (&lt;span class=&quot;tt&quot;&gt;MouseGazeEmulation&lt;/span&gt;)',['../md_docs_2architecture.html#autotoc_md47',1,'']]],
-  ['2_20screen_20center_20virtual_20projection_20anchor_20os_20window_20space_20logical_20pixels_13',['3.2. Screen-Center Virtual Projection Anchor &amp;amp; OS Window Space (Logical Pixels)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md83',1,'']]],
-  ['2_20the_20unified_20coordinate_20contract_3a_20logical_20pixels_20lpix_14',['7.2. The Unified Coordinate Contract: Logical Pixels (&lt;span class=&quot;tt&quot;&gt;lpix&lt;/span&gt;)',['../md_docs_2architecture.html#autotoc_md52',1,'']]],
+  ['2_20screen_20center_20virtual_20projection_20anchor_20godot_20window_20space_20win_5fpx_13',['3.2. Screen-Center Virtual Projection Anchor &amp;amp; Godot Window Space (&lt;span class=&quot;tt&quot;&gt;win_px&lt;/span&gt;)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md83',1,'']]],
+  ['2_20the_20unified_20coordinate_20contract_3a_20godot_20window_20pixels_20win_5fpx_14',['7.2. The Unified Coordinate Contract: Godot Window Pixels (&lt;span class=&quot;tt&quot;&gt;win_px&lt;/span&gt;)',['../md_docs_2architecture.html#autotoc_md52',1,'']]],
   ['2_3a_20building_20from_20source_20or_20symlinking_20project_20addons_20godot_20gaze_15',['Option 2: Building from Source (or Symlinking &lt;span class=&quot;tt&quot;&gt;project/addons/godot-gaze&lt;/span&gt;)',['../index.html#autotoc_md10',1,'']]],
   ['2d_20space_16',['1.8. Godot Viewport Canvas 2D Space',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md77',1,'']]],
-  ['2d_20space_20stretch_20modes_17',['3.4. OS Window Space to Godot Viewport Canvas 2D Space (Stretch Modes)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md85',1,'']]]
+  ['2d_20space_20stretch_20modes_17',['3.4. Godot Window Space to Viewport Canvas 2D Space (Stretch Modes)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md85',1,'']]]
 ];

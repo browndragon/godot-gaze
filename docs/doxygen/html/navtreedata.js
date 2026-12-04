@@ -40,9 +40,9 @@ var NAVTREE =
         [ "6.3. Inertial Dwell Mechanics (<span class=\"tt\">FillAccumulator</span>)", "md_docs_2architecture.html#autotoc_md48", null ]
       ] ],
       [ "7. GazeDisplayServer &amp; Platform Windowing Abstraction", "md_docs_2architecture.html#autotoc_md50", [
-        [ "7.1. Architectural Rationale: Why Not Rely on Godot's <span class=\"tt\">DisplayServer</span>?", "md_docs_2architecture.html#autotoc_md51", null ],
-        [ "7.2. The Unified Coordinate Contract: Logical Pixels (<span class=\"tt\">lpix</span>)", "md_docs_2architecture.html#autotoc_md52", null ],
-        [ "7.3. Platform Geometry Mapping Matrix", "md_docs_2architecture.html#autotoc_md53", null ]
+        [ "7.1. Architectural Rationale: Override Only Where Needed", "md_docs_2architecture.html#autotoc_md51", null ],
+        [ "7.2. The Unified Coordinate Contract: Godot Window Pixels (<span class=\"tt\">win_px</span>)", "md_docs_2architecture.html#autotoc_md52", null ],
+        [ "7.3. Platform Runtime Semantics Matrix", "md_docs_2architecture.html#autotoc_md53", null ]
       ] ]
     ] ],
     [ "Gaze Tracking Lifecycle &amp; Reference-Counted Architecture", "md_docs_2lifecycle__tracking.html", [
@@ -122,7 +122,7 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"index.html#autotoc_md14"
+"gaze__pipeline__config_8hpp_source.html"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

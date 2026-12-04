@@ -1,0 +1,408 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.17.0" xml:lang="en-US">
+  <compounddef id="gaze__worker_8js" kind="file" language="C++">
+    <compoundname>gaze_worker.js</compoundname>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <programlisting>
+<codeline><highlight class="normal">//<sp/>gaze_worker.js</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>Dedicated<sp/>ES<sp/>Module<sp/>Web<sp/>Worker<sp/>driving<sp/>ONNX<sp/>Runtime<sp/>Web<sp/>against<sp/>the<sp/>shared<sp/>C++<sp/>WASM<sp/>core.</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">import<sp/>*<sp/>as<sp/>ort<sp/>from<sp/>&quot;./ort/ort.wasm.min.mjs&quot;;</highlight></codeline>
+<codeline><highlight class="normal">import<sp/>createGazeWorkerCore<sp/>from<sp/>&quot;./gaze_worker_core.mjs&quot;;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">let<sp/>coreModule<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal">let<sp/>coreCtx<sp/>=<sp/>0;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">let<sp/>detectorSession<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal">let<sp/>landmarkSession<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal">let<sp/>eyeStateSession<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal">let<sp/>gazeSession<sp/>=<sp/>null;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">const<sp/>EYE_32_FLOATS<sp/>=<sp/>3<sp/>*<sp/>32<sp/>*<sp/>32;</highlight></codeline>
+<codeline><highlight class="normal">const<sp/>EYE_60_FLOATS<sp/>=<sp/>3<sp/>*<sp/>60<sp/>*<sp/>60;</highlight></codeline>
+<codeline><highlight class="normal">const<sp/>EYE_CROP_BYTES<sp/>=<sp/>60<sp/>*<sp/>60<sp/>*<sp/>3;</highlight></codeline>
+<codeline><highlight class="normal">const<sp/>YUNET_SCORE_THRESH<sp/>=<sp/>0.25;</highlight></codeline>
+<codeline><highlight class="normal">const<sp/>YUNET_NMS_THRESH<sp/>=<sp/>0.3;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">function<sp/>disposeSessions()<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>detectorSession<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>landmarkSession<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>eyeStateSession<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>gazeSession<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">function<sp/>getHeapF32Slice(ptrBytes,<sp/>floatCount)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>idx<sp/>=<sp/>ptrBytes<sp/>&gt;&gt;&gt;<sp/>2;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>return<sp/>coreModule.HEAPF32.subarray(idx,<sp/>idx<sp/>+<sp/>floatCount);</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">function<sp/>copyF32ToWasm(srcFloatArray,<sp/>dstPtrBytes)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>idx<sp/>=<sp/>dstPtrBytes<sp/>&gt;&gt;&gt;<sp/>2;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>coreModule.HEAPF32.set(srcFloatArray,<sp/>idx);</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">async<sp/>function<sp/>runYuNetStep()<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>inPtr<sp/>=<sp/>coreModule._gaze_core_get_yunet_input_ptr(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>inLen<sp/>=<sp/>coreModule._gaze_core_get_yunet_input_len(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>yunetW<sp/>=<sp/>coreModule._gaze_core_get_yunet_width(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>yunetH<sp/>=<sp/>coreModule._gaze_core_get_yunet_height(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>isNhwc<sp/>=<sp/>coreModule._gaze_core_get_yunet_is_nhwc(coreCtx)<sp/>!==<sp/>0;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(!inPtr<sp/>||<sp/>inLen<sp/>&lt;=<sp/>0)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>false;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>shape<sp/>=<sp/>isNhwc<sp/>?<sp/>[1,<sp/>yunetH,<sp/>yunetW,<sp/>3]<sp/>:<sp/>[1,<sp/>3,<sp/>yunetH,<sp/>yunetW];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>tensorCopy<sp/>=<sp/>new<sp/>Float32Array(getHeapF32Slice(inPtr,<sp/>inLen));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>inputTensor<sp/>=<sp/>new<sp/>ort.Tensor(&quot;float32&quot;,<sp/>tensorCopy,<sp/>shape);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>results<sp/>=<sp/>await<sp/>detectorSession.run({</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>[detectorSession.inputNames[0]]:<sp/>inputTensor,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>});</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>for<sp/>(let<sp/>s<sp/>=<sp/>0;<sp/>s<sp/>&lt;<sp/>3;<sp/>s++)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>clsOut<sp/>=<sp/>results[detectorSession.outputNames[s]];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>objOut<sp/>=<sp/>results[detectorSession.outputNames[3<sp/>+<sp/>s]];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>bboxOut<sp/>=<sp/>results[detectorSession.outputNames[6<sp/>+<sp/>s]];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>kpsOut<sp/>=<sp/>results[detectorSession.outputNames[9<sp/>+<sp/>s]];</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(!clsOut<sp/>||<sp/>!objOut<sp/>||<sp/>!bboxOut<sp/>||<sp/>!kpsOut)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>return<sp/>false;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>clsPtr<sp/>=<sp/>coreModule._gaze_core_alloc_yunet_stride_buffer(coreCtx,<sp/>s,<sp/>0,<sp/>clsOut.data.length);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>objPtr<sp/>=<sp/>coreModule._gaze_core_alloc_yunet_stride_buffer(coreCtx,<sp/>s,<sp/>1,<sp/>objOut.data.length);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>bboxPtr<sp/>=<sp/>coreModule._gaze_core_alloc_yunet_stride_buffer(coreCtx,<sp/>s,<sp/>2,<sp/>bboxOut.data.length);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>kpsPtr<sp/>=<sp/>coreModule._gaze_core_alloc_yunet_stride_buffer(coreCtx,<sp/>s,<sp/>3,<sp/>kpsOut.data.length);</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>copyF32ToWasm(clsOut.data,<sp/>clsPtr);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>copyF32ToWasm(objOut.data,<sp/>objPtr);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>copyF32ToWasm(bboxOut.data,<sp/>bboxPtr);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>copyF32ToWasm(kpsOut.data,<sp/>kpsPtr);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>return<sp/>coreModule._gaze_core_finish_yunet(coreCtx,<sp/>YUNET_SCORE_THRESH,<sp/>YUNET_NMS_THRESH)<sp/>!==<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">async<sp/>function<sp/>runLandmarksAndPoseStep()<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(coreModule._gaze_core_prepare_landmarks(coreCtx)<sp/>===<sp/>0)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>lmInPtr<sp/>=<sp/>coreModule._gaze_core_get_landmark_input_ptr(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>lmCopy<sp/>=<sp/>new<sp/>Float32Array(getHeapF32Slice(lmInPtr,<sp/>EYE_60_FLOATS));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>lmTensor<sp/>=<sp/>new<sp/>ort.Tensor(&quot;float32&quot;,<sp/>lmCopy,<sp/>[1,<sp/>3,<sp/>60,<sp/>60]);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>lmResults<sp/>=<sp/>await<sp/>landmarkSession.run({</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>[landmarkSession.inputNames[0]]:<sp/>lmTensor,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>});</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>lmOut<sp/>=<sp/>lmResults[landmarkSession.outputNames[0]];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(!lmOut<sp/>||<sp/>!lmOut.data<sp/>||<sp/>lmOut.data.length<sp/>===<sp/>0)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>coreModule._gaze_core_finish_landmarks(coreCtx,<sp/>0);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>outPtr<sp/>=<sp/>coreModule._gaze_core_alloc_landmark_output(coreCtx,<sp/>lmOut.data.length);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>copyF32ToWasm(lmOut.data,<sp/>outPtr);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>return<sp/>coreModule._gaze_core_finish_landmarks(coreCtx,<sp/>lmOut.data.length);</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">async<sp/>function<sp/>runEyeStateSingle(ptrBytes)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>cropCopy<sp/>=<sp/>new<sp/>Float32Array(getHeapF32Slice(ptrBytes,<sp/>EYE_32_FLOATS));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>tensor<sp/>=<sp/>new<sp/>ort.Tensor(&quot;float32&quot;,<sp/>cropCopy,<sp/>[1,<sp/>3,<sp/>32,<sp/>32]);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>res<sp/>=<sp/>await<sp/>eyeStateSession.run({</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>[eyeStateSession.inputNames[0]]:<sp/>tensor,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>});</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>out<sp/>=<sp/>res[eyeStateSession.outputNames[0]];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>return<sp/>out<sp/>&amp;&amp;<sp/>out.data<sp/>?<sp/>out.data<sp/>:<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">async<sp/>function<sp/>runGazeEstimation()<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>leftPtr<sp/>=<sp/>coreModule._gaze_core_get_adas_left_eye_60_ptr(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>rightPtr<sp/>=<sp/>coreModule._gaze_core_get_adas_right_eye_60_ptr(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>anglesPtr<sp/>=<sp/>coreModule._gaze_core_get_head_angles_ptr(coreCtx);</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>leftCopy<sp/>=<sp/>new<sp/>Float32Array(getHeapF32Slice(leftPtr,<sp/>EYE_60_FLOATS));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>rightCopy<sp/>=<sp/>new<sp/>Float32Array(getHeapF32Slice(rightPtr,<sp/>EYE_60_FLOATS));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>anglesCopy<sp/>=<sp/>new<sp/>Float32Array(getHeapF32Slice(anglesPtr,<sp/>3));</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>leftT<sp/>=<sp/>new<sp/>ort.Tensor(&quot;float32&quot;,<sp/>leftCopy,<sp/>[1,<sp/>3,<sp/>60,<sp/>60]);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>rightT<sp/>=<sp/>new<sp/>ort.Tensor(&quot;float32&quot;,<sp/>rightCopy,<sp/>[1,<sp/>3,<sp/>60,<sp/>60]);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>headT<sp/>=<sp/>new<sp/>ort.Tensor(&quot;float32&quot;,<sp/>anglesCopy,<sp/>[1,<sp/>3]);</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>feeds<sp/>=<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>[gazeSession.inputNames[0]]:<sp/>leftT,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>[gazeSession.inputNames[1]]:<sp/>rightT,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>[gazeSession.inputNames[2]]:<sp/>headT,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>};</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>res<sp/>=<sp/>await<sp/>gazeSession.run(feeds);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>out<sp/>=<sp/>res[gazeSession.outputNames[0]];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>return<sp/>out<sp/>&amp;&amp;<sp/>out.data<sp/>?<sp/>out.data<sp/>:<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">async<sp/>function<sp/>handleInit(msg)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>disposeSessions();</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>ortBaseUrl<sp/>=<sp/>new<sp/>URL(&quot;./ort/&quot;,<sp/>import.meta.url).href;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>ort.env.wasm.wasmPaths<sp/>=<sp/>ortBaseUrl;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>ort.env.wasm.numThreads<sp/>=</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>typeof<sp/>SharedArrayBuffer<sp/>!==<sp/>&quot;undefined&quot;<sp/>&amp;&amp;<sp/>self.crossOriginIsolated</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>?<sp/>Math.min(2,<sp/>navigator.hardwareConcurrency<sp/>||<sp/>1)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>:<sp/>1;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(!coreModule)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>coreModule<sp/>=<sp/>await<sp/>createGazeWorkerCore();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(coreCtx)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>coreModule._gaze_core_destroy(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>coreCtx<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>coreCtx<sp/>=<sp/>coreModule._gaze_core_create();</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>sessionOpts<sp/>=<sp/>{<sp/>executionProviders:<sp/>[&quot;wasm&quot;]<sp/>};</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>[det,<sp/>ldm,<sp/>eye,<sp/>gaz]<sp/>=<sp/>await<sp/>Promise.all([</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ort.InferenceSession.create(new<sp/>Uint8Array(msg.yunet),<sp/>sessionOpts),</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ort.InferenceSession.create(new<sp/>Uint8Array(msg.landmarks),<sp/>sessionOpts),</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ort.InferenceSession.create(new<sp/>Uint8Array(msg.eyeState),<sp/>sessionOpts),</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ort.InferenceSession.create(new<sp/>Uint8Array(msg.gaze),<sp/>sessionOpts),</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>]);</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>detectorSession<sp/>=<sp/>det;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>landmarkSession<sp/>=<sp/>ldm;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>eyeStateSession<sp/>=<sp/>eye;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>gazeSession<sp/>=<sp/>gaz;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>//<sp/>Match<sp/>YuNet<sp/>expected<sp/>spatial<sp/>dimensions<sp/>if<sp/>reported<sp/>by<sp/>ORT<sp/>metadata.</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>yunetW<sp/>=<sp/>640;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>yunetH<sp/>=<sp/>640;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>isNhwc<sp/>=<sp/>false;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>try<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>meta<sp/>=<sp/>detectorSession.inputMetadata?.[detectorSession.inputNames[0]];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>dims<sp/>=<sp/>meta?.dimensions;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(Array.isArray(dims)<sp/>&amp;&amp;<sp/>dims.length<sp/>===<sp/>4)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>if<sp/>(dims[1]<sp/>===<sp/>3<sp/>&amp;&amp;<sp/>dims[2]<sp/>&gt;<sp/>0<sp/>&amp;&amp;<sp/>dims[3]<sp/>&gt;<sp/>0)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>isNhwc<sp/>=<sp/>false;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>yunetH<sp/>=<sp/>dims[2];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>yunetW<sp/>=<sp/>dims[3];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>}<sp/>else<sp/>if<sp/>(dims[3]<sp/>===<sp/>3<sp/>&amp;&amp;<sp/>dims[1]<sp/>&gt;<sp/>0<sp/>&amp;&amp;<sp/>dims[2]<sp/>&gt;<sp/>0)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>isNhwc<sp/>=<sp/>true;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>yunetH<sp/>=<sp/>dims[1];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>yunetW<sp/>=<sp/>dims[2];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}<sp/>catch<sp/>(_)<sp/>{}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>coreModule._gaze_core_configure_yunet(coreCtx,<sp/>yunetW,<sp/>yunetH,<sp/>isNhwc<sp/>?<sp/>1<sp/>:<sp/>0);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>self.postMessage({<sp/>type:<sp/>&quot;ready&quot;<sp/>});</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">async<sp/>function<sp/>handleFrame(msg)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(!coreModule<sp/>||<sp/>!coreCtx<sp/>||<sp/>!detectorSession<sp/>||<sp/>!landmarkSession<sp/>||<sp/>!eyeStateSession<sp/>||<sp/>!gazeSession)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>tTotalStart<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>width<sp/>=<sp/>msg.width<sp/>|<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>height<sp/>=<sp/>msg.height<sp/>|<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>rgba<sp/>=<sp/>new<sp/>Uint8Array(msg.rgba);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>rgbaPtr<sp/>=<sp/>coreModule._gaze_core_alloc_rgba(coreCtx,<sp/>width,<sp/>height);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(!rgbaPtr)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>coreModule.HEAPU8.set(rgba,<sp/>rgbaPtr);</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>tBeginStart<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>beginStatus<sp/>=<sp/>coreModule._gaze_core_begin_frame(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>coreCtx,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>width,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>height,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>msg.timestamp,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>msg.focalLengthPx,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>msg.cameraRollDeg,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>msg.autoRollEnabled<sp/>?<sp/>1<sp/>:<sp/>0,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>msg.rollHintRad,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>msg.previewRequested<sp/>?<sp/>1<sp/>:<sp/>0,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>msg.cropRequested<sp/>?<sp/>1<sp/>:<sp/>0</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>rollPrewarpMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tBeginStart;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(beginStatus<sp/>&lt;<sp/>0)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>faceYunetMs<sp/>=<sp/>0.0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>landmarkAdasMs<sp/>=<sp/>0.0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>pnpSolveMs<sp/>=<sp/>0.0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>eyeCropWarpMs<sp/>=<sp/>0.0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>eyeStateMs<sp/>=<sp/>0.0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>gazeDirectionMs<sp/>=<sp/>0.0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>unrollMs<sp/>=<sp/>0.0;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>faceOk<sp/>=<sp/>beginStatus<sp/>===<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(beginStatus<sp/>===<sp/>1)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>tFaceStart<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>faceOk<sp/>=<sp/>await<sp/>runYuNetStep();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>faceYunetMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tFaceStart;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>poseStatus<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(faceOk)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>tLmStart<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>poseStatus<sp/>=<sp/>await<sp/>runLandmarksAndPoseStep();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>lmTotalMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tLmStart;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>landmarkAdasMs<sp/>=<sp/>lmTotalMs<sp/>*<sp/>0.85;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>pnpSolveMs<sp/>=<sp/>lmTotalMs<sp/>*<sp/>0.15;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(poseStatus<sp/>===<sp/>2)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>tRetryFace<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>faceOk<sp/>=<sp/>await<sp/>runYuNetStep();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>faceYunetMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tRetryFace;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>if<sp/>(faceOk)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>tRetryLm<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>poseStatus<sp/>=<sp/>await<sp/>runLandmarksAndPoseStep();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>retryLmMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tRetryLm;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>landmarkAdasMs<sp/>=<sp/>retryLmMs<sp/>*<sp/>0.85;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>pnpSolveMs<sp/>=<sp/>retryLmMs<sp/>*<sp/>0.15;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>}<sp/>else<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>poseStatus<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(poseStatus<sp/>===<sp/>1)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>tCropStart<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>prepOk<sp/>=<sp/>coreModule._gaze_core_prepare_eyes_and_gaze(coreCtx)<sp/>!==<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>eyeCropWarpMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tCropStart;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(prepOk)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>tEyeStart<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>leftEyeOut<sp/>=<sp/>await<sp/>runEyeStateSingle(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>coreModule._gaze_core_get_left_eye_32_ptr(coreCtx)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>rightEyeOut<sp/>=<sp/>await<sp/>runEyeStateSingle(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>coreModule._gaze_core_get_right_eye_32_ptr(coreCtx)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>eyeStateMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tEyeStart;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>tGazeStart<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>gazeOut<sp/>=<sp/>await<sp/>runGazeEstimation();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>gazeDirectionMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tGazeStart;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>let<sp/>leftLen<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>let<sp/>rightLen<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>if<sp/>(leftEyeOut)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>leftLen<sp/>=<sp/>leftEyeOut.length;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>leftPtr<sp/>=<sp/>coreModule._gaze_core_alloc_eye_state_output(coreCtx,<sp/>0,<sp/>leftLen);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>copyF32ToWasm(leftEyeOut,<sp/>leftPtr);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>if<sp/>(rightEyeOut)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>rightLen<sp/>=<sp/>rightEyeOut.length;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>rightPtr<sp/>=<sp/>coreModule._gaze_core_alloc_eye_state_output(coreCtx,<sp/>1,<sp/>rightLen);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>copyF32ToWasm(rightEyeOut,<sp/>rightPtr);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>let<sp/>gazeLen<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>if<sp/>(gazeOut)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>gazeLen<sp/>=<sp/>gazeOut.length;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>gazePtr<sp/>=<sp/>coreModule._gaze_core_alloc_gaze_output(coreCtx,<sp/>gazeLen);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>copyF32ToWasm(gazeOut,<sp/>gazePtr);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>tUnrollStart<sp/>=<sp/>performance.now();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>coreModule._gaze_core_finish_frame(coreCtx,<sp/>1,<sp/>leftLen,<sp/>rightLen,<sp/>gazeLen);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>unrollMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tUnrollStart;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}<sp/>else<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>coreModule._gaze_core_finish_no_face(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}<sp/>else<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>coreModule._gaze_core_finish_no_face(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>totalPipelineMs<sp/>=<sp/>performance.now()<sp/>-<sp/>tTotalStart;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>pktLen<sp/>=<sp/>coreModule._gaze_core_get_packet_len();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>pktPtr<sp/>=<sp/>coreModule._gaze_core_get_packet_ptr(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>packet<sp/>=<sp/>new<sp/>Float32Array(getHeapF32Slice(pktPtr,<sp/>pktLen));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>packet[114]<sp/>=<sp/>rollPrewarpMs;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>packet[115]<sp/>=<sp/>faceYunetMs;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>packet[116]<sp/>=<sp/>landmarkAdasMs;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>packet[117]<sp/>=<sp/>pnpSolveMs;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>packet[118]<sp/>=<sp/>eyeCropWarpMs;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>packet[119]<sp/>=<sp/>eyeStateMs;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>packet[120]<sp/>=<sp/>gazeDirectionMs;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>packet[121]<sp/>=<sp/>unrollMs;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>packet[122]<sp/>=<sp/>totalPipelineMs;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>transferList<sp/>=<sp/>[packet.buffer];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>previewRgb<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>previewW<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>previewH<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(msg.previewRequested)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>prevPtr<sp/>=<sp/>coreModule._gaze_core_get_preview_rgb_ptr(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(prevPtr)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>previewW<sp/>=<sp/>coreModule._gaze_core_get_preview_width();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>previewH<sp/>=<sp/>coreModule._gaze_core_get_preview_height();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>prevBytes<sp/>=<sp/>previewW<sp/>*<sp/>previewH<sp/>*<sp/>3;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>previewRgb<sp/>=<sp/>new<sp/>Uint8Array(coreModule.HEAPU8.subarray(prevPtr,<sp/>prevPtr<sp/>+<sp/>prevBytes));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>transferList.push(previewRgb.buffer);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>leftEyeBgr<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>let<sp/>rightEyeBgr<sp/>=<sp/>null;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(msg.cropRequested<sp/>&amp;&amp;<sp/>coreModule._gaze_core_has_crops(coreCtx)<sp/>!==<sp/>0)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>lPtr<sp/>=<sp/>coreModule._gaze_core_get_left_eye_crop_ptr(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>rPtr<sp/>=<sp/>coreModule._gaze_core_get_right_eye_crop_ptr(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(lPtr<sp/>&amp;&amp;<sp/>rPtr)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>leftEyeBgr<sp/>=<sp/>new<sp/>Uint8Array(coreModule.HEAPU8.subarray(lPtr,<sp/>lPtr<sp/>+<sp/>EYE_CROP_BYTES));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>rightEyeBgr<sp/>=<sp/>new<sp/>Uint8Array(coreModule.HEAPU8.subarray(rPtr,<sp/>rPtr<sp/>+<sp/>EYE_CROP_BYTES));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>transferList.push(leftEyeBgr.buffer,<sp/>rightEyeBgr.buffer);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>self.postMessage(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>type:<sp/>&quot;result&quot;,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>frameToken:<sp/>msg.frameToken<sp/>||<sp/>0,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>timestamp:<sp/>msg.timestamp,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>packet,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>previewRgb,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>previewW,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>previewH,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>leftEyeBgr,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>rightEyeBgr,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>},</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>transferList</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>);</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">self.onmessage<sp/>=<sp/>async<sp/>(event)<sp/>=&gt;<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>const<sp/>msg<sp/>=<sp/>event.data;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>if<sp/>(!msg<sp/>||<sp/>!msg.type)<sp/>return;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal"><sp/><sp/>try<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(msg.type<sp/>===<sp/>&quot;init&quot;)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>await<sp/>handleInit(msg);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}<sp/>else<sp/>if<sp/>(msg.type<sp/>===<sp/>&quot;frame&quot;)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>await<sp/>handleFrame(msg);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}<sp/>else<sp/>if<sp/>(msg.type<sp/>===<sp/>&quot;reset&quot;)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>if<sp/>(coreModule<sp/>&amp;&amp;<sp/>coreCtx)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>coreModule._gaze_core_reset(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}<sp/>else<sp/>if<sp/>(msg.type<sp/>===<sp/>&quot;destroy&quot;)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>disposeSessions();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>if<sp/>(coreModule<sp/>&amp;&amp;<sp/>coreCtx)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>coreModule._gaze_core_destroy(coreCtx);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>coreCtx<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}<sp/>catch<sp/>(err)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>self.postMessage({</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>type:<sp/>&quot;error&quot;,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>frameToken:<sp/>msg.frameToken<sp/>||<sp/>0,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/>message:<sp/>err<sp/>&amp;&amp;<sp/>err.message<sp/>?<sp/>err.message<sp/>:<sp/>String(err),</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>});</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal">};</highlight></codeline>
+    </programlisting>
+    <location file="src/web/gaze_worker.js"/>
+  </compounddef>
+</doxygen>

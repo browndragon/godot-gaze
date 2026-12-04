@@ -176,11 +176,6 @@ GodotDisplayVector2&#160;</td><td class="memItemRight"><b>get_window_offset_pixe
 <tr class="memdesc:a283d1496569c8a418638f55d98b13f25"><td class="mdescLeft">&#160;</td><td class="mdescRight">Map screen millimeter coordinates relative to center to 3D position in Camera <a class="el" href="opencv__space__conversions_8hpp.html#ac75696b0b38f80f25e89ff624ef55981" title="Canonical Coordinate Space Identifiers.">Space</a>.  <br /></td></tr>
 <tr class="memitem:a3fe06d84bd683196bceae659cbab844f" id="r_a3fe06d84bd683196bceae659cbab844f"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a3fe06d84bd683196bceae659cbab844f">project_gaze</a> (const <a class="el" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a> &amp;gaze_origin_cam, const <a class="el" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a> &amp;raw_gaze_dir_cam, GodotDisplayVector2 &amp;out_pixel) const</td></tr>
 <tr class="memdesc:a3fe06d84bd683196bceae659cbab844f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Project 3D camera-space gaze ray to 2D viewport pixel coordinates.  <br /></td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
-Static Public Member Functions</h2></td></tr>
-<tr class="memitem:a76a235b72ada715947e5e75ca7d83e0e" id="r_a76a235b72ada715947e5e75ca7d83e0e"><td class="memItemLeft">static DisplayOrientation&#160;</td><td class="memItemRight"><a class="el" href="#a76a235b72ada715947e5e75ca7d83e0e">gravity_to_orientation</a> (const <a class="el" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a> &amp;gravity)</td></tr>
-<tr class="memdesc:a76a235b72ada715947e5e75ca7d83e0e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Map 3D gravity vector to nearest orthogonal DisplayOrientation.  <br /></td></tr>
 </table>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="afd883cbd9fac343f99f6c385fc54c8f1" name="afd883cbd9fac343f99f6c385fc54c8f1"></a>
@@ -211,40 +206,6 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Estimated depth Z in millimeters. </dd></dl>
-
-</div>
-</div>
-<a id="a76a235b72ada715947e5e75ca7d83e0e" name="a76a235b72ada715947e5e75ca7d83e0e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a76a235b72ada715947e5e75ca7d83e0e">&#9670;&#160;</a></span>gravity_to_orientation()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">DisplayOrientation Gaze::ProjectionEngine::gravity_to_orientation </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="opencv__space__conversions_8hpp.html#a0491a44211152b05dd97f8d68ff790f7">GodotCameraVector3</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>gravity</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Map 3D gravity vector to nearest orthogonal DisplayOrientation. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">gravity</td><td>Gravity vector in camera space. </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>Derived DisplayOrientation. </dd></dl>
 
 </div>
 </div>

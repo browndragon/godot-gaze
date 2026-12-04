@@ -548,7 +548,7 @@
         <name>get_error_doubling_distance</name>
         <qualifiedname>godot::FillAccumulator::get_error_doubling_distance</qualifiedname>
         <briefdescription>
-<para>Returns error doubling distance in logical pixels. </para>
+<para>Returns error doubling distance in Godot viewport canvas pixels. </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -681,7 +681,7 @@
 <parametername>p_error</parametername>
 </parameternamelist>
 <parameterdescription>
-<para>Signed distance outside target boundary in logical pixels (&lt;= 0 fills, &gt; 0 drains). </para>
+<para>Signed distance outside target boundary in Godot viewport canvas pixels (&lt;= 0 fills, &gt; 0 drains). </para>
 </parameterdescription>
 </parameteritem>
 <parameteritem>

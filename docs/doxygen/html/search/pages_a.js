@@ -11,7 +11,7 @@ var searchData=
   ['addons_20godot_20gaze_8',['Option 2: Building from Source (or Symlinking &lt;span class=&quot;tt&quot;&gt;project/addons/godot-gaze&lt;/span&gt;)',['../index.html#autotoc_md10',1,'']]],
   ['advanced_9',['3. Direct Server APIs (Advanced)',['../md_docs_2lifecycle__tracking.html#autotoc_md66',1,'']]],
   ['allocation_20memory_20model_10',['1.1. Zero-Allocation Memory Model',['../md_docs_2vision__models.html#autotoc_md97',1,'']]],
-  ['anchor_20os_20window_20space_20logical_20pixels_11',['3.2. Screen-Center Virtual Projection Anchor &amp;amp; OS Window Space (Logical Pixels)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md83',1,'']]],
+  ['anchor_20godot_20window_20space_20win_5fpx_11',['3.2. Screen-Center Virtual Projection Anchor &amp;amp; Godot Window Space (&lt;span class=&quot;tt&quot;&gt;win_px&lt;/span&gt;)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md83',1,'']]],
   ['and_20inputeventgazemissing_12',['2. Handling &lt;span class=&quot;tt&quot;&gt;InputEventGaze&lt;/span&gt; and &lt;span class=&quot;tt&quot;&gt;InputEventGazeMissing&lt;/span&gt;',['../index.html#autotoc_md14',1,'']]],
   ['angle_20kappa_20calibration_20retired_13',['4. Biological Angle Kappa &amp;amp; Calibration [RETIRED]',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md87',1,'']]],
   ['anthropometric_203d_20face_20model_14',['1.2. Canonical 35-Point Anthropometric 3D Face Model',['../md_docs_2mathematical__model.html#autotoc_md71',1,'']]],
@@ -20,7 +20,7 @@ var searchData=
   ['arbitration_20mouse_20emulation_20mousegazeemulation_17',['6.2. Pointer Arbitration &amp;amp; Mouse Emulation (&lt;span class=&quot;tt&quot;&gt;MouseGazeEmulation&lt;/span&gt;)',['../md_docs_2architecture.html#autotoc_md47',1,'']]],
   ['architectural_20comparison_18',['Gaze Estimation Model Evaluation &amp;amp; Architectural Comparison',['../md_docs_2gaze__model__evaluation.html',1,'']]],
   ['architectural_20decision_20future_20swappable_20strategy_19',['5. Architectural Decision &amp;amp; Future Swappable Strategy',['../md_docs_2gaze__model__evaluation.html#autotoc_md124',1,'']]],
-  ['architectural_20rationale_3a_20why_20not_20rely_20on_20godot_20s_20displayserver_20',['7.1. Architectural Rationale: Why Not Rely on Godot&apos;s &lt;span class=&quot;tt&quot;&gt;DisplayServer&lt;/span&gt;?',['../md_docs_2architecture.html#autotoc_md51',1,'']]],
+  ['architectural_20rationale_3a_20override_20only_20where_20needed_20',['7.1. Architectural Rationale: Override Only Where Needed',['../md_docs_2architecture.html#autotoc_md51',1,'']]],
   ['architectural_20roadmap_3a_20pluggable_20gaze_20estimator_20strategy_21',['5. Architectural Roadmap: Pluggable Gaze Estimator Strategy',['../md_docs_2gaze__model__evaluation.html#autotoc_md123',1,'']]],
   ['architectural_20topology_22',['1. Architectural Topology',['../md_docs_2architecture.html#autotoc_md34',1,'']]],
   ['architecture_23',['Architecture',['../md_docs_2architecture.html#autotoc_md43',1,'5. WebAssembly &amp;amp; JavaScript Boundary Architecture'],['../md_docs_2architecture.html#autotoc_md45',1,'6. Input Subsystem &amp;amp; Event Architecture'],['../md_docs_2lifecycle__tracking.html',1,'Gaze Tracking Lifecycle &amp; Reference-Counted Architecture']]],
@@ -29,6 +29,5 @@ var searchData=
   ['area_20computational_20complexity_20flops_26',['B. Input Spatial Area &amp;amp; Computational Complexity (FLOPs)',['../md_docs_2gaze__model__evaluation.html#autotoc_md117',1,'']]],
   ['asserted_20quibbles_20technical_20traps_27',['1. Frequently Asserted Quibbles &amp;amp; Technical Traps',['../md_docs_2rejected__designs.html#autotoc_md130',1,'']]],
   ['attachment_20gazetracker_20track_5fnode_28',['Pattern B: Programmatic GDScript Attachment (&lt;span class=&quot;tt&quot;&gt;GazeTracker.track_node&lt;/span&gt;)',['../md_docs_2lifecycle__tracking.html#autotoc_md63',1,'']]],
-  ['automotive_20bias_29',['3. Peripheral Dynamic Range vs. Automotive Bias',['../md_docs_2gaze__model__evaluation.html#autotoc_md119',1,'']]],
-  ['aware_20display_20orientation_20side_20bezel_20geometry_20_24t_5f_20camera_20viewport_20_24_30',['3.3. Unified Gravity-Aware Display Orientation &amp;amp; Side-Bezel Geometry ($T_{\\text{camera} \\to \\text{viewport}}$)',['..//Users/acunningham/src/godot-gaze/docs/mathematical_model.md#autotoc_md84',1,'']]]
+  ['automotive_20bias_29',['3. Peripheral Dynamic Range vs. Automotive Bias',['../md_docs_2gaze__model__evaluation.html#autotoc_md119',1,'']]]
 ];

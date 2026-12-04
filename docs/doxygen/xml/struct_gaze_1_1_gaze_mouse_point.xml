@@ -17,7 +17,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/gaze_display_types.hpp" line="35" column="12" bodyfile="src/core/gaze_display_types.hpp" bodystart="35" bodyend="-1"/>
+        <location file="src/core/gaze_display_types.hpp" line="36" column="12" bodyfile="src/core/gaze_display_types.hpp" bodystart="36" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="struct_gaze_1_1_gaze_mouse_point_1a1294f054b00e1a636d84860640ac1330" prot="public" static="no" mutable="no">
         <type>double</type>
@@ -32,16 +32,32 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="src/core/gaze_display_types.hpp" line="36" column="12" bodyfile="src/core/gaze_display_types.hpp" bodystart="36" bodyend="-1"/>
+        <location file="src/core/gaze_display_types.hpp" line="37" column="12" bodyfile="src/core/gaze_display_types.hpp" bodystart="37" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="struct_gaze_1_1_gaze_mouse_point_1af46264210517071a9ea8e74c1dbd0f5d" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool Gaze::GazeMousePoint::valid</definition>
+        <argsstring></argsstring>
+        <name>valid</name>
+        <qualifiedname>Gaze::GazeMousePoint::valid</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_display_types.hpp" line="38" column="10" bodyfile="src/core/gaze_display_types.hpp" bodystart="38" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
-<para>Represents position of mouse cursor on screen in logical pixels. </para>
+<para>Represents OS mouse cursor position in desktop Godot Window Pixels (win_px). </para>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="src/core/gaze_display_types.hpp" line="34" column="1" bodyfile="src/core/gaze_display_types.hpp" bodystart="34" bodyend="37"/>
+    <location file="src/core/gaze_display_types.hpp" line="35" column="1" bodyfile="src/core/gaze_display_types.hpp" bodystart="35" bodyend="39"/>
     <listofallmembers>
+      <member refid="struct_gaze_1_1_gaze_mouse_point_1af46264210517071a9ea8e74c1dbd0f5d" prot="public" virt="non-virtual"><scope>Gaze::GazeMousePoint</scope><name>valid</name></member>
       <member refid="struct_gaze_1_1_gaze_mouse_point_1a43c6662db6179bc5644b4c490ab6dc72" prot="public" virt="non-virtual"><scope>Gaze::GazeMousePoint</scope><name>x</name></member>
       <member refid="struct_gaze_1_1_gaze_mouse_point_1a1294f054b00e1a636d84860640ac1330" prot="public" virt="non-virtual"><scope>Gaze::GazeMousePoint</scope><name>y</name></member>
     </listofallmembers>

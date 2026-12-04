@@ -1,0 +1,1078 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.17.0" xml:lang="en-US">
+  <compounddef id="class_gaze_1_1_gaze_pipeline_core" kind="class" language="C++" prot="public">
+    <compoundname>Gaze::GazePipelineCore</compoundname>
+    <sectiondef kind="private-attrib">
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a4b3c62ad5c8a7e042ae4e82a60defe30" prot="private" static="no" mutable="no">
+        <type><ref refid="struct_gaze_1_1_pipeline_config" kindref="compound">PipelineConfig</ref></type>
+        <definition>PipelineConfig Gaze::GazePipelineCore::active_config</definition>
+        <argsstring></argsstring>
+        <name>active_config</name>
+        <qualifiedname>Gaze::GazePipelineCore::active_config</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="26" column="20" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="26" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a2db123afce9ad8193ecb30353a49454a" prot="private" static="no" mutable="no">
+        <type><ref refid="class_gaze_1_1_sigmoidal_filter" kindref="compound">SigmoidalFilter</ref></type>
+        <definition>SigmoidalFilter Gaze::GazePipelineCore::roll_filter</definition>
+        <argsstring></argsstring>
+        <name>roll_filter</name>
+        <qualifiedname>Gaze::GazePipelineCore::roll_filter</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="27" column="21" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="27" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a55d940d8a894cc5124c28786b9a60073" prot="private" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::face_found</definition>
+        <argsstring></argsstring>
+        <name>face_found</name>
+        <qualifiedname>Gaze::GazePipelineCore::face_found</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="29" column="10" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="29" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1ad4dcfda98d16a12d8ac3d2c1bb8b23db" prot="private" static="no" mutable="no">
+        <type>PipelineTrackingMode</type>
+        <definition>PipelineTrackingMode Gaze::GazePipelineCore::tracking_mode</definition>
+        <argsstring></argsstring>
+        <name>tracking_mode</name>
+        <qualifiedname>Gaze::GazePipelineCore::tracking_mode</qualifiedname>
+        <initializer>= PipelineTrackingMode::SEEKING</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="30" column="26" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="30" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a9f439a85c109b2b9473c6c442c0fd798" prot="private" static="no" mutable="no">
+        <type>OpenCVFaceVector3</type>
+        <definition>OpenCVFaceVector3 Gaze::GazePipelineCore::roi_anchor_face</definition>
+        <argsstring></argsstring>
+        <name>roi_anchor_face</name>
+        <qualifiedname>Gaze::GazePipelineCore::roi_anchor_face</qualifiedname>
+        <initializer>{0.0, -12.0, 30.0}</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="31" column="23" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="31" bodyend="31"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a729e8e5459f29de403a5232bd7791bf4" prot="private" static="no" mutable="no">
+        <type>float</type>
+        <definition>float Gaze::GazePipelineCore::roi_phys_w_mm</definition>
+        <argsstring></argsstring>
+        <name>roi_phys_w_mm</name>
+        <qualifiedname>Gaze::GazePipelineCore::roi_phys_w_mm</qualifiedname>
+        <initializer>= 320.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="32" column="11" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="32" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a9ae6eced5c63e7f94ae1ac335c72ccbc" prot="private" static="no" mutable="no">
+        <type>float</type>
+        <definition>float Gaze::GazePipelineCore::roi_phys_h_mm</definition>
+        <argsstring></argsstring>
+        <name>roi_phys_h_mm</name>
+        <qualifiedname>Gaze::GazePipelineCore::roi_phys_h_mm</qualifiedname>
+        <initializer>= 480.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="33" column="11" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="33" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a569ac55c9a6b70da726c7e47ae683c97" prot="private" static="no" mutable="no">
+        <type>OpenCVCameraVector3</type>
+        <definition>OpenCVCameraVector3 Gaze::GazePipelineCore::last_rvec</definition>
+        <argsstring></argsstring>
+        <name>last_rvec</name>
+        <qualifiedname>Gaze::GazePipelineCore::last_rvec</qualifiedname>
+        <initializer>{0.0, 0.0, 0.0}</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="34" column="25" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="34" bodyend="34"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a8ab0c51fed2ff6f3f873132a5881842c" prot="private" static="no" mutable="no">
+        <type>OpenCVCameraVector3</type>
+        <definition>OpenCVCameraVector3 Gaze::GazePipelineCore::last_tvec</definition>
+        <argsstring></argsstring>
+        <name>last_tvec</name>
+        <qualifiedname>Gaze::GazePipelineCore::last_tvec</qualifiedname>
+        <initializer>{0.0, 0.0, 0.0}</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="35" column="25" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="35" bodyend="35"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1ab535b4a04e491947c851eef7f7cfcb55" prot="private" static="no" mutable="no">
+        <type>float</type>
+        <definition>float Gaze::GazePipelineCore::last_roll_hint_rad</definition>
+        <argsstring></argsstring>
+        <name>last_roll_hint_rad</name>
+        <qualifiedname>Gaze::GazePipelineCore::last_roll_hint_rad</qualifiedname>
+        <initializer>= 0.0f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="36" column="11" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="36" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a9696bb0ceb8ea0f8e4ed9906dd7d3766" prot="private" static="no" mutable="no">
+        <type>int</type>
+        <definition>int Gaze::GazePipelineCore::last_frame_w</definition>
+        <argsstring></argsstring>
+        <name>last_frame_w</name>
+        <qualifiedname>Gaze::GazePipelineCore::last_frame_w</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="37" column="9" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="37" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1aa292274c3a8c7dcb607647ac26c7da37" prot="private" static="no" mutable="no">
+        <type>int</type>
+        <definition>int Gaze::GazePipelineCore::last_frame_h</definition>
+        <argsstring></argsstring>
+        <name>last_frame_h</name>
+        <qualifiedname>Gaze::GazePipelineCore::last_frame_h</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="38" column="9" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="38" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1aaab9912daa1e4e9821389d2b8fc37683" prot="private" static="no" mutable="no">
+        <type>int</type>
+        <definition>int Gaze::GazePipelineCore::yunet_width</definition>
+        <argsstring></argsstring>
+        <name>yunet_width</name>
+        <qualifiedname>Gaze::GazePipelineCore::yunet_width</qualifiedname>
+        <initializer>= 640</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="40" column="9" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="40" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a32a3763561ca3b30b81e1fb21c59e499" prot="private" static="no" mutable="no">
+        <type>int</type>
+        <definition>int Gaze::GazePipelineCore::yunet_height</definition>
+        <argsstring></argsstring>
+        <name>yunet_height</name>
+        <qualifiedname>Gaze::GazePipelineCore::yunet_height</qualifiedname>
+        <initializer>= 640</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="41" column="9" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="41" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1aa195863d0e9827eb1e10787dc27b7494" prot="private" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::yunet_is_nhwc</definition>
+        <argsstring></argsstring>
+        <name>yunet_is_nhwc</name>
+        <qualifiedname>Gaze::GazePipelineCore::yunet_is_nhwc</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="42" column="10" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="42" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1af8f5690f492d9c6733d3593cd0ba9b11" prot="private" static="no" mutable="no">
+        <type>std::vector&lt; <ref refid="struct_gaze_1_1_yu_net_anchor" kindref="compound">YuNetAnchor</ref> &gt;</type>
+        <definition>std::vector&lt;YuNetAnchor&gt; Gaze::GazePipelineCore::yunet_anchors</definition>
+        <argsstring></argsstring>
+        <name>yunet_anchors</name>
+        <qualifiedname>Gaze::GazePipelineCore::yunet_anchors</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="43" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="43" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a24cd370d8e241c8d22174b5631a0f26a" prot="private" static="no" mutable="no">
+        <type>std::vector&lt; uint8_t &gt;</type>
+        <definition>std::vector&lt;uint8_t&gt; Gaze::GazePipelineCore::yunet_scratch_bgr</definition>
+        <argsstring></argsstring>
+        <name>yunet_scratch_bgr</name>
+        <qualifiedname>Gaze::GazePipelineCore::yunet_scratch_bgr</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="44" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="44" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1aad700feadd3de55dafb04b71b5750b4a" prot="private" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; Gaze::GazePipelineCore::yunet_input_tensor</definition>
+        <argsstring></argsstring>
+        <name>yunet_input_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::yunet_input_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="45" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="45" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a73f581a6e68fb5e4d0def710770836b5" prot="private" static="no" mutable="no">
+        <type>std::vector&lt; uint8_t &gt;</type>
+        <definition>std::vector&lt;uint8_t&gt; Gaze::GazePipelineCore::landmark_scratch_bgr</definition>
+        <argsstring></argsstring>
+        <name>landmark_scratch_bgr</name>
+        <qualifiedname>Gaze::GazePipelineCore::landmark_scratch_bgr</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="47" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="47" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1ae70e843e5e5677cc4ab92cf2fd40937e" prot="private" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; Gaze::GazePipelineCore::landmark_input_tensor</definition>
+        <argsstring></argsstring>
+        <name>landmark_input_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::landmark_input_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="48" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="48" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a4b0e8347d342e8ded77e23f33803afb0" prot="private" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; Gaze::GazePipelineCore::left_eye_32_tensor</definition>
+        <argsstring></argsstring>
+        <name>left_eye_32_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::left_eye_32_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="50" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="50" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a84e7287fe8858a7cafff85d46ee64597" prot="private" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; Gaze::GazePipelineCore::right_eye_32_tensor</definition>
+        <argsstring></argsstring>
+        <name>right_eye_32_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::right_eye_32_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="51" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="51" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1a81303a9a448be1dbb023d7b41d76f861" prot="private" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; Gaze::GazePipelineCore::adas_left_eye_60_tensor</definition>
+        <argsstring></argsstring>
+        <name>adas_left_eye_60_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::adas_left_eye_60_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="52" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="52" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1af02740086ae84ea698428bc3a2987f4f" prot="private" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; Gaze::GazePipelineCore::adas_right_eye_60_tensor</definition>
+        <argsstring></argsstring>
+        <name>adas_right_eye_60_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::adas_right_eye_60_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="53" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="53" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="class_gaze_1_1_gaze_pipeline_core_1ac5a9f3a54121dab6c9b42e0ddf4bcbbd" prot="private" static="no" mutable="no">
+        <type>float</type>
+        <definition>float Gaze::GazePipelineCore::head_pose_angles_deg[3]</definition>
+        <argsstring>[3]</argsstring>
+        <name>head_pose_angles_deg</name>
+        <qualifiedname>Gaze::GazePipelineCore::head_pose_angles_deg</qualifiedname>
+        <initializer>= {0.0f, 0.0f, 0.0f}</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="54" column="11" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="54" bodyend="54"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="private-func">
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a5294a4f1313a7f4438dc47a81c28089c" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::orient_sensor_frame</definition>
+        <argsstring>(GazeFrameData *data)</argsstring>
+        <name>orient_sensor_frame</name>
+        <qualifiedname>Gaze::GazePipelineCore::orient_sensor_frame</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="56" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="54" bodyend="78"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a741ab9d079932c3fa0d79b1fb4ed2e69" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::apply_roll_hint</definition>
+        <argsstring>(GazeFrameData *data, Frame &amp;working_frame)</argsstring>
+        <name>apply_roll_hint</name>
+        <qualifiedname>Gaze::GazePipelineCore::apply_roll_hint</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type><ref refid="struct_gaze_1_1_frame" kindref="compound">Frame</ref> &amp;</type>
+          <declname>working_frame</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="57" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="80" bodyend="112"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1ad1b8d2da1ce3c052a398cbf32473b00b" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::solve_head_pose</definition>
+        <argsstring>(GazeFrameData *data, const Frame &amp;working_frame, OpenCVCameraVector3 &amp;out_rvec, OpenCVCameraVector3 &amp;out_tvec)</argsstring>
+        <name>solve_head_pose</name>
+        <qualifiedname>Gaze::GazePipelineCore::solve_head_pose</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type>const <ref refid="struct_gaze_1_1_frame" kindref="compound">Frame</ref> &amp;</type>
+          <declname>working_frame</declname>
+        </param>
+        <param>
+          <type>OpenCVCameraVector3 &amp;</type>
+          <declname>out_rvec</declname>
+        </param>
+        <param>
+          <type>OpenCVCameraVector3 &amp;</type>
+          <declname>out_tvec</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="58" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="257" bodyend="315"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a618e1dad8110a77cbcc81d6623be4b36" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::extract_eye_crops</definition>
+        <argsstring>(GazeFrameData *data, const Frame &amp;working_frame, const OpenCVCameraVector3 &amp;rvec, const OpenCVCameraVector3 &amp;tvec)</argsstring>
+        <name>extract_eye_crops</name>
+        <qualifiedname>Gaze::GazePipelineCore::extract_eye_crops</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type>const <ref refid="struct_gaze_1_1_frame" kindref="compound">Frame</ref> &amp;</type>
+          <declname>working_frame</declname>
+        </param>
+        <param>
+          <type>const OpenCVCameraVector3 &amp;</type>
+          <declname>rvec</declname>
+        </param>
+        <param>
+          <type>const OpenCVCameraVector3 &amp;</type>
+          <declname>tvec</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="63" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="384" bodyend="466"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a6e6e98947d40b3a18ddcea2886f433e5" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::unroll_to_canonical_godot_camera</definition>
+        <argsstring>(GazeFrameData *data)</argsstring>
+        <name>unroll_to_canonical_godot_camera</name>
+        <qualifiedname>Gaze::GazePipelineCore::unroll_to_canonical_godot_camera</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="68" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="495" bodyend="568"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1aa7fd7fb1c239890106d4b26d14d3f5f2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>Gaze::GazePipelineCore::GazePipelineCore</definition>
+        <argsstring>()</argsstring>
+        <name>GazePipelineCore</name>
+        <qualifiedname>Gaze::GazePipelineCore::GazePipelineCore</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="71" column="5" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="11" bodyend="19"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a38da343515fbc809b3ece84f9b9630f3" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::set_config</definition>
+        <argsstring>(const PipelineConfig &amp;p_config)</argsstring>
+        <name>set_config</name>
+        <qualifiedname>Gaze::GazePipelineCore::set_config</qualifiedname>
+        <param>
+          <type>const <ref refid="struct_gaze_1_1_pipeline_config" kindref="compound">PipelineConfig</ref> &amp;</type>
+          <declname>p_config</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="73" column="10" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="73" bodyend="73"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a3955086fa31841614b679e6e481272a0" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const <ref refid="struct_gaze_1_1_pipeline_config" kindref="compound">PipelineConfig</ref> &amp;</type>
+        <definition>const PipelineConfig &amp; Gaze::GazePipelineCore::get_config</definition>
+        <argsstring>() const</argsstring>
+        <name>get_config</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_config</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="74" column="26" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="74" bodyend="74"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1aeb5d9480d3c3cdf7dfbb986bb0ba179a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::configure_yunet</definition>
+        <argsstring>(int width, int height, bool is_nhwc)</argsstring>
+        <name>configure_yunet</name>
+        <qualifiedname>Gaze::GazePipelineCore::configure_yunet</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>width</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>height</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>is_nhwc</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="76" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="21" bodyend="34"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a2e3e4f4a7e824e4c96ded5a7ffaab51d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::reset_face_tracking</definition>
+        <argsstring>()</argsstring>
+        <name>reset_face_tracking</name>
+        <qualifiedname>Gaze::GazePipelineCore::reset_face_tracking</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="78" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="36" bodyend="46"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1ad4ccef522afce8b0ebf8bb6b455af9cb" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::reset_tracker</definition>
+        <argsstring>()</argsstring>
+        <name>reset_tracker</name>
+        <qualifiedname>Gaze::GazePipelineCore::reset_tracker</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="79" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="48" bodyend="52"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a182d60da6b59a3296b3323c9b13ae3cf" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>PipelineTrackingMode</type>
+        <definition>PipelineTrackingMode Gaze::GazePipelineCore::get_tracking_mode</definition>
+        <argsstring>() const</argsstring>
+        <name>get_tracking_mode</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_tracking_mode</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="81" column="26" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="81" bodyend="81"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a8fc40c01513151aec892e5a1f254fd11" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::is_face_found</definition>
+        <argsstring>() const</argsstring>
+        <name>is_face_found</name>
+        <qualifiedname>Gaze::GazePipelineCore::is_face_found</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="82" column="10" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="82" bodyend="82"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a8be8142f5a30eee4ef0ce637fb18b292" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::begin_frame</definition>
+        <argsstring>(GazeFrameData *data, Frame &amp;out_working_frame, bool &amp;out_needs_yunet)</argsstring>
+        <name>begin_frame</name>
+        <qualifiedname>Gaze::GazePipelineCore::begin_frame</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type><ref refid="struct_gaze_1_1_frame" kindref="compound">Frame</ref> &amp;</type>
+          <declname>out_working_frame</declname>
+        </param>
+        <param>
+          <type>bool &amp;</type>
+          <declname>out_needs_yunet</declname>
+        </param>
+        <briefdescription>
+<para>Stages 0-2 entry: orients frame, applies temporal roll hint, and either projects the 3D ROI anchor (out_needs_yunet = false) or prepares YuNet input tensor in SEEKING mode (out_needs_yunet = true). </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="89" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="114" bodyend="188"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a052f7e9ed940527af6e5fef4ff40a9b2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::apply_yunet_result</definition>
+        <argsstring>(GazeFrameData *data, const YuNetResult &amp;yunet_res, bool yunet_call_ok=true)</argsstring>
+        <name>apply_yunet_result</name>
+        <qualifiedname>Gaze::GazePipelineCore::apply_yunet_result</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type>const <ref refid="struct_gaze_1_1_yu_net_result" kindref="compound">YuNetResult</ref> &amp;</type>
+          <declname>yunet_res</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>yunet_call_ok</declname>
+          <defval>true</defval>
+        </param>
+        <briefdescription>
+<para>Populates face_bbox / face_score from YuNet output in SEEKING mode. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="94" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="190" bodyend="208"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1afad6e2bb781270f24f224382e8931d16" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::prepare_landmarks</definition>
+        <argsstring>(GazeFrameData *data, const Frame &amp;working_frame, GazeRect &amp;out_adj_box)</argsstring>
+        <name>prepare_landmarks</name>
+        <qualifiedname>Gaze::GazePipelineCore::prepare_landmarks</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type>const <ref refid="struct_gaze_1_1_frame" kindref="compound">Frame</ref> &amp;</type>
+          <declname>working_frame</declname>
+        </param>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_rect" kindref="compound">GazeRect</ref> &amp;</type>
+          <declname>out_adj_box</declname>
+        </param>
+        <briefdescription>
+<para>Stage 3 prep: crops &amp; packs the 60x60 landmark input tensor. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="99" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="210" bodyend="255"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a8cd15afe6f13f7dbf9f571e756176539" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::finish_landmarks_and_solve_pose</definition>
+        <argsstring>(GazeFrameData *data, Frame &amp;working_frame, const GazeRect &amp;adj_box, const float *lm_out, size_t lm_count, OpenCVCameraVector3 &amp;out_rvec, OpenCVCameraVector3 &amp;out_tvec, bool &amp;out_retry_seeking)</argsstring>
+        <name>finish_landmarks_and_solve_pose</name>
+        <qualifiedname>Gaze::GazePipelineCore::finish_landmarks_and_solve_pose</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type><ref refid="struct_gaze_1_1_frame" kindref="compound">Frame</ref> &amp;</type>
+          <declname>working_frame</declname>
+        </param>
+        <param>
+          <type>const <ref refid="struct_gaze_1_1_gaze_rect" kindref="compound">GazeRect</ref> &amp;</type>
+          <declname>adj_box</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>lm_out</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>lm_count</declname>
+        </param>
+        <param>
+          <type>OpenCVCameraVector3 &amp;</type>
+          <declname>out_rvec</declname>
+        </param>
+        <param>
+          <type>OpenCVCameraVector3 &amp;</type>
+          <declname>out_tvec</declname>
+        </param>
+        <param>
+          <type>bool &amp;</type>
+          <declname>out_retry_seeking</declname>
+        </param>
+        <briefdescription>
+<para>Stage 3 decode + Stage 4 SQPnP solve. </para>
+        </briefdescription>
+        <detaileddescription>
+<para>If in TRACKING mode and landmark/pose fails, resets tracker to SEEKING, prepares fallback YuNet input, and sets out_retry_seeking = true. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="106" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="317" bodyend="382"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a9df5baccc86187b2efc79bf5743ad050" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::prepare_eyes_and_gaze</definition>
+        <argsstring>(GazeFrameData *data, const Frame &amp;working_frame, const OpenCVCameraVector3 &amp;rvec, const OpenCVCameraVector3 &amp;tvec)</argsstring>
+        <name>prepare_eyes_and_gaze</name>
+        <qualifiedname>Gaze::GazePipelineCore::prepare_eyes_and_gaze</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type>const <ref refid="struct_gaze_1_1_frame" kindref="compound">Frame</ref> &amp;</type>
+          <declname>working_frame</declname>
+        </param>
+        <param>
+          <type>const OpenCVCameraVector3 &amp;</type>
+          <declname>rvec</declname>
+        </param>
+        <param>
+          <type>const OpenCVCameraVector3 &amp;</type>
+          <declname>tvec</declname>
+        </param>
+        <briefdescription>
+<para>Stage 5 crop extraction + fills eye-state (32x32) and ADAS gaze (60x60 + Euler) buffers. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="119" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="468" bodyend="493"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a1ef647c8e38c69e490114b9bd7ad40e8" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::finish_frame</definition>
+        <argsstring>(GazeFrameData *data, const Frame &amp;working_frame, const OpenCVCameraVector3 &amp;rvec, const OpenCVCameraVector3 &amp;tvec, bool pose_succeeded, bool left_eye_ok, float left_open, bool right_eye_ok, float right_open, const float *gaze_out, size_t gaze_count)</argsstring>
+        <name>finish_frame</name>
+        <qualifiedname>Gaze::GazePipelineCore::finish_frame</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type>const <ref refid="struct_gaze_1_1_frame" kindref="compound">Frame</ref> &amp;</type>
+          <declname>working_frame</declname>
+        </param>
+        <param>
+          <type>const OpenCVCameraVector3 &amp;</type>
+          <declname>rvec</declname>
+        </param>
+        <param>
+          <type>const OpenCVCameraVector3 &amp;</type>
+          <declname>tvec</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>pose_succeeded</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>left_eye_ok</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>left_open</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>right_eye_ok</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>right_open</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>gaze_out</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>gaze_count</declname>
+        </param>
+        <briefdescription>
+<para>Stages 6-8 + temporal ROI/roll-filter update. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="128" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="570" bodyend="657"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1ada1a9c26c22d92b5e1aa47d69d5f4262" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Gaze::GazePipelineCore::finish_no_face</definition>
+        <argsstring>(GazeFrameData *data)</argsstring>
+        <name>finish_no_face</name>
+        <qualifiedname>Gaze::GazePipelineCore::finish_no_face</qualifiedname>
+        <param>
+          <type><ref refid="struct_gaze_1_1_gaze_frame_data" kindref="compound">GazeFrameData</ref> *</type>
+          <declname>data</declname>
+        </param>
+        <briefdescription>
+<para>Finalizes a frame cleanly when no face was detected. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="144" column="10" bodyfile="src/core/gaze_pipeline_core.cpp" bodystart="659" bodyend="671"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1ae1b103fbebcfad85bcf724728e339d51" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const std::vector&lt; <ref refid="struct_gaze_1_1_yu_net_anchor" kindref="compound">YuNetAnchor</ref> &gt; &amp;</type>
+        <definition>const std::vector&lt; YuNetAnchor &gt; &amp; Gaze::GazePipelineCore::get_yunet_anchors</definition>
+        <argsstring>() const</argsstring>
+        <name>get_yunet_anchors</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_yunet_anchors</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="147" column="23" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="147" bodyend="147"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1aefb8aaa3e38fcecbee273ab76af01821" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>int Gaze::GazePipelineCore::get_yunet_width</definition>
+        <argsstring>() const</argsstring>
+        <name>get_yunet_width</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_yunet_width</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="148" column="9" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="148" bodyend="148"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a11ad934c360f4bccc45fdf8aa1361c43" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>int Gaze::GazePipelineCore::get_yunet_height</definition>
+        <argsstring>() const</argsstring>
+        <name>get_yunet_height</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_yunet_height</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="149" column="9" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="149" bodyend="149"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1af4551ab0a63444c695507d9222d912c9" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool Gaze::GazePipelineCore::get_yunet_is_nhwc</definition>
+        <argsstring>() const</argsstring>
+        <name>get_yunet_is_nhwc</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_yunet_is_nhwc</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="150" column="10" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="150" bodyend="150"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1ab888e33d9075e0e11ccd6ec64567c008" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>std::vector&lt; float &gt; &amp;</type>
+        <definition>std::vector&lt; float &gt; &amp; Gaze::GazePipelineCore::get_yunet_input_tensor</definition>
+        <argsstring>()</argsstring>
+        <name>get_yunet_input_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_yunet_input_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="152" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="152" bodyend="152"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a057185f3e862a20f1b093a6b9bd98285" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const std::vector&lt; float &gt; &amp;</type>
+        <definition>const std::vector&lt; float &gt; &amp; Gaze::GazePipelineCore::get_landmark_input_tensor</definition>
+        <argsstring>() const</argsstring>
+        <name>get_landmark_input_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_landmark_input_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="153" column="23" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="153" bodyend="153"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1aac2473e2b43b0842d503bf8e2ce3f3d7" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const std::vector&lt; float &gt; &amp;</type>
+        <definition>const std::vector&lt; float &gt; &amp; Gaze::GazePipelineCore::get_left_eye_32_tensor</definition>
+        <argsstring>() const</argsstring>
+        <name>get_left_eye_32_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_left_eye_32_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="154" column="23" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="154" bodyend="154"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a5d61914fe0e2c192f4c279b2220bb9d4" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const std::vector&lt; float &gt; &amp;</type>
+        <definition>const std::vector&lt; float &gt; &amp; Gaze::GazePipelineCore::get_right_eye_32_tensor</definition>
+        <argsstring>() const</argsstring>
+        <name>get_right_eye_32_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_right_eye_32_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="155" column="23" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="155" bodyend="155"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a70bf91f565780c227ba497e8b56bd729" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const std::vector&lt; float &gt; &amp;</type>
+        <definition>const std::vector&lt; float &gt; &amp; Gaze::GazePipelineCore::get_adas_left_eye_60_tensor</definition>
+        <argsstring>() const</argsstring>
+        <name>get_adas_left_eye_60_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_adas_left_eye_60_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="156" column="23" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="156" bodyend="156"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1ad5fd9496472c1727527d3b4d583823fb" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const std::vector&lt; float &gt; &amp;</type>
+        <definition>const std::vector&lt; float &gt; &amp; Gaze::GazePipelineCore::get_adas_right_eye_60_tensor</definition>
+        <argsstring>() const</argsstring>
+        <name>get_adas_right_eye_60_tensor</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_adas_right_eye_60_tensor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="157" column="23" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="157" bodyend="157"/>
+      </memberdef>
+      <memberdef kind="function" id="class_gaze_1_1_gaze_pipeline_core_1a93f3172481027c1931306e917e1fcbb1" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const float *</type>
+        <definition>const float * Gaze::GazePipelineCore::get_head_pose_angles_deg</definition>
+        <argsstring>() const</argsstring>
+        <name>get_head_pose_angles_deg</name>
+        <qualifiedname>Gaze::GazePipelineCore::get_head_pose_angles_deg</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="src/core/gaze_pipeline_core.hpp" line="158" column="17" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="158" bodyend="158"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="src/core/gaze_pipeline_core.hpp" line="23" column="1" bodyfile="src/core/gaze_pipeline_core.hpp" bodystart="24" bodyend="159"/>
+    <listofallmembers>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a4b3c62ad5c8a7e042ae4e82a60defe30" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>active_config</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a81303a9a448be1dbb023d7b41d76f861" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>adas_left_eye_60_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1af02740086ae84ea698428bc3a2987f4f" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>adas_right_eye_60_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a741ab9d079932c3fa0d79b1fb4ed2e69" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>apply_roll_hint</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a052f7e9ed940527af6e5fef4ff40a9b2" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>apply_yunet_result</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a8be8142f5a30eee4ef0ce637fb18b292" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>begin_frame</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1aeb5d9480d3c3cdf7dfbb986bb0ba179a" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>configure_yunet</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a618e1dad8110a77cbcc81d6623be4b36" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>extract_eye_crops</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a55d940d8a894cc5124c28786b9a60073" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>face_found</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a1ef647c8e38c69e490114b9bd7ad40e8" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>finish_frame</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a8cd15afe6f13f7dbf9f571e756176539" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>finish_landmarks_and_solve_pose</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ada1a9c26c22d92b5e1aa47d69d5f4262" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>finish_no_face</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1aa7fd7fb1c239890106d4b26d14d3f5f2" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>GazePipelineCore</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a70bf91f565780c227ba497e8b56bd729" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_adas_left_eye_60_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ad5fd9496472c1727527d3b4d583823fb" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_adas_right_eye_60_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a3955086fa31841614b679e6e481272a0" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_config</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a93f3172481027c1931306e917e1fcbb1" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_head_pose_angles_deg</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a057185f3e862a20f1b093a6b9bd98285" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_landmark_input_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1aac2473e2b43b0842d503bf8e2ce3f3d7" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_left_eye_32_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a5d61914fe0e2c192f4c279b2220bb9d4" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_right_eye_32_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a182d60da6b59a3296b3323c9b13ae3cf" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_tracking_mode</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ae1b103fbebcfad85bcf724728e339d51" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_yunet_anchors</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a11ad934c360f4bccc45fdf8aa1361c43" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_yunet_height</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ab888e33d9075e0e11ccd6ec64567c008" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_yunet_input_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1af4551ab0a63444c695507d9222d912c9" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_yunet_is_nhwc</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1aefb8aaa3e38fcecbee273ab76af01821" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>get_yunet_width</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ac5a9f3a54121dab6c9b42e0ddf4bcbbd" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>head_pose_angles_deg</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a8fc40c01513151aec892e5a1f254fd11" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>is_face_found</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ae70e843e5e5677cc4ab92cf2fd40937e" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>landmark_input_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a73f581a6e68fb5e4d0def710770836b5" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>landmark_scratch_bgr</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1aa292274c3a8c7dcb607647ac26c7da37" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>last_frame_h</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a9696bb0ceb8ea0f8e4ed9906dd7d3766" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>last_frame_w</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ab535b4a04e491947c851eef7f7cfcb55" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>last_roll_hint_rad</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a569ac55c9a6b70da726c7e47ae683c97" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>last_rvec</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a8ab0c51fed2ff6f3f873132a5881842c" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>last_tvec</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a4b0e8347d342e8ded77e23f33803afb0" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>left_eye_32_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a5294a4f1313a7f4438dc47a81c28089c" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>orient_sensor_frame</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a9df5baccc86187b2efc79bf5743ad050" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>prepare_eyes_and_gaze</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1afad6e2bb781270f24f224382e8931d16" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>prepare_landmarks</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a2e3e4f4a7e824e4c96ded5a7ffaab51d" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>reset_face_tracking</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ad4ccef522afce8b0ebf8bb6b455af9cb" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>reset_tracker</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a84e7287fe8858a7cafff85d46ee64597" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>right_eye_32_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a9f439a85c109b2b9473c6c442c0fd798" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>roi_anchor_face</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a9ae6eced5c63e7f94ae1ac335c72ccbc" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>roi_phys_h_mm</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a729e8e5459f29de403a5232bd7791bf4" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>roi_phys_w_mm</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a2db123afce9ad8193ecb30353a49454a" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>roll_filter</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a38da343515fbc809b3ece84f9b9630f3" prot="public" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>set_config</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ad1b8d2da1ce3c052a398cbf32473b00b" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>solve_head_pose</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1ad4dcfda98d16a12d8ac3d2c1bb8b23db" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>tracking_mode</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a6e6e98947d40b3a18ddcea2886f433e5" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>unroll_to_canonical_godot_camera</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1af8f5690f492d9c6733d3593cd0ba9b11" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>yunet_anchors</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a32a3763561ca3b30b81e1fb21c59e499" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>yunet_height</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1aad700feadd3de55dafb04b71b5750b4a" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>yunet_input_tensor</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1aa195863d0e9827eb1e10787dc27b7494" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>yunet_is_nhwc</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1a24cd370d8e241c8d22174b5631a0f26a" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>yunet_scratch_bgr</name></member>
+      <member refid="class_gaze_1_1_gaze_pipeline_core_1aaab9912daa1e4e9821389d2b8fc37683" prot="private" virt="non-virtual"><scope>Gaze::GazePipelineCore</scope><name>yunet_width</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

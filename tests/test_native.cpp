@@ -2098,22 +2098,15 @@ TEST_CASE("Hub-and-Spoke GodotCameraHintRolled to GodotCamera Space Transform Ma
 #include "gaze_display_macos.hpp"
 #elif defined(_WIN32)
 #include "gaze_display_windows.hpp"
-#elif defined(__ANDROID__)
-#include "gaze_display_android.hpp"
-#else
-#include "gaze_display_fallback.hpp"
 #endif
 
+#if defined(__APPLE__) || defined(_WIN32)
 TEST_CASE("Platform Native Display Metrics Hardware Sanity")
 {
 #if defined(__APPLE__)
     Gaze::GazeDisplayMetrics metrics = Gaze::gaze_macos_get_display_metrics(0);
 #elif defined(_WIN32)
     Gaze::GazeDisplayMetrics metrics = Gaze::gaze_windows_get_display_metrics(0);
-#elif defined(__ANDROID__)
-    Gaze::GazeDisplayMetrics metrics = Gaze::gaze_android_get_display_metrics(0);
-#else
-    Gaze::GazeDisplayMetrics metrics = Gaze::gaze_fallback_get_display_metrics(0);
 #endif
 
     // Physical dimensions must be positive non-zero and within realistic display hardware bounds
@@ -2141,10 +2134,6 @@ TEST_CASE("Platform Native Window Rect Sanity")
     Gaze::GazeWindowRect rect = Gaze::gaze_macos_get_window_rect(0);
 #elif defined(_WIN32)
     Gaze::GazeWindowRect rect = Gaze::gaze_windows_get_window_rect(0);
-#elif defined(__ANDROID__)
-    Gaze::GazeWindowRect rect = Gaze::gaze_android_get_window_rect(0);
-#else
-    Gaze::GazeWindowRect rect = Gaze::gaze_fallback_get_window_rect(0);
 #endif
 
     // Window dimensions should be non-negative and realistic
@@ -2160,6 +2149,7 @@ TEST_CASE("Platform Native Window Rect Sanity")
         CHECK(rect.y <= 10000);
     }
 }
+#endif
 
 TEST_CASE("GazeServer and ProjectionEngine Uniform Screen Projection Geometry")
 {

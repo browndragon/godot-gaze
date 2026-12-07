@@ -4,13 +4,47 @@
 
 set -euo pipefail
 
-if [[ -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools" ]]; then
-    export PATH="${ANDROID_HOME:-$HOME/Library/Android/sdk}/emulator:${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools:$PATH"
-fi
+SDK_ROOT=""
+for cand in \
+    "${ANDROID_HOME:-}" \
+    "${ANDROID_SDK_ROOT:-}" \
+    "$HOME/Library/Android/sdk" \
+    "$HOME/Android/Sdk" \
+    "/usr/local/lib/android/sdk"; do
+    if [[ -n "$cand" && -d "$cand/platform-tools" ]]; then
+        SDK_ROOT="$cand"
+        export PATH="$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/emulator:$SDK_ROOT/platform-tools:$PATH"
+        break
+    fi
+done
 
 AVD_NAME="${AVD_NAME:-Medium_Phone_API_36}"
 
-# Find active device
+# Ensure requested AVD exists if no device is already booted
+active_device=$(adb devices | grep -v "List" | grep "device" | head -n 1 | awk '{print $1}' || true)
+if [[ -z "$active_device" ]] && command -v avdmanager >/dev/null 2>&1; then
+    if ! avdmanager list avd 2>/dev/null | grep -q "Name: $AVD_NAME"; then
+        SYS_IMG=""
+        for candidate in \
+            "system-images;android-36;google_apis;arm64-v8a" \
+            "system-images;android-34;google_apis;arm64-v8a" \
+            "system-images;android-31;google_apis;arm64-v8a"; do
+            candidate_dir="${SDK_ROOT:-$HOME/Library/Android/sdk}/$(echo "$candidate" | tr ';' '/')"
+            if [[ -d "$candidate_dir" ]]; then
+                SYS_IMG="$candidate"
+                break
+            fi
+        done
+        if [[ -z "$SYS_IMG" ]]; then
+            echo "Error: AVD '$AVD_NAME' missing and no arm64-v8a system image found." >&2
+            exit 1
+        fi
+        echo "Creating missing AVD '$AVD_NAME' using $SYS_IMG..."
+        echo "no" | avdmanager create avd -n "$AVD_NAME" -k "$SYS_IMG" --device "medium_phone" --force
+    fi
+fi
+
+# Find active device (re-check)
 active_device=$(adb devices | grep -v "List" | grep "device" | head -n 1 | awk '{print $1}' || true)
 
 emulator_pid=""

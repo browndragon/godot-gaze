@@ -2095,15 +2095,18 @@ TEST_CASE("Hub-and-Spoke GodotCameraHintRolled to GodotCamera Space Transform Ma
 
 #include "gaze_display_types.hpp"
 #if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+#if defined(__APPLE__) && TARGET_OS_OSX
 #include "gaze_display_macos.hpp"
 #elif defined(_WIN32)
 #include "gaze_display_windows.hpp"
 #endif
 
-#if defined(__APPLE__) || defined(_WIN32)
+#if (defined(__APPLE__) && TARGET_OS_OSX) || defined(_WIN32)
 TEST_CASE("Platform Native Display Metrics Hardware Sanity")
 {
-#if defined(__APPLE__)
+#if defined(__APPLE__) && TARGET_OS_OSX
     Gaze::GazeDisplayMetrics metrics = Gaze::gaze_macos_get_display_metrics(0);
 #elif defined(_WIN32)
     Gaze::GazeDisplayMetrics metrics = Gaze::gaze_windows_get_display_metrics(0);
@@ -2130,7 +2133,7 @@ TEST_CASE("Platform Native Display Metrics Hardware Sanity")
 
 TEST_CASE("Platform Native Window Rect Sanity")
 {
-#if defined(__APPLE__)
+#if defined(__APPLE__) && TARGET_OS_OSX
     Gaze::GazeWindowRect rect = Gaze::gaze_macos_get_window_rect(0);
 #elif defined(_WIN32)
     Gaze::GazeWindowRect rect = Gaze::gaze_windows_get_window_rect(0);

@@ -82,6 +82,7 @@ struct GazeFrameData {
 
     // Generic opaque user context pointer
     void* userdata = nullptr;
+    uint64_t request_epoch = 0;
 
     // Stage Telemetry Timings (wall-clock milliseconds)
     StageTimings timings;

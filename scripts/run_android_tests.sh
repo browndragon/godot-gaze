@@ -4,9 +4,19 @@
 
 set -euo pipefail
 
-if [[ -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools" ]]; then
-    export PATH="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools:$PATH"
-fi
+SDK_ROOT=""
+for cand in \
+    "${ANDROID_HOME:-}" \
+    "${ANDROID_SDK_ROOT:-}" \
+    "$HOME/Library/Android/sdk" \
+    "$HOME/Android/Sdk" \
+    "/usr/local/lib/android/sdk"; do
+    if [[ -n "$cand" && -d "$cand/platform-tools" ]]; then
+        SDK_ROOT="$cand"
+        export PATH="$SDK_ROOT/platform-tools:$PATH"
+        break
+    fi
+done
 
 find_active_device() {
     adb devices | grep -v "List" | grep "device" | head -n 1 | awk '{print $1}' || true
@@ -19,9 +29,9 @@ if [[ -z "$device_id" ]]; then
 fi
 echo "Using active Android device: $device_id"
 
-apk_path="exports/android/godot-gaze.apk"
+apk_path="project/exports/android/godot-gaze.apk"
 if [[ ! -f "$apk_path" ]]; then
-    echo "Error: Android debug APK not found at $apk_path. Please run export first." >&2
+    echo "Error: Android debug APK not found at $apk_path. Please run ./scripts/export_android_test.sh first." >&2
     exit 1
 fi
 
@@ -29,14 +39,14 @@ echo "Installing APK to emulator..."
 adb -s "$device_id" install --no-incremental -r "$apk_path"
 
 echo "Pre-granting camera permission..."
-adb -s "$device_id" shell pm grant org.godotengine.godotgaze android.permission.CAMERA || true
+adb -s "$device_id" shell pm grant org.github.browndragon.godotgaze android.permission.CAMERA || true
 
 echo "Clearing logcat..."
 adb -s "$device_id" logcat -c
 
 # Launch the Godot app E2E tests
 echo "Launching Godot App E2E tests..."
-adb -s "$device_id" shell am start -n org.godotengine.godotgaze/com.godot.game.GodotAppLauncher --esa cmdline "run-tests"
+adb -s "$device_id" shell am start -n org.github.browndragon.godotgaze/com.godot.game.GodotAppLauncher --esa cmdline "run-tests"
 
 log_file="build/tests/logs/android_logcat_raw.log"
 mkdir -p "$(dirname "$log_file")"
@@ -59,7 +69,7 @@ cleanup() {
         kill "$logcat_pid" 2>/dev/null || true
     fi
     # Uninstall to keep emulator clean
-    adb -s "$device_id" shell pm uninstall org.godotengine.godotgaze >/dev/null 2>&1 || true
+    adb -s "$device_id" shell pm uninstall org.github.browndragon.godotgaze >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -77,7 +87,7 @@ while [[ $elapsed -lt $timeout ]]; do
             test_passed=1
             test_completed=1
             break
-        elif grep -q "FAIL:" "$log_file" || grep -q "FATAL:" "$log_file"; then
+        elif grep -q "FAIL:" "$log_file" || grep -q "FATAL:" "$log_file" || grep -q "GazeDisplayServerAndroid_RuntimeMissing" "$log_file"; then
             test_passed=0
             test_completed=1
             break
@@ -91,6 +101,14 @@ done
 if [[ -f "$log_file" ]]; then
     echo "=== ANDROID LOGS ==="
     cat "$log_file"
+    if [[ $test_passed -eq 1 ]] && grep -q "GazeDisplayServerAndroid_RuntimeMissing" "$log_file"; then
+        echo "Error: GazeDisplayServerAndroid_RuntimeMissing detected in logcat!" >&2
+        test_passed=0
+    fi
+    if [[ $test_passed -eq 1 ]] && ! grep -q "\[DisplayRuntime\]" "$log_file"; then
+        echo "Error: [DisplayRuntime] metrics verification line missing from Android logcat!" >&2
+        test_passed=0
+    fi
 fi
 
 if [[ $test_passed -eq 1 ]]; then

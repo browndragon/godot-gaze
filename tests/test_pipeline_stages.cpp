@@ -11,6 +11,8 @@
 #include "test_utils.hpp"
 #include <iostream>
 #include <cmath>
+#include <thread>
+#include <chrono>
 
 using namespace Gaze;
 using GazeTest::file_exists;
@@ -958,6 +960,58 @@ TEST_CASE("Orthogonal Camera Roll Normalization, Lossless BGR Rotation, Stage 0 
 
         CHECK((!d_raw.face_detected || std::abs(d_raw.head_rotation.z * RAD_TO_DEG) > 45.0));
     }
+}
+
+TEST_CASE("GazeTrackingPipeline clear_work_queue invalidates in-flight stale requests") {
+    GazeTrackingPipeline pipeline;
+    REQUIRE(pipeline.initialize(
+        get_model_path("project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort"),
+        get_model_path("project/addons/godot-gaze/models/gaze-estimation-adas-0002.ort"),
+        get_model_path("project/addons/godot-gaze/models/open_closed_eye.ort"),
+        get_model_path("project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort")));
+
+    TestImage left_img = load_test_image("tests/resources/self_left_left.jpg");
+    REQUIRE(left_img.valid());
+
+    pipeline.start();
+
+    for (int iter = 0; iter < 5; ++iter) {
+        GazeFrameData* stale = pipeline.frame_pool.take();
+        REQUIRE(stale != nullptr);
+        stale->camera_raw_bgr = left_img.data;
+        stale->camera_width = left_img.width;
+        stale->camera_height = left_img.height;
+        stale->camera_focal_length_px = calculate_default_focal_length((double)left_img.width, 65.0);
+        pipeline.push_frame_request(stale);
+
+        // Give worker thread time to pick up the request into process_frame_synchronous before clearing
+        std::this_thread::sleep_for(std::chrono::milliseconds(1 + iter * 2));
+        pipeline.clear_work_queue();
+
+        auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (pipeline.is_busy() && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+
+        GazeFrameData* popped = nullptr;
+        CHECK_FALSE(pipeline.pop_result(&popped));
+        if (popped) {
+            pipeline.frame_pool.release(popped);
+        }
+    }
+
+    // Confirm all 3 pool slots remain recoverable after epoch invalidation
+    GazeFrameData* s0 = pipeline.frame_pool.take();
+    GazeFrameData* s1 = pipeline.frame_pool.take();
+    GazeFrameData* s2 = pipeline.frame_pool.take();
+    REQUIRE(s0 != nullptr);
+    REQUIRE(s1 != nullptr);
+    REQUIRE(s2 != nullptr);
+    pipeline.frame_pool.release(s0);
+    pipeline.frame_pool.release(s1);
+    pipeline.frame_pool.release(s2);
+
+    pipeline.stop();
 }
 
 

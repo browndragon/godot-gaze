@@ -106,6 +106,54 @@ func run_tests():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tres_path))
 	print("PASS: GazeDeviceProfile .tres persistence verified.")
 
+	# 1d. Non-headless runtime GazeDisplayServer metrics & window rect parity check
+	var ds_driver := DisplayServer.get_name()
+	if ds_driver != "headless":
+		var gds_rt = Engine.get_singleton("GazeDisplayServer")
+		if gds_rt == null:
+			printerr("FAIL: GazeDisplayServer singleton missing on non-headless driver ", ds_driver)
+			quit(1)
+			return
+		var screen_px: Vector2 = gds_rt.get_screen_size_pixels()
+		var ds_screen_px := Vector2(DisplayServer.screen_get_size())
+		var screen_mm: Vector2 = gds_rt.get_screen_size_mm()
+		var pitch_mm: Vector2 = gds_rt.get_pixel_pitch_mm()
+		var screen_scale: float = gds_rt.get_screen_scale()
+		var win_rect: Rect2i = gds_rt.get_window_rect_pixels()
+		print("[DisplayRuntime] driver=", ds_driver, " screen_px=", screen_px, " ds_screen_px=", ds_screen_px, " screen_mm=", screen_mm, " pitch_mm=", pitch_mm, " scale=", screen_scale, " win_rect=", win_rect)
+		if screen_px.x <= 0.0 or screen_px.y <= 0.0:
+			printerr("FAIL: Non-headless GazeDisplayServer screen_px must be positive, got ", screen_px)
+			quit(1)
+			return
+		if not OS.has_feature("web") and screen_px.distance_to(ds_screen_px) > 1.0:
+			printerr("FAIL: GazeDisplayServer screen_px ", screen_px, " != DisplayServer.screen_get_size() ", ds_screen_px)
+			quit(1)
+			return
+		if screen_mm.x < 40.0 or screen_mm.y < 40.0:
+			printerr("FAIL: GazeDisplayServer screen_mm implausibly small: ", screen_mm)
+			quit(1)
+			return
+		var expected_pitch := Vector2(screen_mm.x / screen_px.x, screen_mm.y / screen_px.y)
+		if abs(pitch_mm.x - expected_pitch.x) > 0.001 or abs(pitch_mm.y - expected_pitch.y) > 0.001:
+			printerr("FAIL: GazeDisplayServer pixel_pitch_mm ", pitch_mm, " != screen_mm/screen_px ", expected_pitch)
+			quit(1)
+			return
+		if pitch_mm.x < 0.04 or pitch_mm.x > 1.0 or pitch_mm.y < 0.04 or pitch_mm.y > 1.0:
+			printerr("FAIL: GazeDisplayServer pixel_pitch_mm out of [0.04, 1.0] mm/px range: ", pitch_mm)
+			quit(1)
+			return
+		if screen_scale < 0.5 or screen_scale > 5.0:
+			printerr("FAIL: GazeDisplayServer screen_scale out of [0.5, 5.0] range: ", screen_scale)
+			quit(1)
+			return
+		if win_rect.size.x <= 0 or win_rect.size.y <= 0:
+			printerr("FAIL: GazeDisplayServer window_rect_pixels must have positive size, got ", win_rect)
+			quit(1)
+			return
+		print("PASS: Non-headless GazeDisplayServer runtime metrics verified on driver ", ds_driver, ".")
+	else:
+		print("SKIP: [DisplayRuntime] headless driver active; live GazeDisplayServer metrics run on non-headless targets.")
+
 	# 2. Test InputEventGazeBase, InputEventGaze, and InputEventGazeMissing ClassDB registration & polymorphism
 	if not ClassDB.class_exists("InputEventGazeBase"):
 		printerr("FAIL: InputEventGazeBase not registered in ClassDB")
@@ -656,12 +704,22 @@ func run_tests():
 		var focal = float(w) * 1.5625
 		vs.camera_set_resolution(cam_rid, w, h)
 		vs.camera_set_focal_length(cam_rid, focal)
+		var prev_ev_e2e = gs.get_most_recent_event()
+		var prev_ev_id: int = prev_ev_e2e.frame_id if prev_ev_e2e != null else -1
 		gs.reset()
 		var tex = ImageTexture.create_from_image(img)
-		for k in range(25):
+		var post_reset_frames := 0
+		var last_seen_id := prev_ev_id
+		for k in range(60):
 			vs.inject_texture(cam_rid, tex)
 			gs.trigger_process()
 			await get_tree().create_timer(0.04).timeout
+			var cur_ev = gs.get_most_recent_event()
+			if cur_ev != null and cur_ev.frame_id > last_seen_id:
+				last_seen_id = cur_ev.frame_id
+				post_reset_frames += 1
+			if k >= 10 and gs.is_face_detected() and post_reset_frames >= 2:
+				break
 		gs.trigger_process()
 		var head_trans = gs.get_head_position()
 		var head_xform = gs.get_head_transform()
@@ -801,14 +859,24 @@ func run_tests():
 	gs.reset()
 
 	var center_img = _load_fixture_image("self_center.jpg")
+	vs.camera_set_resolution(cam_rid, center_img.get_width(), center_img.get_height())
+	vs.camera_set_focal_length(cam_rid, float(center_img.get_width()) * 1.5625)
 	var center_tex = ImageTexture.create_from_image(center_img)
+	var prev_ev_clamp = gs.get_most_recent_event()
+	var prev_frame_id_clamp: int = prev_ev_clamp.frame_id if prev_ev_clamp != null else -1
 	mock_gds_clamp.clear_emitted_mouse_events()
-	for _k in range(8):
+	var ev_unclamped = null
+	for _k in range(60):
 		vs.inject_texture(cam_rid, center_tex)
 		gs.trigger_process()
-		await get_tree().create_timer(0.03).timeout
+		await get_tree().create_timer(0.05).timeout
+		var candidate = gs.get_most_recent_event()
+		if candidate is InputEventGaze and candidate.frame_id > prev_frame_id_clamp and not mock_gds_clamp.get_emitted_mouse_events().is_empty():
+			ev_unclamped = candidate
+			break
 
-	var ev_unclamped = gs.get_most_recent_event()
+	if ev_unclamped == null:
+		ev_unclamped = gs.get_most_recent_event()
 	if not (ev_unclamped is InputEventGaze):
 		printerr("FAIL: Expected InputEventGaze with emulate_gaze_from_mouse=false")
 		quit(1)

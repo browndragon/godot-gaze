@@ -44,6 +44,7 @@ namespace Gaze
         bool initialized = false;
         bool config_dirty = false;
         std::atomic<bool> worker_busy{false};
+        std::atomic<uint64_t> work_epoch{1};
         int stats_count = 0;
 
         void _release_frame_slot(GazeFrameData *ptr, const char *context);

@@ -15,6 +15,8 @@ run/main_scene="uid://xb3475hljvun"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
 run/main_scene.android_test="res://addons/godot-gaze/tests/headless_test.tscn"
+run/main_scene.ios_test="res://addons/godot-gaze/tests/headless_test.tscn"
+run/main_scene.linux_test="res://addons/godot-gaze/tests/headless_test.tscn"
 run/main_scene.web_test="res://addons/godot-gaze/tests/headless_test.tscn"
 
 [display]
@@ -39,3 +41,4 @@ events/event_factory_path="res://addons/godot-gaze/tests/fixtures/custom_event_f
 rendering_device/driver.windows="d3d12"
 textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method.android_test="gl_compatibility"
+renderer/rendering_method.ios_test="gl_compatibility"

@@ -181,6 +181,10 @@ namespace Gaze
 
     void GazeTrackingPipeline::push_frame_request(GazeFrameData *p_req)
     {
+        if (p_req)
+        {
+            p_req->request_epoch = work_epoch.load(std::memory_order_acquire);
+        }
         if (auto evicted = request_mailbox.put(p_req))
         {
             _release_frame_slot(*evicted, "push_frame_request_evict");
@@ -198,13 +202,26 @@ namespace Gaze
         {
             return false;
         }
-        return results_mailbox.take(*out_res);
+        GazeFrameData *res = nullptr;
+        if (!results_mailbox.take(res) || !res)
+        {
+            return false;
+        }
+        if (res->request_epoch != 0 && res->request_epoch != work_epoch.load(std::memory_order_acquire))
+        {
+            _release_frame_slot(res, "pop_result_stale_epoch");
+            return false;
+        }
+        *out_res = res;
+        return true;
     }
 
     void GazeTrackingPipeline::clear_work_queue()
     {
+        work_epoch.fetch_add(1, std::memory_order_acq_rel);
         _drain_mailboxes();
         std::lock_guard<std::recursive_mutex> lock(state_mutex);
+        _drain_mailboxes();
         core.reset_tracker();
     }
 
@@ -246,8 +263,17 @@ namespace Gaze
                         _release_frame_slot(data, "worker_loop_shutdown");
                         break;
                     }
+                    if (data->request_epoch != 0 && data->request_epoch != work_epoch.load(std::memory_order_acquire))
+                    {
+                        _release_frame_slot(data, "worker_loop_stale_epoch_pre");
+                        continue;
+                    }
                     process_frame_synchronous(data);
-                    if (auto evicted = results_mailbox.put(data))
+                    if (data->request_epoch != 0 && data->request_epoch != work_epoch.load(std::memory_order_acquire))
+                    {
+                        _release_frame_slot(data, "worker_loop_stale_epoch_post");
+                    }
+                    else if (auto evicted = results_mailbox.put(data))
                     {
                         _release_frame_slot(*evicted, "worker_loop_results_evict");
                     }
@@ -260,7 +286,8 @@ namespace Gaze
     {
         if (!data) return;
         std::lock_guard<std::recursive_mutex> lock(state_mutex);
-        if (!initialized)
+        if (!initialized ||
+            (data->request_epoch != 0 && data->request_epoch != work_epoch.load(std::memory_order_acquire)))
         {
             data->face_detected = false;
             data->gaze_success = false;

@@ -256,9 +256,9 @@ void setup_gaze_singletons() {
     bool explicit_env_native = false;
     bool explicit_env_mock = false;
 
-    // Canonical vision driver precedence: CLI (--mock-camera / --native-camera) > GAZE_VISION_DRIVER > web_test / headless auto-default
+    // Canonical vision driver precedence: CLI (--mock-camera / --native-camera) > GAZE_VISION_DRIVER > *_test feature / headless auto-default
     OS *os = OS::get_singleton();
-    if (os && os->has_feature("web_test")) {
+    if (os && (os->has_feature("web_test") || os->has_feature("android_test") || os->has_feature("ios_test") || os->has_feature("linux_test"))) {
         use_mock_vision = true;
     }
     if (os) {

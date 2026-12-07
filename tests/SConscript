@@ -105,11 +105,13 @@ def run_command_and_log(target, source, env):
     elif sys.platform == "win32":
         run_env["PATH"] = bin_dir + os.pathsep + run_env.get("PATH", "")
     else:
+        linux_arch = env.get("arch", "")
+        linux_arch_dir = os.path.join(bin_dir, "linux", linux_arch) if linux_arch else ""
+        linux_lib_paths = ([linux_arch_dir] if (linux_arch_dir and os.path.isdir(linux_arch_dir)) else []) + [bin_dir]
         existing_ld = run_env.get("LD_LIBRARY_PATH", "")
         if existing_ld:
-            run_env["LD_LIBRARY_PATH"] = bin_dir + os.pathsep + existing_ld
-        else:
-            run_env["LD_LIBRARY_PATH"] = bin_dir
+            linux_lib_paths.append(existing_ld)
+        run_env["LD_LIBRARY_PATH"] = os.pathsep.join(linux_lib_paths)
         
     import shutil
     resolved_cmd = list(cmd)
@@ -232,6 +234,8 @@ if env["platform"] != "javascript":
         "vision_server.cpp",
         "wmf_camera.cpp"
     ]
+    if env["platform"] in ["android", "windows"]:
+        native_excludes.append("platform_ort.fallback.cpp")
     for f in Glob("#src/native/*.cpp"):
         filename = os.path.basename(str(f))
         if filename in native_excludes:

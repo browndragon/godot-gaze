@@ -17,6 +17,9 @@ windows.editor.x86_64 = "res://addons/godot-gaze/bin/gaze.windows.editor.x86_64.
 linux.debug.x86_64 = "res://addons/godot-gaze/bin/libgaze.linux.template_debug.x86_64.so"
 linux.release.x86_64 = "res://addons/godot-gaze/bin/libgaze.linux.template_release.x86_64.so"
 linux.editor.x86_64 = "res://addons/godot-gaze/bin/libgaze.linux.editor.x86_64.so"
+linux.debug.arm64 = "res://addons/godot-gaze/bin/libgaze.linux.template_debug.arm64.so"
+linux.release.arm64 = "res://addons/godot-gaze/bin/libgaze.linux.template_release.arm64.so"
+linux.editor.arm64 = "res://addons/godot-gaze/bin/libgaze.linux.editor.arm64.so"
 
 android.debug.arm64 = "res://addons/godot-gaze/bin/libgaze.android.template_debug.arm64.so"
 android.release.arm64 = "res://addons/godot-gaze/bin/libgaze.android.template_release.arm64.so"
@@ -25,12 +28,8 @@ android.release.x86_64 = "res://addons/godot-gaze/bin/libgaze.android.template_r
 android.editor.arm64 = "res://addons/godot-gaze/bin/libgaze.android.editor.arm64.so"
 android.editor.x86_64 = "res://addons/godot-gaze/bin/libgaze.android.editor.x86_64.so"
 
-ios.debug.arm64 = "res://addons/godot-gaze/bin/libgaze.ios.template_debug.arm64.a"
-ios.release.arm64 = "res://addons/godot-gaze/bin/libgaze.ios.template_release.arm64.a"
-ios.simulator.debug.arm64 = "res://addons/godot-gaze/bin/libgaze.ios.template_debug.simulator.arm64.a"
-ios.simulator.release.arm64 = "res://addons/godot-gaze/bin/libgaze.ios.template_release.simulator.arm64.a"
-ios.simulator.debug.x86_64 = "res://addons/godot-gaze/bin/libgaze.ios.template_debug.simulator.x86_64.a"
-ios.simulator.release.x86_64 = "res://addons/godot-gaze/bin/libgaze.ios.template_release.simulator.x86_64.a"
+ios.debug = "res://addons/godot-gaze/bin/libgaze.ios.template_debug.xcframework"
+ios.release = "res://addons/godot-gaze/bin/libgaze.ios.template_release.xcframework"
 
 web.debug.wasm32 = "res://addons/godot-gaze/bin/gaze.javascript.template_debug.wasm"
 web.release.wasm32 = "res://addons/godot-gaze/bin/gaze.javascript.template_release.wasm"
@@ -47,10 +46,15 @@ windows.editor.x86_64 = { "res://addons/godot-gaze/bin/onnxruntime.dll": "" }
 linux.debug.x86_64 = { "res://addons/godot-gaze/bin/libonnxruntime.so": "" }
 linux.release.x86_64 = { "res://addons/godot-gaze/bin/libonnxruntime.so": "" }
 linux.editor.x86_64 = { "res://addons/godot-gaze/bin/libonnxruntime.so": "" }
+linux.debug.arm64 = { "res://addons/godot-gaze/bin/linux/arm64/libonnxruntime.so": "" }
+linux.release.arm64 = { "res://addons/godot-gaze/bin/linux/arm64/libonnxruntime.so": "" }
+linux.editor.arm64 = { "res://addons/godot-gaze/bin/linux/arm64/libonnxruntime.so": "" }
 android.debug.arm64 = { "res://addons/godot-gaze/bin/android/arm64/libonnxruntime.so": "" }
 android.release.arm64 = { "res://addons/godot-gaze/bin/android/arm64/libonnxruntime.so": "" }
 android.debug.x86_64 = { "res://addons/godot-gaze/bin/android/x86_64/libonnxruntime.so": "" }
 android.release.x86_64 = { "res://addons/godot-gaze/bin/android/x86_64/libonnxruntime.so": "" }
 android.editor.arm64 = { "res://addons/godot-gaze/bin/android/arm64/libonnxruntime.so": "" }
 android.editor.x86_64 = { "res://addons/godot-gaze/bin/android/x86_64/libonnxruntime.so": "" }
+ios.debug = { "res://addons/godot-gaze/bin/ios/onnxruntime.xcframework": "" }
+ios.release = { "res://addons/godot-gaze/bin/ios/onnxruntime.xcframework": "" }
 

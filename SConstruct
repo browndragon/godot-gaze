@@ -150,8 +150,96 @@ elif env["platform"] == "web":
     if env["threads"]:
         env.Append(CCFLAGS=["-sUSE_PTHREADS=1"])
         env.Append(LINKFLAGS=["-sUSE_PTHREADS=1"])
-else:  # Linux/Android/iOS
+elif env["platform"] == "ios":
+    env.Append(CCFLAGS=["-std=c++17", "-O2", "-fPIC", "-fobjc-arc"])
+else:  # Linux/Android
     env.Append(CCFLAGS=["-std=c++17", "-O2", "-fPIC"])
+
+def _parse_ndk_version_tuple(name):
+    try:
+        return tuple(int(part) for part in name.split("."))
+    except ValueError:
+        return (0,)
+
+
+def resolve_android_sdk_and_ndk(arguments):
+    """Discover the Android SDK and NDK roots without hardcoded user/version assumptions."""
+    checked_sdks = []
+    for cand in [
+        arguments.get("ANDROID_HOME"),
+        os.environ.get("ANDROID_HOME"),
+        os.environ.get("ANDROID_SDK_ROOT"),
+    ]:
+        if cand:
+            checked_sdks.append(cand)
+    if sys.platform == "darwin":
+        checked_sdks.append(os.path.expanduser("~/Library/Android/sdk"))
+    elif sys.platform.startswith("linux"):
+        checked_sdks.extend([
+            os.path.expanduser("~/Android/Sdk"),
+            "/usr/local/lib/android/sdk",
+        ])
+    elif sys.platform == "win32":
+        local_app_data = os.environ.get("LOCALAPPDATA", "")
+        if local_app_data:
+            checked_sdks.append(os.path.join(local_app_data, "Android", "Sdk"))
+
+    sdk_root = ""
+    for cand in checked_sdks:
+        if cand and os.path.isdir(cand):
+            sdk_root = os.path.abspath(cand)
+            break
+    if not sdk_root:
+        raise RuntimeError(
+            "Android SDK directory not found. Set ANDROID_HOME/ANDROID_SDK_ROOT or install to a standard SDK location. Checked: "
+            + ", ".join(checked_sdks)
+        )
+
+    ndk_root = ""
+    ndk_version = arguments.get("ndk_version", "")
+    ndk_parent = os.path.join(sdk_root, "ndk")
+
+    if ndk_version:
+        cand_ndk = os.path.join(ndk_parent, ndk_version)
+        if os.path.isdir(os.path.join(cand_ndk, "toolchains", "llvm", "prebuilt")):
+            ndk_root = cand_ndk
+    else:
+        for env_key in ("ANDROID_NDK_ROOT", "ANDROID_NDK_HOME"):
+            env_ndk = os.environ.get(env_key, "")
+            if env_ndk and os.path.isdir(os.path.join(env_ndk, "toolchains", "llvm", "prebuilt")):
+                ndk_root = os.path.abspath(env_ndk)
+                if os.path.realpath(os.path.dirname(ndk_root)) == os.path.realpath(ndk_parent):
+                    ndk_version = os.path.basename(ndk_root)
+                break
+
+        if not ndk_root and os.path.isdir(ndk_parent):
+            installed_ndks = []
+            for entry in os.listdir(ndk_parent):
+                cand_ndk = os.path.join(ndk_parent, entry)
+                if os.path.isdir(os.path.join(cand_ndk, "toolchains", "llvm", "prebuilt")):
+                    installed_ndks.append((_parse_ndk_version_tuple(entry), entry, cand_ndk))
+            if installed_ndks:
+                installed_ndks.sort(key=lambda item: (item[0], item[1]), reverse=True)
+                _, ndk_version, ndk_root = installed_ndks[0]
+
+    if not ndk_root:
+        raise RuntimeError(
+            f"Valid Android NDK toolchain not found (checked {ndk_parent} and ANDROID_NDK_ROOT/ANDROID_NDK_HOME)."
+        )
+
+    if ndk_version:
+        if "ANDROID_HOME" not in arguments:
+            arguments["ANDROID_HOME"] = sdk_root
+        if "ndk_version" not in arguments:
+            arguments["ndk_version"] = ndk_version
+
+    return sdk_root, ndk_root
+
+
+if env["platform"] == "android":
+    android_sdk_root, android_ndk_root = resolve_android_sdk_and_ndk(ARGUMENTS)
+    env["GAZE_ANDROID_SDK_ROOT"] = android_sdk_root
+    env["GAZE_ANDROID_NDK_ROOT"] = android_ndk_root
 
 # Godot cpp bindings setup
 godot_cpp_dir = "thirdparty/godot-cpp"
@@ -312,7 +400,8 @@ def setup_onnxruntime(env):
     # TODO: Ok! This I think we need, again, forked by plat etc. Thanks, this is reasonable. Is it reasonable to add a SConstruct file to third party to manage building onnx specifically, so remove this from here and delegate to there?
     #       One way to decide if we can put this code in a thirdparty/SConstruct file is if it's reasonable to have multiple exposed targets in such a file (one per further child dir), each of which will have its own requirements and not all of which are used in any one build.
     #       Also, they'd need to be able to inherit/be-injected-with some of these variables cleanly (platform, arch, etc).
-    ort_build_dir = f"build/ort/{platform}_{arch}"
+    ort_sim_suffix = "_simulator" if (platform == "ios" and env.get("ios_simulator", False)) else ""
+    ort_build_dir = f"build/ort/{platform}_{arch}{ort_sim_suffix}"
     clean_marker = os.path.join(ort_build_dir, ".clean_marker_v15")
     if not os.path.exists(clean_marker):
         print(f"[SCons] Cleaning old build directory {ort_build_dir} to clear CMakeCache...")
@@ -352,17 +441,26 @@ def setup_onnxruntime(env):
     primary_lib_path = os.path.join(ort_build_dir, ort_config, f"{lib_prefix}{ort_lib_name}{lib_suffix}")
     nested_lib_path = os.path.join(ort_build_dir, ort_config, ort_config, f"{lib_prefix}{ort_lib_name}{lib_suffix}")
     
+    ios_sdk = "iphonesimulator" if (platform == "ios" and env.get("ios_simulator", False)) else "iphoneos"
+    ios_flavor = "simulator" if (platform == "ios" and env.get("ios_simulator", False)) else "device"
     if platform == "windows":
         expected_lib_path = nested_lib_path if (os.path.exists(nested_lib_path) or not os.path.exists(primary_lib_path)) else primary_lib_path
         primary_import_lib_path = os.path.join(ort_build_dir, ort_config, f"{ort_lib_name}.lib")
         nested_import_lib_path = os.path.join(ort_build_dir, ort_config, ort_config, f"{ort_lib_name}.lib")
         expected_import_lib_path = nested_import_lib_path if (os.path.exists(nested_import_lib_path) or not os.path.exists(primary_import_lib_path)) else primary_import_lib_path
+    elif platform == "ios":
+        expected_lib_path = os.path.join(ort_build_dir, ort_config, f"{ort_config}-{ios_sdk}", "static_framework", "onnxruntime.framework", "onnxruntime")
+        expected_import_lib_path = expected_lib_path
     else:
         expected_lib_path = primary_lib_path
         expected_import_lib_path = os.path.join(ort_build_dir, ort_config, f"{ort_lib_name}.lib")
     
     if platform == "android":
         out_dir = f"project/addons/godot-gaze/bin/android/{arch}"
+    elif platform == "linux" and arch != "x86_64":
+        out_dir = f"project/addons/godot-gaze/bin/linux/{arch}"
+    elif platform == "ios":
+        out_dir = f"project/addons/godot-gaze/bin/ios/{ios_flavor}/{arch}"
     else:
         out_dir = "project/addons/godot-gaze/bin"
     target_lib_path = os.path.join(out_dir, f"{lib_prefix}{ort_lib_name}{lib_suffix}")
@@ -391,8 +489,12 @@ def setup_onnxruntime(env):
             "--build_dir", ort_build_dir,
             "--config", ort_config,
         ]
-        if platform != "ios":
+        if platform == "ios":
+            build_cmd.append("--build_apple_framework")
+        else:
             build_cmd.append("--build_shared_lib")
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            build_cmd.append("--allow_running_as_root")
         build_cmd += [
             "--minimal_build", minimal_build_type,
             "--include_ops_by_config", os.path.join(model_dir, "required_operators.config"),
@@ -422,25 +524,17 @@ def setup_onnxruntime(env):
         build_cmd += ep_flags
         
         if platform == "android":
+            android_sdk_path = env.get("GAZE_ANDROID_SDK_ROOT") or os.environ.get("ANDROID_SDK_ROOT", os.environ.get("ANDROID_HOME", ""))
+            android_ndk_path = env.get("GAZE_ANDROID_NDK_ROOT") or os.environ.get("ANDROID_NDK_ROOT", "")
             build_cmd += [
                 "--android",
-                "--android_sdk_path", os.environ.get("ANDROID_SDK_ROOT", os.environ.get("ANDROID_HOME", "")),
-                "--android_ndk_path", os.environ.get("ANDROID_NDK_ROOT", ""),
+                "--android_sdk_path", android_sdk_path,
+                "--android_ndk_path", android_ndk_path,
                 "--android_abi", "arm64-v8a" if arch == "arm64" else "x86_64",
                 "--android_api", "29"
             ]
         elif platform == "ios":
-            build_cmd += ["--ios", "--osx_arch", arch, "--apple_deploy_target", "13.0", "--cmake_generator", "Xcode"]
-            if env.get("ios_simulator", False):
-                if env.get("IOS_SDK_PATH", "") != "":
-                    build_cmd += ["--apple_sysroot", env["IOS_SDK_PATH"]]
-                else:
-                    build_cmd += ["--apple_sysroot", "iphonesimulator"]
-            else:
-                if env.get("IOS_SDK_PATH", "") != "":
-                    build_cmd += ["--apple_sysroot", env["IOS_SDK_PATH"]]
-                else:
-                    build_cmd += ["--apple_sysroot", "iphoneos"]
+            build_cmd += ["--ios", "--osx_arch", arch, "--apple_deploy_target", "13.0", "--cmake_generator", "Xcode", "--apple_sysroot", ios_sdk]
         elif platform == "macos":
             # ONNX Runtime build.py detects native architecture automatically
             pass
@@ -483,6 +577,25 @@ def setup_onnxruntime(env):
     
     if platform == "windows" and expected_import_lib_path == nested_import_lib_path:
         env.Append(LIBPATH=["#" + os.path.join(ort_build_dir, ort_config, ort_config)])
+    elif platform == "ios":
+        os.makedirs(out_dir, exist_ok=True)
+        import shutil
+        dst_ort = os.path.join(out_dir, f"{lib_prefix}{ort_lib_name}{lib_suffix}")
+        if os.path.exists(expected_lib_path):
+            shutil.copy2(expected_lib_path, dst_ort)
+        env.Append(LIBPATH=["#" + out_dir])
+        ort_xcfw = "project/addons/godot-gaze/bin/ios/onnxruntime.xcframework"
+        xcfw_args = []
+        for flavor_dir in [
+            f"project/addons/godot-gaze/bin/ios/device/{arch}/libonnxruntime.a",
+            f"project/addons/godot-gaze/bin/ios/simulator/{arch}/libonnxruntime.a",
+        ]:
+            if os.path.exists(flavor_dir):
+                xcfw_args.extend(["-library", flavor_dir])
+        if xcfw_args:
+            if os.path.exists(ort_xcfw):
+                shutil.rmtree(ort_xcfw)
+            subprocess.run(["xcodebuild", "-create-xcframework"] + xcfw_args + ["-output", ort_xcfw], check=True)
     else:
         env.Append(LIBPATH=["#" + os.path.join(ort_build_dir, ort_config)])
     env.Append(LIBS=[ort_lib_name])
@@ -542,7 +655,10 @@ def setup_onnxruntime(env):
             subprocess.run(["codesign", "-s", "-", "--force", dylib_path], check=False)
     elif platform in ["linux", "android"]:
         if platform == "linux":
-            env.Append(LINKFLAGS=["-Wl,-rpath,$ORIGIN"])
+            if arch != "x86_64":
+                env.Append(LINKFLAGS=["-Wl,-rpath,$ORIGIN", f"-Wl,-rpath,$ORIGIN/linux/{arch}"])
+            else:
+                env.Append(LINKFLAGS=["-Wl,-rpath,$ORIGIN"])
         os.makedirs(out_dir, exist_ok=True)
         import shutil
         dst_ort = os.path.join(out_dir, f"{lib_prefix}{ort_lib_name}{lib_suffix}")
@@ -573,6 +689,10 @@ if env["platform"] != "web":
         mac_flags = ["-framework", "ApplicationServices", "-framework", "CoreFoundation", "-framework", "ImageIO", "-framework", "CoreGraphics", "-framework", "CoreVideo", "-framework", "CoreMedia", "-framework", "AVFoundation", "-framework", "Metal", "-framework", "Foundation", "-framework", "AppKit"]
         env.Append(LINKFLAGS=mac_flags)
         core_env.Append(LINKFLAGS=mac_flags)
+    elif env["platform"] == "ios":
+        ios_flags = ["-framework", "Foundation", "-framework", "UIKit", "-framework", "AVFoundation", "-framework", "CoreMedia", "-framework", "CoreVideo", "-framework", "CoreGraphics", "-framework", "ImageIO", "-framework", "Metal"]
+        env.Append(LINKFLAGS=ios_flags)
+        core_env.Append(LINKFLAGS=ios_flags)
 
 
 # Generate in-editor GDExtension class reference documentation
@@ -603,6 +723,8 @@ if env["platform"] != "web":
         "vision_server.cpp",
         "wmf_camera.cpp"
     ]
+    if env["platform"] in ["android", "windows"]:
+        native_excludes.append("platform_ort.fallback.cpp")
     
     for s in Glob("src/native/*.cpp"):
         filename = os.path.basename(str(s))
@@ -746,6 +868,32 @@ elif env["platform"] == "linux":
     import shutil
     if shutil.which("patchelf"):
         env.AddPostAction(library, "patchelf --replace-needed libonnxruntime.so.1 libonnxruntime.so $TARGET")
+elif env["platform"] == "ios":
+    def package_ios_xcframework(target, source, env):
+        import glob
+        import shutil
+        lib_path = str(target[0])
+        cpp_libs = glob.glob(os.path.join(variant_path, "bin", "libgodot-cpp*.a"))
+        if not cpp_libs:
+            raise RuntimeError(f"Could not find libgodot-cpp static archive in {variant_path}/bin")
+        flavor = "simulator" if env.get("ios_simulator", False) else "device"
+        combined_dir = "build/godot-gaze"
+        os.makedirs(combined_dir, exist_ok=True)
+        combined_a = os.path.join(combined_dir, f"ios_{env['target']}_{flavor}_{env['arch']}_combined.a")
+        subprocess.run(["libtool", "-static", "-o", combined_a, lib_path, cpp_libs[0]], check=True)
+
+        xcfw_args = []
+        for candidate_flavor in ["device", "simulator"]:
+            cand_a = os.path.join(combined_dir, f"ios_{env['target']}_{candidate_flavor}_{env['arch']}_combined.a")
+            if os.path.exists(cand_a):
+                xcfw_args.extend(["-library", cand_a])
+        xcfw_out = f"project/addons/godot-gaze/bin/libgaze.ios.{env['target']}.xcframework"
+        if os.path.exists(xcfw_out):
+            shutil.rmtree(xcfw_out)
+        subprocess.run(["xcodebuild", "-create-xcframework"] + xcfw_args + ["-output", xcfw_out], check=True)
+        print(f"[SCons] Packaged iOS XCFramework: {xcfw_out}")
+
+    env.AddPostAction(library, Action(package_ios_xcframework, "Packaging iOS XCFramework"))
 
 env.Default(library)
 

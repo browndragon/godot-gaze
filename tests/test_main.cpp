@@ -1,8 +1,26 @@
 // TODO: again, I prefer `_test.cpp` naming.
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#define DOCTEST_CONFIG_IMPLEMENT
 #include "doctest.h"
 #include "projection_engine.hpp"
 #include "one_euro_filter.hpp"
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+#include <cstdlib>
+
+int main(int argc, char **argv)
+{
+#ifndef _WIN32
+    if (const char *cwd_env = std::getenv("GAZE_TEST_CWD"))
+    {
+        if (cwd_env[0] != '\0' && chdir(cwd_env) != 0)
+        {
+            return 1;
+        }
+    }
+#endif
+    return doctest::Context(argc, argv).run();
+}
 
 using namespace Gaze;
 

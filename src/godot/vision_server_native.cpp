@@ -9,9 +9,17 @@
 #if defined(WINDOWS_ENABLED) || defined(_WIN32)
 #include "../windows/wmf_camera.hpp"
 using NativeCamera = Gaze::WMFCamera;
+#elif defined(__APPLE__)
+#include "../native/avf_camera.hpp"
+using NativeCamera = Gaze::AVFCamera;
+#elif defined(__ANDROID__)
+#include "../android/ndk_camera.hpp"
+using NativeCamera = Gaze::NDKCamera;
+#elif defined(__linux__)
+#include "../linux/v4l2_camera.hpp"
+using NativeCamera = Gaze::V4L2Camera;
 #else
-#include "godot_camera.hpp"
-using NativeCamera = Gaze::GodotCamera;
+#error "Unsupported native camera platform"
 #endif
 
 namespace godot {
@@ -83,12 +91,7 @@ bool VisionServer::grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease &r_
 
     const bool success = data->camera->grab_frame_lease(r_lease);
     if (success) {
-#if !defined(WINDOWS_ENABLED) && !defined(_WIN32)
-        Gaze::GodotCamera *gcam = dynamic_cast<Gaze::GodotCamera*>(data->camera);
-        if (gcam) {
-            data->last_readback_ms = gcam->get_latest_readback_ms();
-        }
-#endif
+        data->last_readback_ms = 0.0;
     }
     return success;
 }

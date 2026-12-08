@@ -49,20 +49,14 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 - **Objective**: Keep one unified GitHub Actions workflow (`.github/workflows/build.yml`) running tight/cheap CI tests on PRs/`main` and full multiplatform release builds (`template_debug`/`template_release`) + per-platform and combined zip packaging on `v*` tags.
 - **Status**: Completed. Automated tests run across macOS (`scons tests`), Linux (`tests/native`, `tests/python`, `tests/style`), Windows (`tests/native`), and Web (`tests/web/sidecar`), while `v*` tags build all six targets (including multi-slice iOS `.xcframework`s) and validate outputs via `scripts/package_release.py`.
 
-## 8. Zero-Copy GPU Metal/DirectX/Vulkan Texture Pipeline [REVERTED/ABANDONED]
+## 8. Zero-Copy Native Capture & Sparse Lazy Sampling [DONE]
 
-- **Objective**: Stream raw camera frames and eye crops entirely in VRAM without CPU-to-GPU memory roundtrips.
-- **Platform Support Roadmap**:
-  - **macOS**: Directly ingests Godot's `CameraTexture` `RID`, extracts the `id<MTLTexture>` pointer, performs resizing and eye warping via compute shaders on the GPU, and binds them to the ONNX Runtime session using native Metal texture bindings (`initWithMTLTexture`).
-  - **Windows**: Partially completed (Direct3D12/DirectML bindings exist). A future roadmap item will complete the integration of Direct3D texture extraction and DirectML bindings to match the macOS zero-copy efficiency.
-  - **Mobile/Linux/Android/iOS**: Direct GPU bindings are currently unimplemented (Roadmap / future iterations).
-- **CPU Fallback Path**: Fully supported. If a platform or device does not yet support zero-copy GPU texture binding, the pipeline automatically falls back to CPU-based warping and CPU-based ONNX Runtime inference.
-- **Project Settings**:
-  - Developers can force the pipeline to use the CPU path by checking the project setting `gaze/config/force_cpu`.
-- **Renderer Compatibility**:
-  - **Forward+ / Mobile**: Compute shaders and native texture handles are supported. The GPU zero-copy path executes successfully if supported by the OS and graphics driver.
-  - **Compatibility (OpenGL / WebGL)**: Compute shaders are not supported in Godot's Compatibility renderer. The plugin automatically and gracefully falls back to the CPU pipeline.
-- **Status:** abandoned. We couldn't get pure-GPU eyecrops working, so GPU<->CPU<->GPU round trips on every frame to get face detect->eyecrop->gaze detect was too messy for too little benefit. Dropped for now until we have a design that can actually achieve and lock in the gains a pure GPU solution promises without thread stalls.
+- **Objective**: Eliminate Godot `CameraServer` GPU readback stalls, full-frame color conversions, and eager full-frame rotation/preview copies while keeping the lightweight ADAS neural inference + iterative SQPnP pipeline fast on CPU across all 6 platforms.
+- **Delivered Architecture**:
+  - **Direct Native Buffer Leases (`RawFrameLease` / `RawFrameView`)**: Replaced `GodotCamera` completely across all 5 native platforms (`AVFCamera` `CVPixelBufferRef` on macOS/iOS, `NDKCamera` `AImageReader` `YUV_420_888` on Android, `WMFCamera` native `IMFSample` lock on Windows, `V4L2Camera` 4-buffer `MMAP` ring on Linux), and upgraded Web (`src/web/`) to `MediaStreamTrackProcessor` `VideoFrame` (`NV12`/`I420`) with transferable `RGBA8` fallback and reused WASM/JS tensor staging.
+  - **Fused Sparse Affine Sampler (`src/core/raw_frame_sampler.cpp`)**: Samples only the oriented/unrolled pixels needed by YuNet, Landmark, and Eye models directly into `uint8`-quantized planar BGR NCHW float32 ONNX tensors (and derives `EyeState` `32x32` directly from the `60x60` eye tensors), with zero intermediate full-frame CPU buffers.
+  - **Unified On-Demand Debug Path**: Collapsed preview/crop switches into refcounted `set_debug_outputs_requested(bool)` honoring `GazePipelineConfig::debug_preview_size` (`320x240` default) and `debug_image_throttle_interval`, emitting oriented previews in lockstep with solved landmarks.
+- **Design Decision Reference**: See [`docs/rejected_designs.md`](docs/rejected_designs.md) Item 4 for the architectural proof explaining why zero-copy native capture + CPU sparse sampling beats moving the small mid-pipeline-SQPnP ADAS networks onto the GPU.
 
 ## X. Test Automation Backlog
 

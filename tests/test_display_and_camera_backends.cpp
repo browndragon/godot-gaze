@@ -2,8 +2,18 @@
 #include "../src/core/display_metrics_math.hpp"
 #include "../src/core/raw_frame.hpp"
 #include "../src/core/raw_frame_sampler.hpp"
+#include "../src/android/ndk_camera_layout.hpp"
+#include "../src/windows/wmf_camera_layout.hpp"
+#include "../src/linux/v4l2_camera_layout.hpp"
+
+#if defined(__APPLE__)
+#include "../src/native/avf_camera.hpp"
+#include <CoreFoundation/CoreFoundation.h>
+#include <CoreVideo/CoreVideo.h>
+#endif
 
 #include <cmath>
+#include <cstring>
 #include <vector>
 
 using namespace Gaze;
@@ -169,3 +179,263 @@ TEST_CASE("WMFCamera Strided Top-Down and Bottom-Up BGR24 RawFrameView Sampling"
     zero_stride.strides[0] = 0;
     CHECK_FALSE(zero_stride.is_valid());
 }
+
+TEST_CASE("NDKCamera YUV_420_888 Layout Mapping (NV12, NV21, I420) and Sampling")
+{
+    const int w = 8;
+    const int h = 6;
+    const int y_stride = 12;
+    const int uv_stride = 10;
+    const int plane = w * h;
+
+    // Solid color Y=128, U=96, V=160 in FULL range -> B=71, G=117, R=173 approx
+    std::vector<uint8_t> y_plane(static_cast<size_t>(y_stride) * h, 128);
+    std::vector<uint8_t> interleaved_uv(static_cast<size_t>(uv_stride) * (h / 2), 0);
+    for (int cy = 0; cy < h / 2; ++cy) {
+        for (int cx = 0; cx < w / 2; ++cx) {
+            interleaved_uv[cy * uv_stride + cx * 2 + 0] = 96;
+            interleaved_uv[cy * uv_stride + cx * 2 + 1] = 160;
+        }
+    }
+
+    // 1. NV12 fast-path (uv_pixel_stride == 2, v == u + 1, same stride)
+    RawFrameView nv12 = build_android_yuv420_view(
+        w, h,
+        y_plane.data(), y_stride,
+        interleaved_uv.data(), uv_stride,
+        interleaved_uv.data() + 1, uv_stride,
+        2, ColorRange::VIDEO_BT601
+    );
+    REQUIRE(nv12.is_valid());
+    CHECK(nv12.format == PixelFormat::NV12);
+    CHECK(nv12.color_range == ColorRange::VIDEO_BT601);
+
+    // 2. NV21 (uv_pixel_stride == 2, u == v + 1): falls back cleanly to I420 with explicit u/v pointers
+    std::vector<uint8_t> nv21_vu(static_cast<size_t>(uv_stride) * (h / 2), 0);
+    for (int cy = 0; cy < h / 2; ++cy) {
+        for (int cx = 0; cx < w / 2; ++cx) {
+            nv21_vu[cy * uv_stride + cx * 2 + 0] = 160; // V
+            nv21_vu[cy * uv_stride + cx * 2 + 1] = 96;  // U
+        }
+    }
+    RawFrameView nv21 = build_android_yuv420_view(
+        w, h,
+        y_plane.data(), y_stride,
+        nv21_vu.data() + 1, uv_stride,
+        nv21_vu.data(), uv_stride,
+        2, ColorRange::VIDEO_BT601
+    );
+    REQUIRE(nv21.is_valid());
+    CHECK(nv21.format == PixelFormat::I420);
+
+    // 3. Planar I420 (uv_pixel_stride == 1) with padded strides
+    const int p_uv_stride = 6;
+    std::vector<uint8_t> u_p(static_cast<size_t>(p_uv_stride) * (h / 2), 96);
+    std::vector<uint8_t> v_p(static_cast<size_t>(p_uv_stride) * (h / 2), 160);
+    RawFrameView i420 = build_android_yuv420_view(
+        w, h,
+        y_plane.data(), y_stride,
+        u_p.data(), p_uv_stride,
+        v_p.data(), p_uv_stride,
+        1, ColorRange::VIDEO_BT601
+    );
+    REQUIRE(i420.is_valid());
+    CHECK(i420.format == PixelFormat::I420);
+
+    std::vector<float> t_nv12(plane * 3, 0.0f);
+    std::vector<float> t_nv21(plane * 3, 0.0f);
+    std::vector<float> t_i420(plane * 3, 0.0f);
+    REQUIRE(sample_raw_to_bgr_tensor_f32(nv12, 0.0, 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0, t_nv12.data(), w, h));
+    REQUIRE(sample_raw_to_bgr_tensor_f32(nv21, 0.0, 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0, t_nv21.data(), w, h));
+    REQUIRE(sample_raw_to_bgr_tensor_f32(i420, 0.0, 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0, t_i420.data(), w, h));
+    for (size_t i = 0; i < t_nv12.size(); ++i) {
+        CHECK(t_nv12[i] == doctest::Approx(t_nv21[i]));
+        CHECK(t_nv12[i] == doctest::Approx(t_i420[i]));
+    }
+
+    // Fail-fast checks
+    CHECK_FALSE(build_android_yuv420_view(w, h, nullptr, y_stride, u_p.data(), p_uv_stride, v_p.data(), p_uv_stride, 1).is_valid());
+    CHECK_FALSE(build_android_yuv420_view(w, h, y_plane.data(), w - 1, u_p.data(), p_uv_stride, v_p.data(), p_uv_stride, 1).is_valid());
+    CHECK_FALSE(build_android_yuv420_view(w, h, y_plane.data(), y_stride, u_p.data(), p_uv_stride, v_p.data(), p_uv_stride, 5).is_valid());
+}
+
+TEST_CASE("WMFCamera Native Format Layout Mapping (NV12, YUY2, Signed RGB24)")
+{
+    const int w = 6;
+    const int h = 4;
+    const int plane = w * h;
+
+    // NV12 with padded stride
+    const int32_t nv12_stride = 8;
+    std::vector<uint8_t> nv12_buf(static_cast<size_t>(nv12_stride) * h * 3 / 2, 128);
+    RawFrameView v_nv12 = build_wmf_raw_view(
+        WmfPixelFormat::NV12, nv12_buf.data(), nv12_buf.size(), w, h, nv12_stride, ColorRange::VIDEO_BT601
+    );
+    REQUIRE(v_nv12.is_valid());
+    CHECK(v_nv12.format == PixelFormat::NV12);
+    CHECK(v_nv12.planes[1] == nv12_buf.data() + static_cast<size_t>(nv12_stride) * h);
+    CHECK_FALSE(build_wmf_raw_view(WmfPixelFormat::NV12, nv12_buf.data(), nv12_buf.size() - 1, w, h, nv12_stride).is_valid());
+
+    // YUY2
+    const int32_t yuy2_stride = w * 2 + 4;
+    std::vector<uint8_t> yuy2_buf(static_cast<size_t>(yuy2_stride) * h, 128);
+    RawFrameView v_yuy2 = build_wmf_raw_view(
+        WmfPixelFormat::YUY2, yuy2_buf.data(), yuy2_buf.size(), w, h, yuy2_stride, ColorRange::VIDEO_BT601
+    );
+    REQUIRE(v_yuy2.is_valid());
+    CHECK(v_yuy2.format == PixelFormat::YUY2);
+
+    // Bottom-up vs Top-down RGB24 (BGR8 in WMF)
+    const int32_t rgb_stride = 20;
+    std::vector<uint8_t> rgb_bu(static_cast<size_t>(rgb_stride) * h, 0);
+    rgb_bu[(h - 1) * rgb_stride + 0] = 17;
+    rgb_bu[(h - 1) * rgb_stride + 1] = 88;
+    rgb_bu[(h - 1) * rgb_stride + 2] = 211;
+    RawFrameView v_bu = build_wmf_raw_view(
+        WmfPixelFormat::RGB24, rgb_bu.data(), rgb_bu.size(), w, h, -rgb_stride
+    );
+    REQUIRE(v_bu.is_valid());
+    CHECK(v_bu.format == PixelFormat::BGR8);
+    CHECK(v_bu.strides[0] == -rgb_stride);
+
+    std::vector<float> t_bu(plane * 3, 0.0f);
+    REQUIRE(sample_raw_to_bgr_tensor_f32(v_bu, 0.0, 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0, t_bu.data(), w, h));
+    CHECK(t_bu[0 * plane + 0] == doctest::Approx(17.0f));
+    CHECK(t_bu[1 * plane + 0] == doctest::Approx(88.0f));
+    CHECK(t_bu[2 * plane + 0] == doctest::Approx(211.0f));
+
+    // Reject null, undersized stride, and zero stride
+    CHECK_FALSE(build_wmf_raw_view(WmfPixelFormat::YUY2, yuy2_buf.data(), yuy2_buf.size(), w, h, 0).is_valid());
+    CHECK_FALSE(build_wmf_raw_view(WmfPixelFormat::NV12, nullptr, nv12_buf.size(), w, h, nv12_stride).is_valid());
+}
+
+TEST_CASE("V4L2Camera Layout Mapping & 4-Buffer Ring State Accounting")
+{
+    const int w = 8;
+    const int h = 4;
+
+    std::vector<uint8_t> nv12_buf(static_cast<size_t>(w) * h * 3 / 2, 128);
+    CHECK(build_v4l2_raw_view(V4L2FourCC::NV12, nv12_buf.data(), nv12_buf.size(), w, h, w).format == PixelFormat::NV12);
+    CHECK_FALSE(build_v4l2_raw_view(V4L2FourCC::NV12, nv12_buf.data(), nv12_buf.size() - 1, w, h, w).is_valid());
+
+    std::vector<uint8_t> yuyv_buf(static_cast<size_t>(w) * 2 * h, 128);
+    CHECK(build_v4l2_raw_view(V4L2FourCC::YUYV, yuyv_buf.data(), yuyv_buf.size(), w, h, w * 2).format == PixelFormat::YUY2);
+
+    std::vector<uint8_t> rgb_buf(static_cast<size_t>(w) * 3 * h, 64);
+    CHECK(build_v4l2_raw_view(V4L2FourCC::BGR24, rgb_buf.data(), rgb_buf.size(), w, h, w * 3).format == PixelFormat::BGR8);
+    CHECK(build_v4l2_raw_view(V4L2FourCC::RGB24, rgb_buf.data(), rgb_buf.size(), w, h, w * 3).format == PixelFormat::RGB8);
+
+    // 4-slot ring accounting: enqueue all 4, arrive frames evicting unread LATEST back to queue,
+    // acquire a lease, verify release transitions LEASED -> FREE and reports requeue index.
+    V4L2RingTracker ring(4);
+    for (int i = 0; i < 4; ++i) {
+        CHECK(ring.mark_queued(i));
+    }
+    int evict0 = -1;
+    CHECK(ring.on_frame_dequeued(0, evict0));
+    CHECK(evict0 == -1);
+    CHECK(ring.latest_index() == 0);
+
+    int evict1 = -1;
+    CHECK(ring.on_frame_dequeued(1, evict1));
+    CHECK(evict1 == 0); // Old unread latest slot 0 must be immediately returned for VIDIOC_QBUF
+    CHECK(ring.mark_queued(evict1));
+
+    int leased = ring.acquire_latest_for_lease();
+    CHECK(leased == 1);
+    CHECK(ring.state(1) == V4L2RingTracker::SlotState::LEASED);
+    CHECK(ring.active_leases() == 1);
+    CHECK(ring.acquire_latest_for_lease() == -1); // No new unread frame
+
+    CHECK(ring.release_lease(1));
+    CHECK(ring.state(1) == V4L2RingTracker::SlotState::FREE);
+    CHECK(ring.active_leases() == 0);
+    CHECK_FALSE(ring.release_lease(1)); // Double-release prevented
+}
+
+#if defined(__APPLE__)
+TEST_CASE("AVFCamera CVPixelBufferRef Zero-Copy Lease (420f, 420v, 32BGRA) Retain/Release Parity")
+{
+    const int w = 16;
+    const int h = 12;
+    const int plane = w * h;
+
+    struct CaseSpec {
+        OSType cv_fmt;
+        PixelFormat exp_fmt;
+        ColorRange exp_range;
+    };
+    const CaseSpec cases[] = {
+        {kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, PixelFormat::NV12, ColorRange::FULL},
+        {kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, PixelFormat::NV12, ColorRange::VIDEO_BT601},
+        {kCVPixelFormatType_32BGRA, PixelFormat::BGRA8, ColorRange::FULL},
+    };
+
+    for (const auto &c : cases) {
+        CVPixelBufferRef pb = nullptr;
+        CVReturn rc = CVPixelBufferCreate(kCFAllocatorDefault, w, h, c.cv_fmt, nullptr, &pb);
+        REQUIRE(rc == kCVReturnSuccess);
+        REQUIRE(pb != nullptr);
+
+        // Fill deterministic pixel contents
+        REQUIRE(CVPixelBufferLockBaseAddress(pb, 0) == kCVReturnSuccess);
+        if (c.exp_fmt == PixelFormat::NV12) {
+            uint8_t *y_p = static_cast<uint8_t *>(CVPixelBufferGetBaseAddressOfPlane(pb, 0));
+            size_t y_s = CVPixelBufferGetBytesPerRowOfPlane(pb, 0);
+            uint8_t *uv_p = static_cast<uint8_t *>(CVPixelBufferGetBaseAddressOfPlane(pb, 1));
+            size_t uv_s = CVPixelBufferGetBytesPerRowOfPlane(pb, 1);
+            for (int y = 0; y < h; ++y) {
+                std::memset(y_p + y * y_s, 140, w);
+            }
+            for (int cy = 0; cy < h / 2; ++cy) {
+                for (int cx = 0; cx < w / 2; ++cx) {
+                    uv_p[cy * uv_s + cx * 2 + 0] = 100;
+                    uv_p[cy * uv_s + cx * 2 + 1] = 150;
+                }
+            }
+        } else {
+            uint8_t *bgra = static_cast<uint8_t *>(CVPixelBufferGetBaseAddress(pb));
+            size_t stride = CVPixelBufferGetBytesPerRow(pb);
+            for (int y = 0; y < h; ++y) {
+                for (int x = 0; x < w; ++x) {
+                    bgra[y * stride + x * 4 + 0] = 25;
+                    bgra[y * stride + x * 4 + 1] = 120;
+                    bgra[y * stride + x * 4 + 2] = 210;
+                    bgra[y * stride + x * 4 + 3] = 255;
+                }
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(pb, 0);
+
+        const CFIndex ref_before = CFGetRetainCount(pb);
+        RawFrameLease lease;
+        REQUIRE(AVFCamera::wrap_cv_pixel_buffer_lease(pb, 2.5, lease));
+        CHECK(CFGetRetainCount(pb) == ref_before + 1);
+        CHECK(lease.is_valid());
+        CHECK(lease.timestamp == doctest::Approx(2.5));
+        CHECK(lease.view.format == c.exp_fmt);
+        CHECK(lease.view.color_range == c.exp_range);
+        CHECK(lease.view.width == w);
+        CHECK(lease.view.height == h);
+        CHECK_FALSE(lease.view.horizontal_flip);
+
+        std::vector<float> tensor(plane * 3, 0.0f);
+        REQUIRE(sample_raw_to_bgr_tensor_f32(
+            lease.view, 0.0, 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0, tensor.data(), w, h
+        ));
+        if (c.exp_fmt == PixelFormat::BGRA8) {
+            CHECK(tensor[0 * plane + 0] == doctest::Approx(25.0f));
+            CHECK(tensor[1 * plane + 0] == doctest::Approx(120.0f));
+            CHECK(tensor[2 * plane + 0] == doctest::Approx(210.0f));
+        } else {
+            // Check sampled YUV channels produce expected non-zero BGR ordering (R > G > B for U=100, V=150)
+            CHECK(tensor[2 * plane + 0] > tensor[1 * plane + 0]);
+            CHECK(tensor[1 * plane + 0] > tensor[0 * plane + 0]);
+        }
+
+        lease.reset();
+        CHECK(CFGetRetainCount(pb) == ref_before);
+        CFRelease(pb);
+    }
+}
+#endif

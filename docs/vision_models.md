@@ -6,56 +6,59 @@ This document details the hardware camera ingestion pipelines, neural network mo
 
 ## 1. Camera Ingestion Architecture & Color Formats
 
-Different OS and capture backends deliver video frames in varying color spaces and initialization states. The ingestion layer normalizes all incoming frames into **packed / interleaved BGR8** working buffers (`GazeFrameData::camera_raw_bgr`) before dispatching to neural inference and diagnostic preview pipelines.
+Different OS and capture backends deliver video frames in varying native color spaces (`NV12`, `I420`, `YUY2`, `BGRA8`, `RGBA8`, `BGR8`, `RGB8`), ranges (`FULL`, `VIDEO_BT601`, `VIDEO_BT709`), and signed scanline strides. Instead of copying and converting entire camera frames up front, the ingestion layer wraps OS buffers in move-only `RawFrameLease` handles exposing a non-owning `RawFrameView`, and `src/core/raw_frame_sampler.cpp` performs fused sparse affine sampling directly into ONNX float32 input tensors.
 
 ```mermaid
 flowchart TD
-    subgraph OS["OS Video Capture Layer"]
-        AVF["macOS AVFoundation<br/>(CameraFeed)"]
-        WMF["Windows Media Foundation<br/>(WMFCamera)"]
-        W3C["Web Browser API<br/>(getUserMedia / Canvas)"]
-        CAM2["Android Camera2<br/>(NDK / JNI)"]
+    subgraph OS["Zero-Copy OS / Web Capture Layer"]
+        AVF["macOS / iOS AVFCamera<br/>(CVPixelBufferRef Lease: 420f/420v/32BGRA)"]
+        WMF["Windows WMFCamera<br/>(IMFSample Lease: NV12/YUY2/RGB24)"]
+        V4L2["Linux V4L2Camera<br/>(4-Slot MMAP Ring: NV12/YUYV/BGR24/RGB24)"]
+        NDK["Android NDKCamera<br/>(AImageReader Lease: YUV_420_888)"]
+        WEB["Web Worker<br/>(VideoFrame NV12/I420 or Transferable RGBA8)"]
     end
 
-    subgraph NORM["Normalization & Double-Buffered Pool"]
-        CONV["Format Normalizer & Stride Fixer"]
-        BUF["Packed BGR8 Working Buffer<br/>(camera_raw_bgr in GazeFrameData)"]
+    subgraph SAMP["Fused Sparse Affine Sampler (src/core/raw_frame_sampler.cpp)"]
+        LEASE["RawFrameLease / RawFrameView<br/>(Zero Full-Frame Conversion or Rotation)"]
+        SPARSE["Fused Mount Roll + Unroll + Inline YUV/RGB->BGR + uint8 Quant"]
     end
 
-    subgraph ONNX["ONNX Runtime (ORT) Model Preprocessors"]
-        T_YN["YuNet Tensor<br/>[1, 3, 640, 640] NCHW"]
+    subgraph ONNX["ONNX Runtime (ORT) Model Tensors"]
+        T_YN["YuNet Tensor (SEEKING only)<br/>[1, 3, 640, 640] NCHW"]
         T_LM["Landmark Tensor<br/>[1, 3, 60, 60] NCHW"]
         T_GM["Gaze Tensors (x2)<br/>[1, 3, 60, 60] NCHW"]
         T_EM["Eye State Tensors (x2)<br/>[1, 3, 32, 32] NCHW"]
     end
 
-    subgraph DEBUG["Diagnostic Previews & Side Outputs"]
-        PREV_CAM["Full Camera Preview Texture<br/>(VisionServer RGB Image)"]
-        PREV_FACE["Face Crop Preview<br/>(GazeFrame 160x128 BGR)"]
-        PREV_EYE_L["Left Eye Crop Preview<br/>(GazeFrame 60x60 BGR)"]
-        PREV_EYE_R["Right Eye Crop Preview<br/>(GazeFrame 60x60 BGR)"]
+    subgraph DEBUG["On-Demand Debug Outputs (set_debug_outputs_requested(true))"]
+        PREV_CAM["Oriented Camera Preview<br/>(RGB8 debug_preview_size, default 320x240)"]
+        PREV_FACE["Face Crop Preview<br/>(GazeFrame 160x128 RGB8)"]
+        PREV_EYE_L["Left Eye Crop Preview<br/>(GazeFrame 60x60 RGB8)"]
+        PREV_EYE_R["Right Eye Crop Preview<br/>(GazeFrame 60x60 RGB8)"]
     end
 
-    AVF & WMF & W3C & CAM2 --> CONV --> BUF
-    BUF --> T_YN & T_LM & T_GM & T_EM
-    BUF -.-> PREV_CAM
-    BUF -.-> PREV_FACE
-    BUF -.-> PREV_EYE_L & PREV_EYE_R
+    AVF & WMF & V4L2 & NDK & WEB --> LEASE --> SPARSE
+    SPARSE --> T_YN & T_LM
+    SPARSE --> T_GM --> T_EM
+    LEASE -. "debug_outputs_requested" .-> PREV_CAM
+    SPARSE -. "debug_outputs_requested" .-> PREV_FACE & PREV_EYE_L & PREV_EYE_R
 ```
 
-### 1.1. Zero-Allocation Memory Model
-All frame payloads, intermediate hint-rotation scratchpads (`rotated_frame_bgr`), dense eye crops, and neural input tensor memory (`input_tensor_data`) are **statically preallocated** within `GazeFrameData` instances managed by a lock-free `Pool<GazeFrameData>`. No heap allocations or dynamic reallocations occur during the steady-state per-frame inference loop.
+### 1.1. Zero-Copy Lease & Preallocated Tensor Memory Model
+Camera capture never allocates or duplicates full-resolution frames on the Godot main thread:
+- **Short-Lived OS Leases (`RawFrameLease`)**: `VisionServer::grab_camera_frame_lease()` hands an RAII lease directly into `GazeFrameData::raw_frame`, the worker sparse-samples the required crop regions, and `GazeTrackingPipeline` resets the lease immediately when the frame finishes (~5 ms lifetime on `TRACKING`).
+- **Preallocated Inference Buffers**: Tensor scratch buffers (`yunet_input_tensor`, `landmark_input_tensor`, `adas_left_eye_60_tensor`, `adas_right_eye_60_tensor`, `left_eye_32_tensor`, `right_eye_32_tensor`) are statically owned inside `GazePipelineCore` / `Pool<GazeFrameData>` with zero per-frame heap churn.
+- **No Duplicate GPU Eye Sampling**: `EyeState` (`32x32`) downsamples directly from the already-sampled `60x60` planar BGR `float32` tensors (`downsample_nchw_60_to_eye_state_32`).
 
 ### 1.2. Platform-Specific Camera Ingestion Details
 
-| Backend / OS | Raw Capture Format | Initialization Characteristics | Normalization Action in `godot-gaze` |
+| Backend / OS | Raw Capture Format | Lease & Synchronization Mechanism | Sampling Action in `godot-gaze` |
 | :--- | :--- | :--- | :--- |
-| **macOS (AVFoundation)** | `FEED_RGBA_IMAGE` (`datatype == 1`) / `FORMAT_RGBA8` | First grabbed frame is a $4\times4$ placeholder before full resolution ($1920\times1080$) frames start arriving. | Duplicate/convert to `FORMAT_RGB8`, swap $R \leftrightarrow B$ channels to produce packed BGR8. |
-| **Windows (WMF)** | `MFVideoFormat_RGB24` (`[B, G, R]` bytes, via `MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING` from `NV12`/`YUY2`/`MJPG`) | Dedicated MTA capture thread with closest-match `MF_MT_FRAME_SIZE` negotiation; non-blocking latest-frame swap in `grab_frame()`. | Unpack signed/padded `MF_MT_DEFAULT_STRIDE` (`stride < 0` bottom-up DIB or `stride > 0` top-down) via `unpack_bgr24_strided()` to packed BGR8. |
-| **Linux (V4L2)** | Godot `CameraServer` / `GodotCamera` | Enumerates Linux Video4Linux2 feeds via Godot `CameraServer`. | Normalize RGBA/RGB/R8/NV12 feeds into packed BGR8. |
-| **Web (Emscripten / Canvas)** | `HTMLVideoElement` / RGBA Canvas | Browser `getUserMedia` video element streams into OffscreenCanvas. | Read RGBA pixel data, extract 3-channel BGR buffer in Worker WASM core. |
-| **Android (Camera2)** | `YUV_420_888` / `NV21` via Godot `CameraServer` | ImageReader surface with stride padding. | Convert YUV/NV21 or RGBA to packed BGR8. |
-| **iOS (AVFoundation)** | `CameraServer` (`FEED_YCBCR_IMAGE` / `FEED_RGBA_IMAGE`) | Mobile front-camera feed via Godot `CameraServer`. | Convert YCbCr (BT.601 NV12) or RGBA to packed BGR8. |
+| **macOS & iOS (`AVFCamera`)** | `420f` (`NV12` `FULL`), `420v` (`NV12` `VIDEO_BT601`), fallback `32BGRA` (`BGRA8`) | `AVCaptureVideoDataOutput` serial GCD queue; skips `<16x16` placeholders; locks `CVPixelBufferRef` read-only and unlocks + `CFRelease`s on `RawFrameLease::reset()`. | Sparse-sampled directly via `RawFrameSampler` (zero `CameraServer` GPU readback). |
+| **Windows (`WMFCamera`)** | `MFVideoFormat_NV12`, `MFVideoFormat_YUY2`, fallback `MFVideoFormat_RGB24` | Dedicated MTA capture thread storing latest `IMFSample*`; locks via `IMF2DBuffer::Lock2D` (fallback `IMFMediaBuffer::Lock`) and balances `MFStartup`/`MFShutdown` per lease. | Inline YUV/signed-stride BGR decode on sampled pixels only (`+stride` or bottom-up `-stride`). |
+| **Linux (`V4L2Camera`)** | `V4L2_PIX_FMT_NV12`, `YUYV`, `BGR24`, `RGB24` | Pure `<linux/videodev2.h>` 4-slot `V4L2_MEMORY_MMAP` ring with `poll()` + `VIDIOC_DQBUF`; `V4L2RingTracker` requeues slots via `VIDIOC_QBUF` on eviction and lease release. | Zero-copy mmap buffer read directly by `RawFrameSampler`. |
+| **Android (`NDKCamera`)** | `AIMAGE_FORMAT_YUV_420_888` (`NV12` fast-path or `I420`/`NV21`) | `ACameraManager` + `AImageReader` (`maxImages = 4`); lease holds `AImage*` and `shared_ptr<AndroidReaderHolder>`, calling `AImage_delete` before `AImageReader_delete`. | `build_android_yuv420_view()` maps planar/semi-planar U/V strides directly. |
+| **Web (`gaze_bridge.js` / Worker)** | WebCodecs `VideoFrame` (`NV12`/`I420`) with transferable `RGBA8` `ImageData` fallback | Worker copies `VideoFrame` planes into reusable WASM memory (`videoFrame.copyTo()` + `close()`) or transfers `ArrayBuffer` without cloning. | `gaze_worker_core.wasm` runs identical `GazePipelineCore` + `RawFrameSampler`. |
 
 ---
 

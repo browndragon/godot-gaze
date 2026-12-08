@@ -207,7 +207,7 @@ def run_command_and_log(target, source, env):
 VariantDir(gaze_variant_dir + "/tests", "tests", duplicate=0)
 
 # Add doctest and stb include path to core_env
-core_env.Append(CPPPATH=["#src/macos", "#src/ios", "#src/windows", "#src/android", "#thirdparty/doctest", "#thirdparty/stb", "#thirdparty/godot-cpp/include", "#thirdparty/godot-cpp/gen/include"])
+core_env.Append(CPPPATH=["#src/macos", "#src/ios", "#src/windows", "#src/linux", "#src/android", "#thirdparty/doctest", "#thirdparty/stb", "#thirdparty/godot-cpp/include", "#thirdparty/godot-cpp/gen/include"])
 
 # Configure native test target binaries (only on non-web platforms)
 if env["platform"] != "web":
@@ -228,7 +228,6 @@ if env["platform"] != "web":
     
     # 3. Include native tests on non-web platforms
     native_excludes = [
-        "godot_camera.cpp",
         "gaze_processors.cpp",
         "gaze_tracker_native.cpp",
         "vision_server.cpp",
@@ -246,6 +245,14 @@ if env["platform"] != "web":
 
     if env["platform"] == "windows":
         for f in Glob("#src/windows/*.cpp"):
+            if os.path.basename(str(f)).startswith("gaze_display_server_"):
+                continue
+            rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
+            obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
+            test_objs.append(core_env.Object(target=obj_file, source=f))
+
+    if env["platform"] == "linux":
+        for f in Glob("#src/linux/*.cpp"):
             if os.path.basename(str(f)).startswith("gaze_display_server_"):
                 continue
             rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)

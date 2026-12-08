@@ -92,6 +92,7 @@ env.Append(
         "#src/macos",
         "#src/ios",
         "#src/windows",
+        "#src/linux",
         "#src/android",
         "#src/web",
         "#src/godot",
@@ -219,6 +220,10 @@ if env["platform"] != "web":
         ]
         env.Append(LINKFLAGS=ios_flags)
         core_env.Append(LINKFLAGS=ios_flags)
+    elif env["platform"] == "android":
+        android_libs = ["camera2ndk", "mediandk"]
+        env.Append(LIBS=android_libs)
+        core_env.Append(LIBS=android_libs)
 
 doc_data = env.GodotCPPDocData("src/gen/doc_data.gen.cpp", source=Glob("project/docs/classref/*.xml"))
 
@@ -238,7 +243,7 @@ core_objs = _compile_layer_objs(core_env, "src/core/*.cpp")
 
 native_objs = []
 if env["platform"] != "web":
-    native_excludes = {"godot_camera.cpp", "gaze_processors.cpp", "gaze_tracker_native.cpp", "vision_server.cpp", "wmf_camera.cpp"}
+    native_excludes = {"gaze_processors.cpp", "gaze_tracker_native.cpp", "vision_server.cpp", "wmf_camera.cpp"}
     if env["platform"] in ("android", "windows"):
         native_excludes.add("platform_ort.fallback.cpp")
     native_objs.extend(_compile_layer_objs(core_env, "src/native/*.cpp", native_excludes))
@@ -249,6 +254,14 @@ macos_objs = _compile_layer_objs(core_env, "src/macos/*.mm", ext=".mm") if env["
 ios_objs = _compile_layer_objs(core_env, "src/ios/*.mm", ext=".mm") if env["platform"] == "ios" else []
 windows_objs = [
     obj for s in (Glob("src/windows/*.cpp") if env["platform"] == "windows" else [])
+    if not os.path.basename(str(s)).startswith("gaze_display_server_")
+    for obj in [core_env.SharedObject(
+        target=os.path.join(gaze_variant_dir, os.path.relpath(str(s), "src").replace(".cpp", core_env["SHOBJSUFFIX"])),
+        source=s,
+    )]
+]
+linux_objs = [
+    obj for s in (Glob("src/linux/*.cpp") if env["platform"] == "linux" else [])
     if not os.path.basename(str(s)).startswith("gaze_display_server_")
     for obj in [core_env.SharedObject(
         target=os.path.join(gaze_variant_dir, os.path.relpath(str(s), "src").replace(".cpp", core_env["SHOBJSUFFIX"])),
@@ -283,7 +296,7 @@ if env["platform"] in ("macos", "ios"):
     ):
         thirdparty_objc_objs.append(core_env.SharedObject(source=os.path.join(gaze_variant_dir, objc_src)))
 
-library_objs = core_objs + native_objs + macos_objs + ios_objs + windows_objs + android_objs + godot_objs + [doc_obj] + thirdparty_objc_objs
+library_objs = core_objs + native_objs + macos_objs + ios_objs + windows_objs + linux_objs + android_objs + godot_objs + [doc_obj] + thirdparty_objc_objs
 
 if env["platform"] == "web":
     env.Replace(SHLIBPREFIX="")

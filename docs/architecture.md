@@ -20,11 +20,11 @@ flowchart TD
 
     subgraph L3["Layer 3: Godot GDExtension Servers & Platform Backends"]
         GS["GazeServer Singleton<br/>(Coordinates GazeTrackingState, GazePipelineRunner, GazePointerController)"]
-        VS["VisionServer Singleton<br/>(Frame Ingestion & Textures)"]
+        VS["VisionServer Singleton<br/>(Direct Native Camera Leases & On-Demand Preview Texture)"]
         GDS["GazeDisplayServer<br/>(Window Pixel (win_px) Platform Abstraction)"]
         MGE["MouseGazeEmulation<br/>(Pointer Stillness Arbitration)"]
         JS["Web Worker Bridge<br/>(WebBindingState / gaze_bridge.js)"]
-        WIN["Windows Backend<br/>(Per-Monitor DPI Display & Async WMFCamera)"]
+        CAM["Platform Native Capture<br/>(AVFCamera / WMFCamera / V4L2Camera / NDKCamera)"]
     end
 
     subgraph L2["Layer 2: Native ML Inference & Pipeline"]
@@ -38,9 +38,9 @@ flowchart TD
 
     subgraph L1["Layer 1: Core Math & Utilities (Zero-Dependency C++)"]
         PE["ProjectionEngine & ScreenProjector<br/>(Ray-Plane & Viewport Pixel Math)"]
-        MD["MathDefs, GazeBasis3D, Rodrigues, Warper<br/>(POD Math & Image Geometry)"]
+        MD["MathDefs, GazeBasis3D, RawFrameSampler<br/>(POD Math & Fused Sparse Affine Sampler)"]
         PL["Pool & AtomicMailbox<br/>(Lock-Free Inter-Thread Queues)"]
-        GFD["GazeFrameData POD<br/>(Double-Buffered Frame Payloads)"]
+        GFD["GazeFrameData + RawFrameLease<br/>(Zero-Copy Buffer Lease & Frame Payloads)"]
         MSA["MouseStillnessArbitrator<br/>(Anchor Bubble Motion Thresholding)"]
     end
 
@@ -69,8 +69,8 @@ flowchart TD
 
 3. **Layer 3 (Platforms & Servers - `src/godot/`, `src/macos/`, `src/windows/`, `src/linux/`, `src/android/`, `src/ios/`, `src/web/`):**
    - Implements Godot's server architecture (`GazeServer`, `VisionServer`, `GazeDisplayServer`) with `GazeServer` decomposed into focused collaborators (`GazeTrackingState`, `GazePipelineRunner`, `GazePointerController`) using non-recursive `std::mutex` guards and unlocked callbacks, and `GazeDisplayServer` selecting platform display overrides statically via per-platform `.cpp` linkage.
-   - Manages platform camera feeds (Windows Media Foundation, Godot CameraFeed, Web `getUserMedia`).
-   - Normalizes hardware capture frames to packed BGR8 working buffers (see [Vision Models & Camera Ingestion Specification](vision_models.md#1-camera-ingestion-architecture--color-formats)).
+   - Manages direct OS camera leases across all native platforms (`AVFCamera` on macOS/iOS, `WMFCamera` on Windows, `V4L2Camera` on Linux, `NDKCamera` on Android) plus WebCodecs `VideoFrame` / transferable `RGBA8` on Web, without routing webcam frames through Godot `CameraServer` GPU textures.
+   - Hands `RawFrameLease` views directly to Layer 1 sparse sampling without full-frame CPU color conversions or rotations (see [Vision Models & Camera Ingestion Specification](vision_models.md#1-camera-ingestion-architecture--color-formats)).
 
 4. **Layer 4 (High-Level Nodes & Events - `src/godot/` & downstream scenes):**
    - `GazeTracker` declarative node and `GazeTracker.track_node()` lifecycle manager.
@@ -89,29 +89,30 @@ sequenceDiagram
     participant WorkerThread as GazeTrackingPipeline Worker Thread
     participant ResultsMailbox as AtomicMailbox<GazeFrameData*>
 
-    Note over MainThread,WorkerThread: Frame Ingestion & Dispatch
-    MainThread->>RequestMailbox: push_frame_request(frame_data)
+    Note over MainThread,WorkerThread: Zero-Copy Lease Ingestion & Dispatch
+    MainThread->>RequestMailbox: push_frame_request(frame_data with RawFrameLease)
     WorkerThread->>RequestMailbox: take(data) (Lock-Free)
-    Note over WorkerThread: 1. Counter-rotate frame for Roll<br/>2. YuNet Face Detection<br/>3. ADAS 35-pt Landmark Regression<br/>4. Levenberg-Marquardt PnP Head Pose<br/>5. Dense 60x60 Eye Crops<br/>6. Eye Openness & Gaze Estimation
+    Note over WorkerThread: 1. Fused Sparse Affine Sampling (RawFrameView -> ORT Tensors)<br/>2. YuNet Face Detection (SEEKING only)<br/>3. ADAS 35-pt Landmark Regression (60x60)<br/>4. SQPnP / LM PnP Head Pose (CPU)<br/>5. Dense 60x60 Eye Crops -> 32x32 Eye State & ADAS Gaze<br/>6. Optional Debug Preview (320x240 RGB8) & Crops (if requested)
+    WorkerThread->>WorkerThread: raw_frame.reset() (Release OS buffer lease immediately)
     WorkerThread->>ResultsMailbox: push_result(data) (Lock-Free)
     MainThread->>ResultsMailbox: pop_result(&out_res) (Every _process frame)
-    MainThread->>MainThread: Update Spatial RIDs & Screen Projections
+    MainThread->>MainThread: Update Spatial RIDs, Projections & Optional Preview Texture
 ```
 
-- **Lock-Free Pipeline Execution:** The background inference worker thread communicates with Godot exclusively via `AtomicMailbox<GazeFrameData*>`. The worker loop never acquires any `GazeServer` component mutex.
+- **Lock-Free Pipeline Execution:** The background inference worker thread communicates with Godot exclusively via `AtomicMailbox<GazeFrameData*>`. The worker loop never acquires any `GazeServer` component mutex and releases each `RawFrameLease` as soon as sparse sampling and inference complete.
 - **Component Mutex Safety:** `GazeTrackingState`, `GazePipelineRunner`, and `GazePointerController` each guard their internal state with a non-recursive `std::mutex`, never nest locks, and release all locks before dispatching Godot signals, `GazeEventFactory` calls, `Input::parse_input_event()`, `GazeDisplayServer::parse_mouse_*()`, or `ResourceLoader::load()`.
 
 ---
 
-## 4. Hardware & Memory Model: Why CPU RAM is the Common Denominator
+## 4. Hardware & Memory Model: Zero-Copy Native Capture + Sparse CPU Sampling
 
 Our tracking pipeline is a multi-stage **hybrid pipeline**:
-$$\text{Camera Frame} \xrightarrow{\text{CPU}} \text{YuNet CNN} \xrightarrow{\text{CPU Transform}} \text{ADAS LM CNN} \xrightarrow{\text{CPU PnP Solver}} \text{ADAS GazeNet CNN} \xrightarrow{\text{Screen Projection}}$$
+Camera Frame (`RawFrameLease`) -> Fused Sparse Affine Sampler -> YuNet / Landmark CNN -> CPU SQPnP Solver -> GazeNet / EyeState CNN -> Screen Projection
 
-### Why Zero-Copy GPU Roundtrips Were Rejected
-- **Iterative Solvers on CPU:** Head pose estimation requires a non-linear Levenberg-Marquardt / SQPnP optimization solver over 35 $(X, Y)$ landmarks. This is an iterative CPU numerical algorithm.
-- **Cross-Platform GDExtension Boundaries:** Passing GPU textures directly into neural execution providers (e.g. DirectML, Metal, WebGPU) without CPU readbacks requires compute shaders for intermediate bounding-box rotations and eye crops across macOS, Windows, Android, and WebAssembly.
-- **Contiguous CPU Memory:** Pre-allocating contiguous BGR buffers (`GazeFrameData::camera_raw_bgr`, `GazeFrameData::rotated_frame_bgr`) provides zero-allocation steady-state performance at 60 FPS without GPU $\leftrightarrow$ CPU synchronization pipeline bubbles.
+### Why CPU Sparse Sampling + Direct OS Capture Beats GPU Neural Inference Here
+- **Iterative Solvers on CPU:** Head pose estimation requires a non-linear SQPnP / Levenberg-Marquardt optimization solver over 35 `(X, Y)` landmarks between the Landmark CNN and Gaze CNN (`head_pose_angles`).
+- **Sparse Pixel Footprint:** Instead of copying, rotating, or uploading a full 1080p frame (2.07M pixels), `RawFrameView` preserves the OS buffer's native format (`NV12`, `I420`, `YUY2`, `BGRA8`, `BGR8`, `RGB8`) and signed stride. `RawFrameSampler` touches only `3 x 60 x 60` + `2 x 60 x 60` pixels during steady-state `TRACKING` (~1% of a 1080p frame) directly into ONNX input tensors.
+- **Zero-Cost Production vs. Unified Debug Path:** Production never pays full-frame preview conversion or crop-copy costs. When diagnostic HUD visualization is enabled via `GazeServer.set_debug_outputs_requested(true)` (refcounted across callers and honored on both Native and Web), the worker runs through the exact same `GazePipelineCore` path and emits an oriented downscaled `RGB8` preview (`GazePipelineConfig.debug_preview_size`, default `320x240`) alongside `60x60` eye crops in lockstep with the solved landmarks, eliminating 1-frame overlay skew.
 
 ---
 
@@ -123,11 +124,11 @@ For Godot Web exports (HTML5 / WebAssembly):
 flowchart LR
     subgraph Worker["Dedicated Web Worker (gaze_worker.js)"]
         ORTW["Self-Hosted onnxruntime-web<br/>(WASM EP, 4 .ort Models)"]
-        CoreW["gaze_worker_core.wasm<br/>(src/core/ GazePipelineCore + SQPnP)"]
+        CoreW["gaze_worker_core.wasm<br/>(src/core/ GazePipelineCore + RawFrameSampler)"]
     end
 
     subgraph BrowserJS["Browser Main Thread (gaze_bridge.js)"]
-        Cam["getUserMedia / MockVisionServer<br/>RGBA Frames"]
+        Cam["MediaStreamTrackProcessor VideoFrame (NV12/I420)<br/>or Transferable RGBA8 Canvas / MockVisionServer"]
     end
 
     subgraph GodotWASM["Godot C++ GDExtension (WebAssembly)"]
@@ -141,13 +142,14 @@ flowchart LR
 ```
 
 1. **Main-Thread Camera & DOM Bridge (`gaze_bridge.js`):**
-   - Manages browser permissions, `navigator.mediaDevices.getUserMedia` capture (or receives `MockVisionServer` frames in `web_test` builds), screen-space CSS `win_px` canvas geometry (`getCanvasScreenRect()`), and passive DOM pointer listeners (`window.__gaze_last_mouse_*`).
+   - Manages browser permissions, off-main-thread `MediaStreamTrackProcessor` `VideoFrame` transfer (with automatic transferable `RGBA8` `ImageData` fallback or `MockVisionServer` injection in `web_test` builds), screen-space CSS `win_px` canvas geometry (`getCanvasScreenRect()`), and passive DOM pointer listeners (`window.__gaze_last_mouse_*`).
    - Owns zero pipeline math and performs no `console.*` monkey-patching or DOM debug overlays (Godot's `debug_cam_feed.tscn` renders on-demand preview/eye-crop buffers inside the engine viewport).
 
 2. **Dedicated Web Worker & Shared Pure-C++ Core (`gaze_worker.js` + `gaze_worker_core.wasm`):**
    - Loads all 4 `.ort` models from Godot's `ProjectSettings` (`gaze/models/*`) through self-hosted `onnxruntime-web@1.31.1` staged in `project/addons/godot-gaze/bin/web/ort/` (zero external CDN requests).
+   - Accepts transferred `VideoFrame` objects (copying `NV12`/`I420` planes via `videoFrame.copyTo()` into reusable WASM memory before `videoFrame.close()`) or transferred `RGBA8` `ArrayBuffer`s with zero full-frame JS/WASM pixel conversion loops, and reuses pre-allocated `Float32Array` tensor staging views.
    - Executes 100% of pipeline logic (YuNet pre/post-processing, 35-pt ADAS landmark regression, SQPnP 3D head pose, eye openness, ADAS gaze estimation, and canonical unrolling) via `src/core/GazePipelineCore` compiled to standalone WASM, guaranteeing native/web mathematical parity.
-   - Emits a compact 128-float typed-array packet (plus optional preview RGB and 60×60 eye-crop BGR buffers only when requested) copied into C++ via `EM_ASM` in `WebBindingState` and queued into `GazePipelineRunner`.
+   - Emits a compact 128-float typed-array packet (plus optional oriented `RGB8` preview and `60x60` `RGB8` eye-crop buffers only when `set_debug_outputs_requested(true)` is active, honoring `debug_preview_width/height` and `debug_image_throttle_interval`) copied into C++ via `EM_ASM` in `WebBindingState` and queued into `GazePipelineRunner`.
 
 ---
 

@@ -5,7 +5,6 @@
 #include <climits>
 #include <cmath>
 #include <condition_variable>
-#include <cstring>
 #include <windows.h>
 #include <mfapi.h>
 #include <mferror.h>
@@ -24,6 +23,40 @@
 namespace Gaze {
 
 namespace {
+
+struct WmfLeaseHolder {
+    IMFSample *sample = nullptr;
+    IMFMediaBuffer *buffer = nullptr;
+    IMF2DBuffer *buffer_2d = nullptr;
+    bool locked_2d = false;
+    bool locked_1d = false;
+    bool mf_started = false;
+};
+
+void release_wmf_lease(void *handle) {
+    auto *holder = static_cast<WmfLeaseHolder *>(handle);
+    if (!holder) {
+        return;
+    }
+    if (holder->locked_2d && holder->buffer_2d) {
+        holder->buffer_2d->Unlock2D();
+    } else if (holder->locked_1d && holder->buffer) {
+        holder->buffer->Unlock();
+    }
+    if (holder->buffer_2d) {
+        holder->buffer_2d->Release();
+    }
+    if (holder->buffer) {
+        holder->buffer->Release();
+    }
+    if (holder->sample) {
+        holder->sample->Release();
+    }
+    if (holder->mf_started) {
+        MFShutdown();
+    }
+    delete holder;
+}
 
 bool negotiate_best_frame_size(
     IMFSourceReader *reader,
@@ -61,7 +94,7 @@ bool negotiate_best_frame_size(
     return (out_width > 0 && out_height > 0);
 }
 
-int32_t read_current_stride(IMFSourceReader *reader, UINT32 width) {
+int32_t read_current_stride(IMFSourceReader *reader, WmfPixelFormat fmt, UINT32 width) {
     IMFMediaType *pCurrentType = nullptr;
     HRESULT hr = reader->GetCurrentMediaType((DWORD)MF_SOURCE_READER_FIRST_VIDEO_STREAM, &pCurrentType);
     if (SUCCEEDED(hr) && pCurrentType) {
@@ -72,10 +105,41 @@ int32_t read_current_stride(IMFSourceReader *reader, UINT32 width) {
             return static_cast<int32_t>(stride_u32);
         }
     }
-    // WMF DIB RGB24 defaults to bottom-up with 4-byte aligned rows when MF_MT_DEFAULT_STRIDE is absent.
+    if (fmt == WmfPixelFormat::NV12) {
+        return static_cast<int32_t>(width);
+    }
+    if (fmt == WmfPixelFormat::YUY2) {
+        return static_cast<int32_t>(((width + 1) / 2) * 4);
+    }
     const int32_t packed_row = static_cast<int32_t>(width) * 3;
     const int32_t aligned_row = (packed_row + 3) & ~3;
     return -aligned_row;
+}
+
+bool try_set_wmf_format(
+    IMFSourceReader *reader,
+    const GUID &subtype,
+    bool has_size,
+    UINT32 w,
+    UINT32 h
+) {
+    IMFMediaType *pType = nullptr;
+    HRESULT hr = MFCreateMediaType(&pType);
+    if (FAILED(hr) || !pType) {
+        return false;
+    }
+    hr = pType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+    if (SUCCEEDED(hr)) {
+        hr = pType->SetGUID(MF_MT_SUBTYPE, subtype);
+    }
+    if (SUCCEEDED(hr) && has_size) {
+        hr = MFSetAttributeSize(pType, MF_MT_FRAME_SIZE, w, h);
+    }
+    if (SUCCEEDED(hr)) {
+        hr = reader->SetCurrentMediaType((DWORD)MF_SOURCE_READER_FIRST_VIDEO_STREAM, nullptr, pType);
+    }
+    pType->Release();
+    return SUCCEEDED(hr);
 }
 
 } // namespace
@@ -261,29 +325,19 @@ void WMFCamera::capture_loop(
     UINT32 best_h = 0;
     bool has_size = negotiate_best_frame_size(reader, target_width, target_height, best_w, best_h);
 
-    IMFMediaType *pType = nullptr;
-    hr = MFCreateMediaType(&pType);
-    if (FAILED(hr) || !pType) {
-        log_error("WMFCamera_CreateMediaTypeFailed", "hr", hr);
-        cleanup();
-        signal_init(false);
-        return;
+    WmfPixelFormat active_fmt = WmfPixelFormat::NV12;
+    bool fmt_ok = try_set_wmf_format(reader, MFVideoFormat_NV12, has_size, best_w, best_h);
+    if (!fmt_ok) {
+        active_fmt = WmfPixelFormat::YUY2;
+        fmt_ok = try_set_wmf_format(reader, MFVideoFormat_YUY2, has_size, best_w, best_h);
+    }
+    if (!fmt_ok) {
+        active_fmt = WmfPixelFormat::RGB24;
+        fmt_ok = try_set_wmf_format(reader, MFVideoFormat_RGB24, has_size, best_w, best_h);
     }
 
-    hr = pType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-    if (SUCCEEDED(hr)) {
-        hr = pType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB24);
-    }
-    if (SUCCEEDED(hr) && has_size) {
-        hr = MFSetAttributeSize(pType, MF_MT_FRAME_SIZE, best_w, best_h);
-    }
-    if (SUCCEEDED(hr)) {
-        hr = reader->SetCurrentMediaType((DWORD)MF_SOURCE_READER_FIRST_VIDEO_STREAM, nullptr, pType);
-    }
-    pType->Release();
-
-    if (FAILED(hr)) {
-        log_error("WMFCamera_SetMediaTypeFailed", "hr", hr);
+    if (!fmt_ok) {
+        log_error("WMFCamera_SetMediaTypeFailed");
         cleanup();
         signal_init(false);
         return;
@@ -291,7 +345,6 @@ void WMFCamera::capture_loop(
 
     signal_init(true);
 
-    std::vector<unsigned char> staging_bgr;
     while (capture_running.load()) {
         DWORD streamIndex = 0;
         DWORD flags = 0;
@@ -316,60 +369,37 @@ void WMFCamera::capture_loop(
             continue;
         }
 
-        IMFMediaBuffer *pBuffer = nullptr;
-        hr = pSample->GetBufferByIndex(0, &pBuffer);
-        if (SUCCEEDED(hr) && pBuffer) {
-            BYTE *pData = nullptr;
-            DWORD currentLen = 0;
-            hr = pBuffer->Lock(&pData, nullptr, &currentLen);
-            if (SUCCEEDED(hr) && pData) {
-                IMFMediaType *pCurrentType = nullptr;
-                UINT32 w = best_w;
-                UINT32 h = best_h;
-                if (SUCCEEDED(reader->GetCurrentMediaType((DWORD)MF_SOURCE_READER_FIRST_VIDEO_STREAM, &pCurrentType)) && pCurrentType) {
-                    MFGetAttributeSize(pCurrentType, MF_MT_FRAME_SIZE, &w, &h);
-                    pCurrentType->Release();
-                }
-                if (w == 0 || h == 0) {
-                    w = static_cast<UINT32>(target_width);
-                    h = static_cast<UINT32>(target_height);
-                }
-
-                const int32_t stride_bytes = read_current_stride(reader, w);
-                RawFrameView test_view = RawFrameView::from_packed_buffer(
-                    PixelFormat::BGR8,
-                    reinterpret_cast<const uint8_t *>(pData),
-                    static_cast<size_t>(currentLen),
-                    static_cast<int>(w),
-                    static_cast<int>(h),
-                    stride_bytes,
-                    false
-                );
-                const bool valid_raw = test_view.is_valid();
-                if (valid_raw) {
-                    staging_bgr.assign(
-                        reinterpret_cast<const uint8_t *>(pData),
-                        reinterpret_cast<const uint8_t *>(pData) + static_cast<size_t>(currentLen)
-                    );
-                }
-
-                pBuffer->Unlock();
-
-                if (valid_raw) {
-                    auto now_sample = std::chrono::steady_clock::now();
-                    double current_time = std::chrono::duration<double>(now_sample.time_since_epoch()).count();
-                    std::lock_guard<std::mutex> lock(frame_mutex);
-                    std::swap(latest_frame_buffer, staging_bgr);
-                    latest_width = static_cast<int>(w);
-                    latest_height = static_cast<int>(h);
-                    latest_stride = stride_bytes;
-                    latest_timestamp = current_time - start_time;
-                    has_new_frame = true;
-                }
-            }
-            pBuffer->Release();
+        IMFMediaType *pCurrentType = nullptr;
+        UINT32 w = best_w;
+        UINT32 h = best_h;
+        if (SUCCEEDED(reader->GetCurrentMediaType((DWORD)MF_SOURCE_READER_FIRST_VIDEO_STREAM, &pCurrentType)) && pCurrentType) {
+            MFGetAttributeSize(pCurrentType, MF_MT_FRAME_SIZE, &w, &h);
+            pCurrentType->Release();
         }
-        pSample->Release();
+        if (w == 0 || h == 0) {
+            w = static_cast<UINT32>(target_width);
+            h = static_cast<UINT32>(target_height);
+        }
+
+        const int32_t stride_bytes = read_current_stride(reader, active_fmt, w);
+        const auto now_sample = std::chrono::steady_clock::now();
+        const double current_time = std::chrono::duration<double>(now_sample.time_since_epoch()).count();
+
+        IMFSample *evicted = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(frame_mutex);
+            evicted = latest_sample;
+            latest_sample = pSample;
+            latest_width = static_cast<int>(w);
+            latest_height = static_cast<int>(h);
+            latest_stride = stride_bytes;
+            latest_format = active_fmt;
+            latest_timestamp = current_time - start_time;
+            has_new_frame = true;
+        }
+        if (evicted) {
+            evicted->Release();
+        }
     }
 
     cleanup();
@@ -381,49 +411,93 @@ bool WMFCamera::grab_frame_lease(RawFrameLease &out_lease) {
         return false;
     }
 
-    struct WmfLeaseHolder {
-        std::vector<uint8_t> data;
-    };
-    auto *holder = new WmfLeaseHolder();
+    IMFSample *sample = nullptr;
     int w = 0;
     int h = 0;
     int32_t stride = 0;
+    WmfPixelFormat fmt = WmfPixelFormat::NV12;
     double ts = 0.0;
 
     {
         std::lock_guard<std::mutex> lock(frame_mutex);
-        if (!has_new_frame || latest_frame_buffer.empty() || latest_width <= 0 || latest_height <= 0) {
-            delete holder;
+        if (!has_new_frame || !latest_sample || latest_width <= 0 || latest_height <= 0) {
             return false;
         }
-        std::swap(holder->data, latest_frame_buffer);
+        sample = latest_sample;
+        latest_sample = nullptr;
         w = latest_width;
         h = latest_height;
         stride = latest_stride;
+        fmt = latest_format;
         ts = latest_timestamp;
         has_new_frame = false;
     }
 
-    RawFrameView view = RawFrameView::from_packed_buffer(
-        PixelFormat::BGR8,
-        holder->data.data(),
-        holder->data.size(),
+    auto *holder = new WmfLeaseHolder();
+    holder->sample = sample;
+    if (SUCCEEDED(MFStartup(MF_VERSION))) {
+        holder->mf_started = true;
+    }
+
+    IMFMediaBuffer *pBuffer = nullptr;
+    if (FAILED(sample->ConvertToContiguousBuffer(&pBuffer)) || !pBuffer) {
+        release_wmf_lease(holder);
+        return false;
+    }
+    holder->buffer = pBuffer;
+
+    BYTE *pData = nullptr;
+    DWORD currentLen = 0;
+    int32_t effective_stride = stride;
+
+    IMF2DBuffer *p2d = nullptr;
+    if (SUCCEEDED(pBuffer->QueryInterface(IID_PPV_ARGS(&p2d))) && p2d) {
+        holder->buffer_2d = p2d;
+        LONG pitch = 0;
+        BYTE *scanline0 = nullptr;
+        if (SUCCEEDED(p2d->Lock2D(&scanline0, &pitch)) && scanline0 && pitch != 0) {
+            holder->locked_2d = true;
+            pData = scanline0;
+            effective_stride = static_cast<int32_t>(pitch);
+            const DWORD rows = (fmt == WmfPixelFormat::NV12)
+                ? static_cast<DWORD>(h + (h + 1) / 2)
+                : static_cast<DWORD>(h);
+            const DWORD abs_pitch = static_cast<DWORD>(pitch < 0 ? -pitch : pitch);
+            currentLen = abs_pitch * rows;
+        }
+    }
+
+    if (!holder->locked_2d) {
+        if (holder->buffer_2d) {
+            holder->buffer_2d->Release();
+            holder->buffer_2d = nullptr;
+        }
+        if (FAILED(pBuffer->Lock(&pData, nullptr, &currentLen)) || !pData) {
+            release_wmf_lease(holder);
+            return false;
+        }
+        holder->locked_1d = true;
+    }
+
+    RawFrameView view = build_wmf_raw_view(
+        fmt,
+        reinterpret_cast<const uint8_t *>(pData),
+        static_cast<size_t>(currentLen),
         w,
         h,
-        stride,
+        effective_stride,
+        ColorRange::VIDEO_BT601,
         false
     );
     if (!view.is_valid()) {
-        delete holder;
+        release_wmf_lease(holder);
         return false;
     }
 
     out_lease.view = view;
     out_lease.timestamp = ts;
     out_lease.native_handle = holder;
-    out_lease.release_fn = [](void *handle) {
-        delete static_cast<WmfLeaseHolder *>(handle);
-    };
+    out_lease.release_fn = release_wmf_lease;
     return true;
 }
 
@@ -432,12 +506,17 @@ void WMFCamera::release() {
     if (capture_thread.joinable()) {
         capture_thread.join();
     }
+    IMFSample *leftover = nullptr;
     {
         std::lock_guard<std::mutex> lock(frame_mutex);
-        latest_frame_buffer.clear();
+        leftover = latest_sample;
+        latest_sample = nullptr;
         has_new_frame = false;
         latest_width = 0;
         latest_height = 0;
+    }
+    if (leftover) {
+        leftover->Release();
     }
     if (m_initialized) {
         m_initialized = false;

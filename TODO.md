@@ -18,7 +18,7 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 - **Objective**: Create a cross-platform HUD to render live webcam frames, face landmarks, and eye crops inside Godot.
 - **Design**: Build a unified Godot Control scene (`debug_feed.tscn`).
 
-## 3. Proper Display Calibration Resource & Scene Persistence
+## 3. Proper Display Calibration Resource & Scene Persistence [DONE]
 
 - **Objective**: Persist and manage **Display Calibration** state (`GazeDeviceProfile`: physical screen size / pixel pitch, logical screen resolution, and bezel camera placement offset) via `GazeServer`. This is especially important for Web exports where physical display metrics cannot be reliably queried from the OS.
 - **Design**:
@@ -44,10 +44,10 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 - **Objective**: Introduce a configurable `gaze/models/search_paths` Project Setting to allow developers to customize where the plugin searches for model weights (e.g. `res://models` or `res://addons/godot-gaze/models`).
 - **Status**: Completed. Path resolution utility `resolve_model_path()` handles lookup order and resolves filenames sequentially.
 
-## 7. CI/CD Cross-Platform Compilation Pipeline [DONE]
+## 7. CI/CD Cross-Platform Compilation, Testing & Release Pipeline [DONE]
 
-- **Objective**: Configure a GitHub Actions build workflow using runner matrices (macOS, Windows, Linux) to compile native GDExtension binaries for all platforms on target triggers and bundle them into export packages.
-- **Status**: Completed. Workflow `.github/workflows/build.yml` compiles and bundles all binaries automatically.
+- **Objective**: Keep one unified GitHub Actions workflow (`.github/workflows/build.yml`) running tight/cheap CI tests on PRs/`main` and full multiplatform release builds (`template_debug`/`template_release`) + per-platform and combined zip packaging on `v*` tags.
+- **Status**: Completed. Automated tests run across macOS (`scons tests`), Linux (`tests/native`, `tests/python`, `tests/style`), Windows (`tests/native`), and Web (`tests/web/sidecar`), while `v*` tags build all six targets (including multi-slice iOS `.xcframework`s) and validate outputs via `scripts/package_release.py`.
 
 ## 8. Zero-Copy GPU Metal/DirectX/Vulkan Texture Pipeline [REVERTED/ABANDONED]
 
@@ -71,14 +71,14 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 
 ## X. Full multiplat strategy
 
-See [`docs/platform_matrix.md`](docs/platform_matrix.md) for the per-platform runtime semantics across all six targets (`win_px` coordinate contract, physical `mm` sources, camera ingestion, and ONNX Execution Providers). Follow-up emulator/container/hardware verification (`5.5b` in `eyecandy/TODO.md`) tracks live execution on targets beyond macOS & Chrome Web:
+See [`docs/platform_matrix.md`](docs/platform_matrix.md) for the per-platform runtime semantics and Phase 5.5b verification status across all six targets (`win_px` coordinate contract, physical `mm` sources, camera ingestion, and ONNX Execution Providers):
 
-- **macOS (`src/macos/`)**: **Primary dev platform & hardware verified** (multi-monitor global desktop origins & per-monitor `backingScaleFactor` fixed in Subphase 5.5).
-- **Web (`src/web/`)**: **Subphase 5.4/5.5 parity verified** (Dedicated Web Worker running `GazePipelineCore` WASM + self-hosted `onnxruntime-web@1.31.1`; CSS `win_px` adapter; `scons tests/web` passing in headless Chrome).
-- **Android (`src/android/`)**: **Subphase 5.5 implemented & NDK-compiled** (`AndroidRuntime` `DisplayMetrics` `xdpi`/`ydpi` + `DisplayServerAndroid` delegation; emulator E2E `tests/android_managed` tracked in follow-up `5.5b`).
-- **iOS (`src/ios/`)**: **Subphase 5.5 modernized** (iOS 15+ `UIWindowScene` backing pixels matching `DisplayServerIOS`; local Xcode Simulator build & verification tracked in follow-up `5.5b`).
-- **Linux (`src/linux/`)**: **Subphase 5.5 implemented & compiled** (`DisplayServerX11`/`DisplayServerWayland` EDID DPI + client `win_px`; Colima Linux container & desktop check tracked in follow-up `5.5b`).
-- **Windows (`src/windows/`)**: **Subphase 5.5 implemented & unit-tested** (`EnumDisplayMonitors` + `Shcore` Per-Monitor DPI + `HWND` client rect + async strided `WMFCamera`; live Windows PC webcam verification tracked in follow-up `5.5b`).
+- **macOS (`src/macos/`)**: **Primary dev platform & hardware verified** (`scons tests` 7/7 suites + multi-monitor Retina windowed suites).
+- **Web (`src/web/`)**: **Verified in headless Chrome** (Dedicated Web Worker running `GazePipelineCore` WASM + self-hosted `onnxruntime-web@1.31.1`; CSS `win_px` adapter; `scons tests/web`).
+- **Android (`src/android/`)**: **Emulator verified (`arm64-v8a` API 36)** (`AndroidRuntime` `DisplayMetrics` `xdpi`/`ydpi` + `DisplayServerAndroid` delegation; `scons tests/android_managed` passing).
+- **iOS (`src/ios/`)**: **Native Simulator verified (`arm64-simulator`), full `.app` blocked upstream** (iOS 15+ `UIWindowScene` backing pixels; `test_native.ios.simulator.arm64` passing `165/165` + `.xcframework` `.xcodeproj` export; full simulator link blocked on Godot `4.8.rc1` `ios.zip` `x86_64`/`arm64` slice mismatch).
+- **Linux (`src/linux/`)**: **Container `Xvfb` verified (`arm64`)** (`DisplayServerX11`/`DisplayServerWayland` EDID DPI + client `win_px`; Colima Ubuntu 24.04 `165/165` native + `LinuxTest` under `Xvfb` passing).
+- **Windows (`src/windows/`)**: **Implemented & pure-C++ unit-tested** (`EnumDisplayMonitors` + `Shcore` Per-Monitor DPI + `HWND` client rect + async strided `WMFCamera`; CI `tests/native` automated in Phase 5.6, live Windows PC webcam verification remains a manual hardware QA gate).
 
 ## 9. Simplify Backend Directory Layouts
 

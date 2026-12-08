@@ -20,9 +20,9 @@ Real-time, on-device eye-gaze and 6-DoF head-pose tracking GDExtension for **God
 
 ## Installation
 
-### Option 1: Prebuilt Release (`godot-gaze.zip`)
+### Option 1: Prebuilt Release (`godot-gaze-all.zip` or `godot-gaze-<platform>.zip`)
 
-1. Download `godot-gaze.zip` from the [GitHub Releases](../../releases) page.
+1. Download `godot-gaze-<platform>.zip` (or the combined `godot-gaze-all.zip`) from the [GitHub Releases](../../releases) page.
 2. Extract it into the root of your Godot project so that `addons/godot-gaze/` sits inside your `res://` directory (`res://addons/godot-gaze/gaze.gdextension`).
 3. Open your project in Godot 4, go to **Project -> Project Settings -> Plugins**, and enable **Godot Gaze**.
 
@@ -39,15 +39,15 @@ Real-time, on-device eye-gaze and 6-DoF head-pose tracking GDExtension for **God
    ```
 3. Build the GDExtension for your platform (`macos`, `linux`, `windows`, `android`, `ios`, or `web`):
    ```bash
-   scons platform=macos target=editor
    scons platform=macos target=template_debug
    scons platform=macos target=template_release
    ```
+   Godot's editor loads `template_debug` directly via `macos.debug` (matching `godot-cpp`), so no separate `target=editor` build is required.
    *(Optional)* Regenerate Doxygen + Godot Editor Class Reference XML files (`project/docs/classref/*.xml`, loaded automatically in the editor from `res://docs/classref`):
    ```bash
    ./scripts/generate_docs.sh
    ```
-4. Symlink or copy `project/addons/godot-gaze` into `<your-godot-project>/addons/godot-gaze` and enable **Godot Gaze** in **Project Settings -> Plugins**.
+4. Symlink or copy `project/addons/godot-gaze` into `<your-godot-project>/addons/godot-gaze` and enable **Godot Gaze** in **Project Settings -> Plugins**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party library and model attributions.
 
 ---
 

@@ -67,7 +67,7 @@ src/godot/vision_server_web.cpp : Implements Web HTML5 JS/Emscripten canvas capt
 		<method name="camera_start">
 			<return type="bool"></return>
 			<param index="0" name="p_camera" type="RID"></param>
-			<description>Start frame capture capture on the camera.
+			<description>Start frame capture on the camera.
 
 True if started successfully, false otherwise.
 

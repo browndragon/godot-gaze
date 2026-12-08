@@ -113,7 +113,7 @@ public:
     virtual double camera_get_fov(RID p_camera);
 
     /**
-     * @brief Start frame capture capture on the camera.
+     * @brief Start frame capture on the camera.
      * @return True if started successfully, false otherwise.
      */
     virtual bool camera_start(RID p_camera);

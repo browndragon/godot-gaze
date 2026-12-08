@@ -54,7 +54,7 @@ if [ ! -f "${YUNET_DST}" ]; then
         YUNET_ONNX="${MODELS_DIR}/face_detection_yunet_2023mar.onnx"
         curl -fsSL -o "${YUNET_ONNX}" "https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx"
         python3 -m onnxruntime.tools.convert_onnx_models_to_ort --optimization_style=Fixed "${YUNET_ONNX}" --output_dir "${MODELS_DIR}"
-        rm -f "${MODELS_DIR}/face_detection_yunet_2023mar.required_operators.config"
+        rm -f "${YUNET_ONNX}" "${MODELS_DIR}/face_detection_yunet_2023mar.required_operators.config"
     fi
 fi
 YUNET_SIZE=$(wc -c < "${YUNET_DST}" | tr -d '[:space:]')

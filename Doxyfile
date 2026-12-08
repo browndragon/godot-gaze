@@ -1,7 +1,7 @@
 # Doxygen Configuration File for Godot Gaze
 # Generated for C++ documentation extraction
 
-# Project Settings
+# Project Settings (PROJECT_NUMBER is overridden dynamically from plugin.cfg by scripts/generate_docs.sh)
 PROJECT_NAME           = "Godot Gaze"
 PROJECT_NUMBER         = "0.1.0"
 PROJECT_BRIEF          = "Advanced Gaze and Head Pose Tracking GDExtension for Godot Engine"

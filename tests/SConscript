@@ -209,8 +209,8 @@ VariantDir(gaze_variant_dir + "/tests", "tests", duplicate=0)
 # Add doctest and stb include path to core_env
 core_env.Append(CPPPATH=["#src/macos", "#src/ios", "#src/windows", "#src/android", "#thirdparty/doctest", "#thirdparty/stb", "#thirdparty/godot-cpp/include", "#thirdparty/godot-cpp/gen/include"])
 
-# Configure native test target binaries (only on non-web/non-javascript platforms)
-if env["platform"] != "javascript":
+# Configure native test target binaries (only on non-web platforms)
+if env["platform"] != "web":
     test_objs = []
     
     # 1. Compile core sources using core_env
@@ -315,6 +315,7 @@ if env["platform"] != "javascript":
         Action(run_command_and_log, varlist=["TEST_CMD"]),
         TEST_CMD=["./scripts/godot.sh", "--headless", "--timeout", "90", "-s", "addons/godot-gaze/tests/headless_benchmark.gd"]
     )
+    env.SideEffect("build/tests/.godot_serial.lock", benchmark_run)
     env.AlwaysBuild(benchmark_run)
     env.Alias("tests/benchmark", benchmark_run)
 
@@ -323,7 +324,7 @@ python_run = env.Command(
     "build/tests/logs/tests.python.log",
     [],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["pytest", "tests/gaze_test.py", "-s", "--junitxml=build/tests/artifacts/python_report.xml"]
+    TEST_CMD=["pytest", "tests", "-s", "--junitxml=build/tests/artifacts/python_report.xml"]
 )
 env.AlwaysBuild(python_run)
 env.Alias("tests/python", python_run)
@@ -335,6 +336,7 @@ godot_headless_run = env.Command(
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--headless", "--notest", "addons/godot-gaze/tests/headless_test.tscn"]
 )
+env.SideEffect("build/tests/.godot_serial.lock", godot_headless_run)
 env.AlwaysBuild(godot_headless_run)
 env.Alias("tests/godot/headless", godot_headless_run)
 
@@ -355,6 +357,7 @@ if gut_test_scripts:
         Action(run_command_and_log, varlist=["TEST_CMD"]),
         TEST_CMD=["./scripts/godot.sh", "--headless", "-gconfig=", f"-gtest={','.join(gut_test_scripts)}", "-gexit"]
     )
+    env.SideEffect("build/tests/.godot_serial.lock", godot_gut_run)
     env.AlwaysBuild(godot_gut_run)
     env.Alias("tests/godot/gut", godot_gut_run)
 
@@ -365,6 +368,7 @@ godot_overlay_run = env.Command(
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--headless", "-s", "addons/godot-gaze/tests/overlay_robustness_test.gd"]
 )
+env.SideEffect("build/tests/.godot_serial.lock", godot_overlay_run)
 env.AlwaysBuild(godot_overlay_run)
 env.Alias("tests/godot/overlay", godot_overlay_run)
 
@@ -399,7 +403,7 @@ env.AlwaysBuild(benchmark_models_run)
 env.Alias("tools/benchmark_models", benchmark_models_run)
 
 
-# Godot windowed test targets
+# Godot windowed test targets (serialized via SideEffect so -j > 1 never launches parallel GUI instances)
 windowed_test_nodes = []
 for f in Glob("#project/addons/godot-gaze/tests/windowed/*.gd"):
     test_basename = os.path.splitext(os.path.basename(str(f)))[0]
@@ -410,6 +414,7 @@ for f in Glob("#project/addons/godot-gaze/tests/windowed/*.gd"):
         Action(run_command_and_log, varlist=["TEST_CMD"]),
         TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-method", "mobile", "-s", rel_path]
     )
+    env.SideEffect("build/tests/.godot_serial.lock", w_run)
     env.AlwaysBuild(w_run)
     env.Alias(f"tests/godot/windowed/{test_basename}", w_run)
     windowed_test_nodes.append(w_run)
@@ -421,6 +426,7 @@ godot_windowed_run = env.Command(
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-method", "mobile", "-s", "addons/godot-gaze/tests/windowed_test.gd", "--mock-camera"]
 )
+env.SideEffect("build/tests/.godot_serial.lock", godot_windowed_run)
 env.AlwaysBuild(godot_windowed_run)
 windowed_test_nodes.append(godot_windowed_run)
 env.Alias("tests/godot/windowed", windowed_test_nodes)
@@ -432,6 +438,7 @@ godot_camera_exit_run = env.Command(
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-method", "mobile", "-s", "addons/godot-gaze/tests/camera_exit_test.gd"]
 )
+env.SideEffect("build/tests/.godot_serial.lock", godot_camera_exit_run)
 env.AlwaysBuild(godot_camera_exit_run)
 env.Alias("tests/godot/camera_exit", godot_camera_exit_run)
 
@@ -442,6 +449,7 @@ godot_scene_exit_run = env.Command(
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--no-headless", "--notest", "--rendering-method", "mobile", "addons/godot-gaze/tests/test.tscn", "--run-automated-toggles"]
 )
+env.SideEffect("build/tests/.godot_serial.lock", godot_scene_exit_run)
 env.AlwaysBuild(godot_scene_exit_run)
 env.Alias("tests/godot/scene_exit", godot_scene_exit_run)
 
@@ -503,12 +511,13 @@ godot_movies_run = env.Command(
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--headless", "-s", "addons/godot-gaze/tests/test_godot_movies.gd"]
 )
+env.SideEffect("build/tests/.godot_serial.lock", godot_movies_run)
 env.AlwaysBuild(godot_movies_run)
 env.Alias("tests/godot_movies", godot_movies_run)
 
 # Standard local quick tests run (native + python + headless + movies + style)
 local_tests = ["tests/python", "tests/style"]
-if env["platform"] != "javascript":
+if env["platform"] != "web":
     local_tests.extend(["tests/native", "tests/benchmark", "tests/godot_movies", "tests/godot/headless"])
     if gut_test_scripts:
         local_tests.append("tests/godot/gut")
@@ -520,7 +529,7 @@ env.Alias("test", local_tests)
 all_tests = ["tests/python", "tests/style", "tests/godot/headless", "tests/godot_movies", "tests/godot/windowed", "tests/web", "tests/android_managed"]
 if gut_test_scripts:
     all_tests.append("tests/godot/gut")
-if env["platform"] != "javascript":
+if env["platform"] != "web":
     all_tests.extend(["tests/native", "tests/benchmark"])
 env.Alias("tests/all", all_tests)
 

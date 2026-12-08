@@ -1,14 +1,249 @@
-name: Compile GDExtension and Package Release
+name: Build, Test & Package Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
+env:
+  GODOT_VERSION: '4.8-rc1'
+
 jobs:
-  build:
-    name: Build ${{ matrix.platform }} (${{ matrix.target }}, ${{ matrix.variant }})
+  # ============================================================================
+  # Tight / Cheap CI Test Jobs (PRs & main pushes)
+  # ============================================================================
+
+  ci-macos:
+    name: CI macOS (Full SCons Suite)
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Build & Model Dependencies
+        run: pip install scons pytest flatbuffers numpy openvino2onnx onnx "onnxruntime==1.28.0"
+
+      - name: Cache godot-cpp
+        uses: actions/cache@v4
+        with:
+          path: build/godot-cpp
+          key: ci-godot-cpp-macos-arm64-${{ hashFiles('.gitmodules', 'SConstruct', 'tools/scons/*.py') }}
+          restore-keys: ci-godot-cpp-macos-arm64-
+
+      - name: Cache ONNX Runtime
+        uses: actions/cache@v4
+        with:
+          path: build/ort
+          key: ci-ort-macos-arm64-${{ hashFiles('.gitmodules', 'scripts/required_operators.config', 'tools/scons/onnxruntime.py') }}
+          restore-keys: ci-ort-macos-arm64-
+
+      - name: Cache Canonical ORT Models
+        id: cache-models
+        uses: actions/cache@v4
+        with:
+          path: project/addons/godot-gaze/models
+          key: canonical-models-${{ hashFiles('scripts/download_models.sh', 'scripts/convert_model.py', 'scripts/required_operators.config') }}
+
+      - name: Download Canonical Models
+        if: steps.cache-models.outputs.cache-hit != 'true'
+        run: bash scripts/download_models.sh
+
+      - name: Cache Godot Binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: /tmp/Godot.app
+          key: godot-macos-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot for CI
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+          unzip -q /tmp/godot.zip -d /tmp
+
+      - name: Link Godot.app
+        run: sudo ln -sfn /tmp/Godot.app /Applications/Godot.app
+
+      - name: Build & Run Full macOS Test Suite
+        run: |
+          scons platform=macos target=template_debug
+          scons tests
+
+  ci-linux:
+    name: CI Linux (Native, Python & Style)
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Build & Model Dependencies
+        run: pip install scons pytest flatbuffers patchelf numpy openvino2onnx onnx "onnxruntime==1.28.0"
+
+      - name: Cache godot-cpp
+        uses: actions/cache@v4
+        with:
+          path: build/godot-cpp
+          key: ci-godot-cpp-linux-x86_64-${{ hashFiles('.gitmodules', 'SConstruct', 'tools/scons/*.py') }}
+          restore-keys: ci-godot-cpp-linux-x86_64-
+
+      - name: Cache ONNX Runtime
+        uses: actions/cache@v4
+        with:
+          path: build/ort
+          key: ci-ort-linux-x86_64-${{ hashFiles('.gitmodules', 'scripts/required_operators.config', 'tools/scons/onnxruntime.py') }}
+          restore-keys: ci-ort-linux-x86_64-
+
+      - name: Cache Canonical ORT Models
+        id: cache-models
+        uses: actions/cache@v4
+        with:
+          path: project/addons/godot-gaze/models
+          key: canonical-models-${{ hashFiles('scripts/download_models.sh', 'scripts/convert_model.py', 'scripts/required_operators.config') }}
+
+      - name: Download Canonical Models
+        if: steps.cache-models.outputs.cache-hit != 'true'
+        run: bash scripts/download_models.sh
+
+      - name: Build & Run Linux Native, Python & Style Tests
+        run: |
+          scons platform=linux target=template_debug arch=x86_64
+          scons tests/style tests/python tests/native
+
+  ci-windows:
+    name: CI Windows (Native & Build)
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Build & Model Dependencies
+        run: pip install scons flatbuffers numpy openvino2onnx onnx "onnxruntime==1.28.0"
+
+      - name: Cache godot-cpp
+        uses: actions/cache@v4
+        with:
+          path: build/godot-cpp
+          key: ci-godot-cpp-windows-x86_64-${{ hashFiles('.gitmodules', 'SConstruct', 'tools/scons/*.py') }}
+          restore-keys: ci-godot-cpp-windows-x86_64-
+
+      - name: Cache ONNX Runtime
+        uses: actions/cache@v4
+        with:
+          path: build/ort
+          key: ci-ort-windows-x86_64-${{ hashFiles('.gitmodules', 'scripts/required_operators.config', 'tools/scons/onnxruntime.py') }}
+          restore-keys: ci-ort-windows-x86_64-
+
+      - name: Cache Canonical ORT Models
+        id: cache-models
+        uses: actions/cache@v4
+        with:
+          path: project/addons/godot-gaze/models
+          key: canonical-models-${{ hashFiles('scripts/download_models.sh', 'scripts/convert_model.py', 'scripts/required_operators.config') }}
+
+      - name: Download Canonical Models
+        if: steps.cache-models.outputs.cache-hit != 'true'
+        shell: bash
+        run: bash scripts/download_models.sh
+
+      - name: Build & Run Windows Native Tests
+        run: |
+          scons platform=windows target=template_debug arch=x86_64
+          scons tests/native platform=windows target=template_debug arch=x86_64
+
+  ci-web:
+    name: CI Web (WASM & Chrome Sidecar Parity)
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Emscripten 6.0.12
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '6.0.12'
+
+      - name: Install SCons & Model Dependencies
+        run: pip install scons numpy openvino2onnx onnx "onnxruntime==1.28.0"
+
+      - name: Cache godot-cpp
+        uses: actions/cache@v4
+        with:
+          path: build/godot-cpp
+          key: ci-godot-cpp-web-${{ hashFiles('.gitmodules', 'SConstruct', 'tools/scons/*.py') }}
+          restore-keys: ci-godot-cpp-web-
+
+      - name: Cache Canonical ORT Models
+        id: cache-models
+        uses: actions/cache@v4
+        with:
+          path: project/addons/godot-gaze/models
+          key: canonical-models-${{ hashFiles('scripts/download_models.sh', 'scripts/convert_model.py', 'scripts/required_operators.config') }}
+
+      - name: Download Canonical Models
+        if: steps.cache-models.outputs.cache-hit != 'true'
+        run: bash scripts/download_models.sh
+
+      - name: Stage Self-Hosted onnxruntime-web Assets
+        run: bash scripts/setup_web_ort.sh
+
+      - name: Build Web GDExtension & Worker
+        run: |
+          scons platform=web target=template_debug threads=no
+          scons platform=web target=template_debug threads=yes
+
+      - name: Run Chrome Web Worker 4-Model Parity Tests
+        run: scons tests/web/sidecar
+
+  # ============================================================================
+  # Full Multiplatform Release Builds (Tag pushes v* & workflow_dispatch)
+  # ============================================================================
+
+  release-build:
+    name: Release ${{ matrix.platform }} (${{ matrix.target }}, ${{ matrix.variant }})
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -24,43 +259,38 @@ jobs:
             target: template_release
             variant: arm64
             scons_flags: ""
-          - platform: macos
-            os: macos-latest
-            target: editor
+
+          - platform: windows
+            os: windows-latest
+            target: template_debug
+            variant: x86_64
+            scons_flags: ""
+          - platform: windows
+            os: windows-latest
+            target: template_release
+            variant: x86_64
+            scons_flags: ""
+
+          - platform: linux
+            os: ubuntu-latest
+            target: template_debug
+            variant: x86_64
+            scons_flags: "arch=x86_64"
+          - platform: linux
+            os: ubuntu-latest
+            target: template_release
+            variant: x86_64
+            scons_flags: "arch=x86_64"
+          - platform: linux
+            os: ubuntu-24.04-arm
+            target: template_debug
             variant: arm64
-            scons_flags: ""
-
-          - platform: windows
-            os: windows-latest
-            target: template_debug
-            variant: x86_64
-            scons_flags: ""
-          - platform: windows
-            os: windows-latest
+            scons_flags: "arch=arm64"
+          - platform: linux
+            os: ubuntu-24.04-arm
             target: template_release
-            variant: x86_64
-            scons_flags: ""
-          - platform: windows
-            os: windows-latest
-            target: editor
-            variant: x86_64
-            scons_flags: ""
-
-          - platform: linux
-            os: ubuntu-latest
-            target: template_debug
-            variant: x86_64
-            scons_flags: ""
-          - platform: linux
-            os: ubuntu-latest
-            target: template_release
-            variant: x86_64
-            scons_flags: ""
-          - platform: linux
-            os: ubuntu-latest
-            target: editor
-            variant: x86_64
-            scons_flags: ""
+            variant: arm64
+            scons_flags: "arch=arm64"
 
           - platform: android
             os: ubuntu-latest
@@ -82,38 +312,6 @@ jobs:
             target: template_release
             variant: x86_64
             scons_flags: "arch=x86_64"
-          - platform: android
-            os: ubuntu-latest
-            target: editor
-            variant: arm64
-            scons_flags: "arch=arm64"
-          - platform: android
-            os: ubuntu-latest
-            target: editor
-            variant: x86_64
-            scons_flags: "arch=x86_64"
-
-          # Note: Godot does not support running the Godot Editor on iOS, so no iOS editor target is compiled.
-          - platform: ios
-            os: macos-latest
-            target: template_debug
-            variant: device-arm64
-            scons_flags: "ios_simulator=no arch=arm64"
-          - platform: ios
-            os: macos-latest
-            target: template_release
-            variant: device-arm64
-            scons_flags: "ios_simulator=no arch=arm64"
-          - platform: ios
-            os: macos-latest
-            target: template_debug
-            variant: sim-arm64
-            scons_flags: "ios_simulator=yes arch=arm64"
-          - platform: ios
-            os: macos-latest
-            target: template_release
-            variant: sim-arm64
-            scons_flags: "ios_simulator=yes arch=arm64"
 
           - platform: web
             os: ubuntu-latest
@@ -139,13 +337,15 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install SCons and dependencies
+      - name: Install SCons and Dependencies
         shell: bash
         run: |
           pip install scons flatbuffers
@@ -153,114 +353,144 @@ jobs:
             pip install patchelf
           fi
 
-      - name: Checkout godot-cpp submodule
-        run: git submodule update --init --recursive --depth 1 thirdparty/godot-cpp
-
       - name: Cache godot-cpp
         uses: actions/cache@v4
         with:
           path: build/godot-cpp
-          key: godot-cpp-${{ matrix.platform }}-${{ matrix.target }}-${{ matrix.variant }}-${{ hashFiles('.gitmodules', 'SConstruct') }}
-          restore-keys: |
-            godot-cpp-${{ matrix.platform }}-${{ matrix.target }}-${{ matrix.variant }}-
+          key: rel-godot-cpp-${{ matrix.platform }}-${{ matrix.target }}-${{ matrix.variant }}-${{ hashFiles('.gitmodules', 'SConstruct', 'tools/scons/*.py') }}
+          restore-keys: rel-godot-cpp-${{ matrix.platform }}-${{ matrix.target }}-${{ matrix.variant }}-
 
-      - name: Clean pre-existing binaries
-        shell: bash
-        run: |
-          rm -f project/addons/godot-gaze/bin/*.dylib
-          rm -f project/addons/godot-gaze/bin/*.dll
-          rm -f project/addons/godot-gaze/bin/*.so
-          rm -f project/addons/godot-gaze/bin/*.a
-          rm -f project/addons/godot-gaze/bin/*.wasm
-
-      - name: Cache Android NDK
-        if: matrix.platform == 'android'
-        id: cache-ndk
+      - name: Cache ONNX Runtime
+        if: matrix.platform != 'web'
         uses: actions/cache@v4
         with:
-          path: /usr/local/lib/android/sdk/ndk/28.1.13356709
-          key: ndk-28.1.13356709
-          restore-keys: |
-            ndk-
+          path: build/ort
+          key: rel-ort-${{ matrix.platform }}-${{ matrix.variant }}-${{ hashFiles('.gitmodules', 'scripts/required_operators.config', 'tools/scons/onnxruntime.py') }}
+          restore-keys: rel-ort-${{ matrix.platform }}-${{ matrix.variant }}-
 
-      - name: Setup dependencies (Android NDK)
-        if: matrix.platform == 'android' && steps.cache-ndk.outputs.cache-hit != 'true'
+      - name: Ensure Android NDK Installed
+        if: matrix.platform == 'android'
+        shell: bash
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;28.1.13356709"
+          if [ ! -d "$ANDROID_HOME/ndk" ] || [ -z "$(ls -A "$ANDROID_HOME/ndk" 2>/dev/null)" ]; then
+            latest_ndk=$(yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list | grep "ndk;" | awk '{print $1}' | sort -V | tail -n 1 || true)
+            ndk_pkg="${latest_ndk:-ndk;29.0.14206865}"
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$ndk_pkg"
+          fi
 
-      - name: Setup dependencies (Web Emscripten)
+      - name: Setup Emscripten 6.0.12
         if: matrix.platform == 'web'
         uses: mymindstorm/setup-emsdk@v14
         with:
           version: '6.0.12'
 
-      # Compilation step
-      - name: Stage self-hosted onnxruntime-web assets
+      - name: Stage Self-Hosted onnxruntime-web Assets
         if: matrix.platform == 'web'
         shell: bash
         run: bash scripts/setup_web_ort.sh
 
+      - name: Clean Pre-Existing Binaries
+        shell: bash
+        run: rm -rf project/addons/godot-gaze/bin/*
+
       - name: Build GDExtension
         shell: bash
-        run: |
-          scons platform=${{ matrix.platform }} target=${{ matrix.target }} ${{ matrix.scons_flags }}
-        env:
-          ANDROID_NDK_ROOT: /usr/local/lib/android/sdk/ndk/28.1.13356709
+        run: scons platform=${{ matrix.platform }} target=${{ matrix.target }} ${{ matrix.scons_flags }}
 
-      - name: Clean intermediate symlinks and import libs before upload
+      - name: Clean Intermediate Artifacts Before Upload
         if: matrix.platform == 'macos' || matrix.platform == 'windows'
         shell: bash
         run: |
           rm -f project/addons/godot-gaze/bin/libonnxruntime.1.dylib
           rm -f project/addons/godot-gaze/bin/*.lib
 
-      - name: Upload Binaries
+      - name: Upload Release Platform Binaries
         uses: actions/upload-artifact@v4
         with:
           name: bin-${{ matrix.platform }}-${{ matrix.target }}-${{ matrix.variant }}
           path: project/addons/godot-gaze/bin/
-          if-no-files-found: warn
+          if-no-files-found: error
 
-  package:
-    name: Package Release
-    needs: build
-    runs-on: ubuntu-latest
+  release-ios:
+    name: Release iOS Multi-Slice XCFramework (${{ matrix.target }})
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [template_debug, template_release]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-
-      - name: Clean pre-existing binaries from repo
-        run: |
-          rm -rf project/addons/godot-gaze/bin/
+        with:
+          submodules: recursive
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install dependencies for model conversion
-        run: |
-          pip install numpy openvino2onnx onnx "onnxruntime==1.28.0"
+      - name: Install SCons and Dependencies
+        run: pip install scons flatbuffers
 
-      - name: Download and Convert Models
-        shell: bash
+      - name: Cache godot-cpp
+        uses: actions/cache@v4
+        with:
+          path: build/godot-cpp
+          key: rel-godot-cpp-ios-${{ matrix.target }}-${{ hashFiles('.gitmodules', 'SConstruct', 'tools/scons/*.py') }}
+          restore-keys: rel-godot-cpp-ios-${{ matrix.target }}-
+
+      - name: Cache iOS ONNX Runtime
+        uses: actions/cache@v4
+        with:
+          path: build/ort
+          key: rel-ort-ios-${{ hashFiles('.gitmodules', 'scripts/required_operators.config', 'tools/scons/onnxruntime.py') }}
+          restore-keys: rel-ort-ios-
+
+      - name: Build iOS Device & Simulator Dual-Slice XCFrameworks
+        run: |
+          rm -rf project/addons/godot-gaze/bin/*
+          scons platform=ios target=${{ matrix.target }} ios_simulator=no arch=arm64
+          scons platform=ios target=${{ matrix.target }} ios_simulator=yes arch=arm64
+
+      - name: Upload iOS XCFrameworks
+        uses: actions/upload-artifact@v4
+        with:
+          name: bin-ios-${{ matrix.target }}
+          path: project/addons/godot-gaze/bin/
+          if-no-files-found: error
+
+  package:
+    name: Verify & Package Per-Platform + Combined Release ZIPs
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [release-build, release-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Clean Pre-Existing Binaries
+        run: rm -rf project/addons/godot-gaze/bin/
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Model Conversion Dependencies
+        run: pip install numpy openvino2onnx onnx "onnxruntime==1.28.0"
+
+      - name: Download & Prune Canonical Models
         run: |
           bash scripts/download_models.sh
-          cp -f scripts/required_operators.config project/addons/godot-gaze/models/required_operators.config
           rm -f project/addons/godot-gaze/models/*.onnx
-          rm -f project/addons/godot-gaze/models/*.tflite
-          rm -f project/addons/godot-gaze/models/*.task
-          rm -f project/addons/godot-gaze/models/*.xml
-          rm -f project/addons/godot-gaze/models/*.bin
-          rm -f project/addons/godot-gaze/models/*.with_runtime_opt.ort
-          rm -f project/addons/godot-gaze/models/*.required_operators*.config
 
-      - name: Download Artifacts
+      - name: Download Platform Binary Artifacts
         uses: actions/download-artifact@v4
         with:
           path: temp-binaries
 
-      - name: Copy binaries to addon folder
+      - name: Assemble Staged Binaries
         run: |
           mkdir -p project/addons/godot-gaze/bin
           for d in temp-binaries/bin-*; do
@@ -269,88 +499,21 @@ jobs:
             fi
           done
 
-      - name: Display package structure
+      - name: Verify & Package Per-Platform + Combined Release Archives
         run: |
-          ls -la project/addons/godot-gaze/bin/
-          ls -la project/addons/godot-gaze/models/
+          python3 scripts/package_release.py --package --output-dir release-zips --platforms macos windows linux android ios web all
+          ls -lh release-zips/
 
-      - name: Verify Release Package Contents
-        shell: bash
-        run: |
-          required_models=(
-            "project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort"
-            "project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort"
-            "project/addons/godot-gaze/models/gaze-estimation-adas-0002.ort"
-            "project/addons/godot-gaze/models/open_closed_eye.ort"
-            "project/addons/godot-gaze/models/required_operators.config"
-          )
-          for f in "${required_models[@]}"; do
-            if [ ! -s "$f" ]; then
-              echo "ERROR: Missing or empty required model file: $f" >&2
-              exit 1
-            fi
-          done
-
-          required_bins=(
-            "project/addons/godot-gaze/bin/libgaze.macos.editor.dylib"
-            "project/addons/godot-gaze/bin/libgaze.macos.template_debug.dylib"
-            "project/addons/godot-gaze/bin/libgaze.macos.template_release.dylib"
-            "project/addons/godot-gaze/bin/libonnxruntime.dylib"
-            "project/addons/godot-gaze/bin/gaze.windows.editor.x86_64.dll"
-            "project/addons/godot-gaze/bin/gaze.windows.template_debug.x86_64.dll"
-            "project/addons/godot-gaze/bin/gaze.windows.template_release.x86_64.dll"
-            "project/addons/godot-gaze/bin/onnxruntime.dll"
-            "project/addons/godot-gaze/bin/libgaze.linux.editor.x86_64.so"
-            "project/addons/godot-gaze/bin/libgaze.linux.template_debug.x86_64.so"
-            "project/addons/godot-gaze/bin/libgaze.linux.template_release.x86_64.so"
-            "project/addons/godot-gaze/bin/libonnxruntime.so"
-            "project/addons/godot-gaze/bin/libgaze.android.editor.arm64.so"
-            "project/addons/godot-gaze/bin/libgaze.android.template_debug.arm64.so"
-            "project/addons/godot-gaze/bin/libgaze.android.template_release.arm64.so"
-            "project/addons/godot-gaze/bin/libgaze.android.editor.x86_64.so"
-            "project/addons/godot-gaze/bin/libgaze.android.template_debug.x86_64.so"
-            "project/addons/godot-gaze/bin/libgaze.android.template_release.x86_64.so"
-            "project/addons/godot-gaze/bin/android/arm64/libonnxruntime.so"
-            "project/addons/godot-gaze/bin/android/x86_64/libonnxruntime.so"
-            "project/addons/godot-gaze/bin/libgaze.ios.template_debug.arm64.a"
-            "project/addons/godot-gaze/bin/libgaze.ios.template_release.arm64.a"
-            "project/addons/godot-gaze/bin/libgaze.ios.template_debug.simulator.arm64.a"
-            "project/addons/godot-gaze/bin/libgaze.ios.template_release.simulator.arm64.a"
-            "project/addons/godot-gaze/bin/gaze.javascript.template_debug.wasm"
-            "project/addons/godot-gaze/bin/gaze.javascript.template_release.wasm"
-            "project/addons/godot-gaze/bin/gaze.javascript.template_debug.threads.wasm"
-            "project/addons/godot-gaze/bin/gaze.javascript.template_release.threads.wasm"
-            "project/addons/godot-gaze/bin/web/gaze_bridge.js"
-            "project/addons/godot-gaze/bin/web/gaze_worker.js"
-            "project/addons/godot-gaze/bin/web/gaze_worker_core.mjs"
-            "project/addons/godot-gaze/bin/web/gaze_worker_core.wasm"
-            "project/addons/godot-gaze/bin/web/ort/ort.wasm.min.mjs"
-            "project/addons/godot-gaze/bin/web/ort/ort-wasm-simd-threaded.mjs"
-            "project/addons/godot-gaze/bin/web/ort/ort-wasm-simd-threaded.wasm"
-          )
-          for f in "${required_bins[@]}"; do
-            if [ ! -s "$f" ]; then
-              echo "ERROR: Missing or empty required binary file: $f" >&2
-              exit 1
-            fi
-          done
-          echo "All release package files verified!"
-
-      - name: Zip Release Artifact
-        run: |
-          cd project
-          zip -r ../godot-gaze.zip addons/godot-gaze/ -x "addons/godot-gaze/tests/*" "addons/godot-gaze/tools/*"
-
-      - name: Upload Final Release ZIP
+      - name: Upload Release Archives
         uses: actions/upload-artifact@v4
         with:
-          name: godot-gaze-release
-          path: godot-gaze.zip
+          name: godot-gaze-release-zips
+          path: release-zips/*.zip
 
-      - name: Create GitHub Release
+      - name: Attach Release Archives to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: godot-gaze.zip
+          files: release-zips/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

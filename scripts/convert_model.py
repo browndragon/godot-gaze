@@ -181,6 +181,7 @@ def main() -> None:
                 if temp_cfg.exists():
                     temp_cfg.unlink()
 
+            onnx_path.unlink(missing_ok=True)
             print(f"Successfully generated {ort_path}")
 
     req_ops_dst = models_dir / "required_operators.config"

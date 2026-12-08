@@ -29,7 +29,9 @@ mkdir -p "${OUTPUT_DIR}"
 
 echo "Generating documentation website..."
 cd "${BASE_DIR}"
-doxygen Doxyfile
+PLUGIN_VERSION="$(python3 -c "from pathlib import Path; from tools.scons.platform_config import read_plugin_version; print(read_plugin_version(str(Path('${BASE_DIR}') / 'project/addons/godot-gaze/plugin.cfg')))")"
+echo "Using plugin version for Doxygen PROJECT_NUMBER: ${PLUGIN_VERSION}"
+(cat "${DOXYFILE}"; printf '\nPROJECT_NUMBER = "%s"\n' "${PLUGIN_VERSION}") | doxygen -
 
 echo "Translating Doxygen XML to Godot classref XML..."
 python3 "${BASE_DIR}/scripts/doxygen_to_godot_doc.py"

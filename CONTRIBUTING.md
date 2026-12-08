@@ -94,30 +94,26 @@ This project uses `asdf` to manage local compiler toolchains, Python, and SCons.
 
 ## 2. Compiling the GDExtension Binary
 
-SCons is used to compile the GDExtension libraries for different target platforms:
+SCons (`SConstruct` + `tools/scons/*.py`) compiles the GDExtension libraries for all supported targets (`template_debug` and `template_release`; Godot's editor uses `template_debug`):
 
 ```bash
-# Compile for macOS (Editor and Export Templates)
-scons platform=macos target=editor
+# Compile for macOS
 scons platform=macos target=template_debug
 scons platform=macos target=template_release
 
 # Compile for Windows
-scons platform=windows target=editor
 scons platform=windows target=template_debug
 
 # Compile for Linux
-scons platform=linux target=editor
 scons platform=linux target=template_debug
 
 # Compile for WebAssembly
 scons platform=web target=template_debug
 
-# Compile for Android (ARM64 Editor and Export Templates)
-scons platform=android target=editor arch=arm64
+# Compile for Android (ARM64; SDK/NDK auto-discovered)
 scons platform=android target=template_debug arch=arm64
 
-# Compile for iOS (Simulator Export Template)
+# Compile for iOS (Simulator Export Template -> XCFramework)
 scons platform=ios target=template_debug ios_simulator=yes arch=arm64
 ```
 
@@ -182,8 +178,8 @@ Releases are fully automated via GitHub Actions to ensure consistent multiplatfo
 - **Workflow Dispatch (Manual)**: You can also run the build workflow manually from the **Actions** tab of the GitHub repository.
 
 ### Release Artifact Packaging
-The workflow compiles editor targets and template binaries for macOS, Windows, Linux, Android, and iOS, downloads the required AI models, converts them to optimized `.ort` formats, cleans up the raw source models, and outputs a single `godot-gaze.zip`.
+On `v*` tag pushes and `workflow_dispatch`, `.github/workflows/build.yml` compiles `template_debug` and `template_release` binaries for macOS, Windows, Linux (`x86_64` and `arm64`), Android (`arm64` and `x86_64`), iOS (multi-slice `.xcframework`s), and Web, downloads and converts the 4 canonical `.ort` models, validates everything with `scripts/package_release.py`, and publishes per-platform zips (`godot-gaze-<platform>.zip`) plus `godot-gaze-all.zip`.
 
-If triggered by a `v*` tag, the workflow will automatically create a new GitHub Release for that tag and upload the `godot-gaze.zip` asset directly to the release page.
+On pull requests and `main` pushes, the same workflow runs tight CI test jobs across macOS (`scons tests`), Linux (`tests/native`, `tests/python`, `tests/style`), Windows (`tests/native`), and Web (`tests/web/sidecar`).
 
-This ZIP file can then be downloaded by users or referenced directly in the Godot Asset Library.
+To update or swap neural models locally cleanly, edit `scripts/download_models.sh` / `scripts/convert_model.py` and re-run `./scripts/download_models.sh` so only the canonical `.ort` models and `required_operators.config` remain in `project/addons/godot-gaze/models/`.

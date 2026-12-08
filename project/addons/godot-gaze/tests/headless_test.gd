@@ -39,6 +39,26 @@ func _load_fixture_image(img_name: String) -> Image:
 func run_tests():
 	print("=================== HEADLESS INTEGRATION TESTS ===================")
 	
+	# 0. Verify dynamic build version matches plugin.cfg
+	var gs_ver = Engine.get_singleton("GazeServer")
+	var plugin_cfg := ConfigFile.new()
+	if plugin_cfg.load("res://addons/godot-gaze/plugin.cfg") != OK:
+		printerr("FAIL: Could not load res://addons/godot-gaze/plugin.cfg")
+		quit(1)
+		return
+	var cfg_version := str(plugin_cfg.get_value("plugin", "version", ""))
+	if cfg_version.is_empty():
+		printerr("FAIL: plugin.cfg version is empty")
+		quit(1)
+		return
+	var expected_build_info := "godot-gaze v" + cfg_version
+	var actual_build_info := str(gs_ver.get_build_info())
+	if actual_build_info != expected_build_info:
+		printerr("FAIL: GazeServer.get_build_info() mismatch: got '", actual_build_info, "' expected '", expected_build_info, "'")
+		quit(1)
+		return
+	print("PASS: GazeServer build info matches plugin.cfg: ", actual_build_info)
+
 	# 1. Test GazeDeviceProfile Resource
 	var profile = GazeDeviceProfile.new()
 	profile.set_logical_size_px(Vector2i(1920, 1080))

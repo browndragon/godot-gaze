@@ -1,5 +1,6 @@
 #include "gaze_server.hpp"
 #include "gaze_display_server.hpp"
+#include "gaze_version.hpp"
 #include "log.hpp"
 #include "register_types.hpp"
 #include "vision_server.hpp"
@@ -919,7 +920,7 @@ bool GazeServer::is_synthetic_mouse_event(const Ref<InputEvent> &p_event) {
 }
 
 String GazeServer::get_build_info() {
-    return String("godot-gaze v0.1.0");
+    return String("godot-gaze v" GAZE_VERSION);
 }
 
 String GazeServer::get_build_timestamp() {

@@ -35,101 +35,40 @@ inline void map_oriented_to_raw(
     out_raw_y = fy;
 }
 
-inline void yuv_to_bgr_f32(uint8_t y_u8, uint8_t u_u8, uint8_t v_u8, ColorRange range, float &out_b, float &out_g, float &out_r) {
-    const float cb = static_cast<float>(u_u8) - 128.0f;
-    const float cr = static_cast<float>(v_u8) - 128.0f;
-    float y = 0.0f;
-    float r = 0.0f;
-    float g = 0.0f;
-    float b = 0.0f;
+struct YuvCoeffs {
+    float y_scale = 1.0f;
+    float y_offset = 0.0f;
+    float cr_r = 1.402f;
+    float cb_g = 0.344136f;
+    float cr_g = 0.714136f;
+    float cb_b = 1.772f;
+};
 
+inline YuvCoeffs make_yuv_coeffs(ColorRange range) {
     if (range == ColorRange::FULL) {
-        y = static_cast<float>(y_u8);
-        r = y + 1.402f * cr;
-        g = y - 0.344136f * cb - 0.714136f * cr;
-        b = y + 1.772f * cb;
-    } else if (range == ColorRange::VIDEO_BT601) {
-        y = 1.16438356f * (static_cast<float>(y_u8) - 16.0f);
-        r = y + 1.59602678f * cr;
-        g = y - 0.39176229f * cb - 0.81296765f * cr;
-        b = y + 2.01723214f * cb;
-    } else {
-        y = 1.16438356f * (static_cast<float>(y_u8) - 16.0f);
-        r = y + 1.79274107f * cr;
-        g = y - 0.21324861f * cb - 0.53290933f * cr;
-        b = y + 2.11240179f * cb;
+        return YuvCoeffs{1.0f, 0.0f, 1.402f, 0.344136f, 0.714136f, 1.772f};
     }
-
-    out_b = std::clamp(b, 0.0f, 255.0f);
-    out_g = std::clamp(g, 0.0f, 255.0f);
-    out_r = std::clamp(r, 0.0f, 255.0f);
+    if (range == ColorRange::VIDEO_BT601) {
+        return YuvCoeffs{1.16438356f, 16.0f, 1.59602678f, 0.39176229f, 0.81296765f, 2.01723214f};
+    }
+    return YuvCoeffs{1.16438356f, 16.0f, 1.79274107f, 0.21324861f, 0.53290933f, 2.11240179f};
 }
 
-inline void fetch_pixel_bgr_f32(const RawFrameView &view, int x, int y, float &out_b, float &out_g, float &out_r) {
-    switch (view.format) {
-        case PixelFormat::BGR8: {
-            const uint8_t *p = view.row_ptr(0, y) + static_cast<size_t>(x) * 3;
-            out_b = static_cast<float>(p[0]);
-            out_g = static_cast<float>(p[1]);
-            out_r = static_cast<float>(p[2]);
-            break;
-        }
-        case PixelFormat::RGB8: {
-            const uint8_t *p = view.row_ptr(0, y) + static_cast<size_t>(x) * 3;
-            out_r = static_cast<float>(p[0]);
-            out_g = static_cast<float>(p[1]);
-            out_b = static_cast<float>(p[2]);
-            break;
-        }
-        case PixelFormat::BGRA8: {
-            const uint8_t *p = view.row_ptr(0, y) + static_cast<size_t>(x) * 4;
-            out_b = static_cast<float>(p[0]);
-            out_g = static_cast<float>(p[1]);
-            out_r = static_cast<float>(p[2]);
-            break;
-        }
-        case PixelFormat::RGBA8: {
-            const uint8_t *p = view.row_ptr(0, y) + static_cast<size_t>(x) * 4;
-            out_r = static_cast<float>(p[0]);
-            out_g = static_cast<float>(p[1]);
-            out_b = static_cast<float>(p[2]);
-            break;
-        }
-        case PixelFormat::R8: {
-            const float g = static_cast<float>(view.row_ptr(0, y)[x]);
-            out_b = g;
-            out_g = g;
-            out_r = g;
-            break;
-        }
-        case PixelFormat::NV12: {
-            const uint8_t y_val = view.row_ptr(0, y)[x];
-            const uint8_t *uv_row = view.row_ptr(1, y >> 1);
-            const size_t uv_off = static_cast<size_t>(x >> 1) * 2;
-            yuv_to_bgr_f32(y_val, uv_row[uv_off + 0], uv_row[uv_off + 1], view.color_range, out_b, out_g, out_r);
-            break;
-        }
-        case PixelFormat::I420: {
-            const uint8_t y_val = view.row_ptr(0, y)[x];
-            const int cy = y >> 1;
-            const size_t uv_off = static_cast<size_t>(x >> 1) * static_cast<size_t>(view.uv_pixel_stride);
-            const uint8_t u_val = view.row_ptr(1, cy)[uv_off];
-            const uint8_t v_val = view.row_ptr(2, cy)[uv_off];
-            yuv_to_bgr_f32(y_val, u_val, v_val, view.color_range, out_b, out_g, out_r);
-            break;
-        }
-        case PixelFormat::YUY2: {
-            const uint8_t *mac = view.row_ptr(0, y) + static_cast<size_t>(x >> 1) * 4;
-            const uint8_t y_val = (x & 1) ? mac[2] : mac[0];
-            yuv_to_bgr_f32(y_val, mac[1], mac[3], view.color_range, out_b, out_g, out_r);
-            break;
-        }
-        default:
-            out_b = 0.0f;
-            out_g = 0.0f;
-            out_r = 0.0f;
-            break;
-    }
+inline void yuv_to_bgr_fast(
+    float y_val,
+    float u_val,
+    float v_val,
+    const YuvCoeffs &c,
+    float &out_b,
+    float &out_g,
+    float &out_r
+) {
+    const float y = c.y_scale * (y_val - c.y_offset);
+    const float cb = u_val - 128.0f;
+    const float cr = v_val - 128.0f;
+    out_b = std::clamp(y + c.cb_b * cb, 0.0f, 255.0f);
+    out_g = std::clamp(y - c.cb_g * cb - c.cr_g * cr, 0.0f, 255.0f);
+    out_r = std::clamp(y + c.cr_r * cr, 0.0f, 255.0f);
 }
 
 struct AffineStepper {
@@ -201,38 +140,249 @@ AffineStepper build_affine_stepper(
     return s;
 }
 
-inline void sample_bilinear_bgr_f32(
-    const RawFrameView &view,
-    float cx,
-    float cy,
+template <PixelFormat Fmt>
+inline void sample_bilinear_pixel(
+    const uint8_t *p0_r0,
+    const uint8_t *p0_r1,
+    const uint8_t *p1_r0,
+    const uint8_t *p1_r1,
+    const uint8_t *p2_r0,
+    const uint8_t *p2_r1,
+    int x0,
+    int x1,
+    int uv_ps,
+    const YuvCoeffs &yuv,
+    float w00,
+    float w10,
+    float w01,
+    float w11,
     float &out_b,
     float &out_g,
     float &out_r
 ) {
-    const int x0 = static_cast<int>(std::floor(cx));
-    const int y0 = static_cast<int>(std::floor(cy));
-    const int x1 = std::min(x0 + 1, view.width - 1);
-    const int y1 = std::min(y0 + 1, view.height - 1);
+    if constexpr (Fmt == PixelFormat::BGR8 || Fmt == PixelFormat::RGB8) {
+        const uint8_t *q00 = p0_r0 + static_cast<size_t>(x0) * 3;
+        const uint8_t *q10 = p0_r0 + static_cast<size_t>(x1) * 3;
+        const uint8_t *q01 = p0_r1 + static_cast<size_t>(x0) * 3;
+        const uint8_t *q11 = p0_r1 + static_cast<size_t>(x1) * 3;
+        const float c0 = std::clamp(w00 * q00[0] + w10 * q10[0] + w01 * q01[0] + w11 * q11[0], 0.0f, 255.0f);
+        const float c1 = std::clamp(w00 * q00[1] + w10 * q10[1] + w01 * q01[1] + w11 * q11[1], 0.0f, 255.0f);
+        const float c2 = std::clamp(w00 * q00[2] + w10 * q10[2] + w01 * q01[2] + w11 * q11[2], 0.0f, 255.0f);
+        if constexpr (Fmt == PixelFormat::BGR8) {
+            out_b = c0;
+            out_g = c1;
+            out_r = c2;
+        } else {
+            out_r = c0;
+            out_g = c1;
+            out_b = c2;
+        }
+    } else if constexpr (Fmt == PixelFormat::BGRA8 || Fmt == PixelFormat::RGBA8) {
+        const uint8_t *q00 = p0_r0 + static_cast<size_t>(x0) * 4;
+        const uint8_t *q10 = p0_r0 + static_cast<size_t>(x1) * 4;
+        const uint8_t *q01 = p0_r1 + static_cast<size_t>(x0) * 4;
+        const uint8_t *q11 = p0_r1 + static_cast<size_t>(x1) * 4;
+        const float c0 = std::clamp(w00 * q00[0] + w10 * q10[0] + w01 * q01[0] + w11 * q11[0], 0.0f, 255.0f);
+        const float c1 = std::clamp(w00 * q00[1] + w10 * q10[1] + w01 * q01[1] + w11 * q11[1], 0.0f, 255.0f);
+        const float c2 = std::clamp(w00 * q00[2] + w10 * q10[2] + w01 * q01[2] + w11 * q11[2], 0.0f, 255.0f);
+        if constexpr (Fmt == PixelFormat::BGRA8) {
+            out_b = c0;
+            out_g = c1;
+            out_r = c2;
+        } else {
+            out_r = c0;
+            out_g = c1;
+            out_b = c2;
+        }
+    } else if constexpr (Fmt == PixelFormat::R8) {
+        const float gray = std::clamp(w00 * p0_r0[x0] + w10 * p0_r0[x1] + w01 * p0_r1[x0] + w11 * p0_r1[x1], 0.0f, 255.0f);
+        out_b = gray;
+        out_g = gray;
+        out_r = gray;
+    } else if constexpr (Fmt == PixelFormat::NV12) {
+        const size_t uv0 = static_cast<size_t>(x0 >> 1) * 2;
+        const size_t uv1 = static_cast<size_t>(x1 >> 1) * 2;
+        const float y_i = w00 * p0_r0[x0] + w10 * p0_r0[x1] + w01 * p0_r1[x0] + w11 * p0_r1[x1];
+        const float u_i = w00 * p1_r0[uv0] + w10 * p1_r0[uv1] + w01 * p1_r1[uv0] + w11 * p1_r1[uv1];
+        const float v_i = w00 * p1_r0[uv0 + 1] + w10 * p1_r0[uv1 + 1] + w01 * p1_r1[uv0 + 1] + w11 * p1_r1[uv1 + 1];
+        yuv_to_bgr_fast(y_i, u_i, v_i, yuv, out_b, out_g, out_r);
+    } else if constexpr (Fmt == PixelFormat::I420) {
+        const size_t uv0 = static_cast<size_t>(x0 >> 1) * static_cast<size_t>(uv_ps);
+        const size_t uv1 = static_cast<size_t>(x1 >> 1) * static_cast<size_t>(uv_ps);
+        const float y_i = w00 * p0_r0[x0] + w10 * p0_r0[x1] + w01 * p0_r1[x0] + w11 * p0_r1[x1];
+        const float u_i = w00 * p1_r0[uv0] + w10 * p1_r0[uv1] + w01 * p1_r1[uv0] + w11 * p1_r1[uv1];
+        const float v_i = w00 * p2_r0[uv0] + w10 * p2_r0[uv1] + w01 * p2_r1[uv0] + w11 * p2_r1[uv1];
+        yuv_to_bgr_fast(y_i, u_i, v_i, yuv, out_b, out_g, out_r);
+    } else if constexpr (Fmt == PixelFormat::YUY2) {
+        const size_t uv0 = static_cast<size_t>(x0 >> 1) * 4;
+        const size_t uv1 = static_cast<size_t>(x1 >> 1) * 4;
+        const float y_i = w00 * p0_r0[static_cast<size_t>(x0) * 2] + w10 * p0_r0[static_cast<size_t>(x1) * 2] +
+                          w01 * p0_r1[static_cast<size_t>(x0) * 2] + w11 * p0_r1[static_cast<size_t>(x1) * 2];
+        const float u_i = w00 * p0_r0[uv0 + 1] + w10 * p0_r0[uv1 + 1] + w01 * p0_r1[uv0 + 1] + w11 * p0_r1[uv1 + 1];
+        const float v_i = w00 * p0_r0[uv0 + 3] + w10 * p0_r0[uv1 + 3] + w01 * p0_r1[uv0 + 3] + w11 * p0_r1[uv1 + 3];
+        yuv_to_bgr_fast(y_i, u_i, v_i, yuv, out_b, out_g, out_r);
+    } else {
+        out_b = 0.0f;
+        out_g = 0.0f;
+        out_r = 0.0f;
+    }
+}
 
-    const float dx = cx - static_cast<float>(x0);
-    const float dy = cy - static_cast<float>(y0);
+struct XTap {
+    int x0 = 0;
+    int x1 = 0;
+    float dx = 0.0f;
+};
 
-    float b00, g00, r00;
-    float b10, g10, r10;
-    float b01, g01, r01;
-    float b11, g11, r11;
-    fetch_pixel_bgr_f32(view, x0, y0, b00, g00, r00);
-    fetch_pixel_bgr_f32(view, x1, y0, b10, g10, r10);
-    fetch_pixel_bgr_f32(view, x0, y1, b01, g01, r01);
-    fetch_pixel_bgr_f32(view, x1, y1, b11, g11, r11);
+template <PixelFormat Fmt, typename WritePixelFn>
+void sample_raw_format(
+    const RawFrameView &view,
+    double camera_roll_deg,
+    float crop_x,
+    float crop_y,
+    float crop_w,
+    float crop_h,
+    double roll_unroll_rad,
+    int dst_w,
+    int dst_h,
+    WritePixelFn &&write_pixel
+) {
+    const int max_xi = view.width - 1;
+    const int max_yi = view.height - 1;
+    const float max_x = static_cast<float>(max_xi);
+    const float max_y = static_cast<float>(max_yi);
+    const YuvCoeffs yuv = make_yuv_coeffs(view.color_range);
+    const int uv_ps = view.uv_pixel_stride;
 
-    const float b_raw = (1.0f - dx) * (1.0f - dy) * b00 + dx * (1.0f - dy) * b10 + (1.0f - dx) * dy * b01 + dx * dy * b11;
-    const float g_raw = (1.0f - dx) * (1.0f - dy) * g00 + dx * (1.0f - dy) * g10 + (1.0f - dx) * dy * g01 + dx * dy * g11;
-    const float r_raw = (1.0f - dx) * (1.0f - dy) * r00 + dx * (1.0f - dy) * r10 + (1.0f - dx) * dy * r01 + dx * dy * r11;
+    if (normalize_orthogonal_roll_deg(camera_roll_deg) == 0 && std::abs(roll_unroll_rad) <= 1e-6 && !view.horizontal_flip) {
+        constexpr int kStackTaps = 1024;
+        XTap stack_taps[kStackTaps];
+        std::vector<XTap> heap_taps;
+        XTap *xtaps = stack_taps;
+        if (dst_w > kStackTaps) {
+            heap_taps.resize(static_cast<size_t>(dst_w));
+            xtaps = heap_taps.data();
+        }
 
-    out_b = std::clamp(b_raw, 0.0f, 255.0f);
-    out_g = std::clamp(g_raw, 0.0f, 255.0f);
-    out_r = std::clamp(r_raw, 0.0f, 255.0f);
+        const float scale_x = crop_w / static_cast<float>(dst_w);
+        const float scale_y = crop_h / static_cast<float>(dst_h);
+        for (int x = 0; x < dst_w; ++x) {
+            const float cx = std::clamp(crop_x + (static_cast<float>(x) + 0.5f) * scale_x - 0.5f, 0.0f, max_x);
+            const int x0 = static_cast<int>(cx);
+            xtaps[x].x0 = x0;
+            xtaps[x].x1 = std::min(x0 + 1, max_xi);
+            xtaps[x].dx = cx - static_cast<float>(x0);
+        }
+
+        for (int y = 0; y < dst_h; ++y) {
+            const float cy = std::clamp(crop_y + (static_cast<float>(y) + 0.5f) * scale_y - 0.5f, 0.0f, max_y);
+            const int y0 = static_cast<int>(cy);
+            const int y1 = std::min(y0 + 1, max_yi);
+            const float dy = cy - static_cast<float>(y0);
+            const float wy0 = 1.0f - dy;
+
+            const uint8_t *p0_r0 = view.row_ptr(0, y0);
+            const uint8_t *p0_r1 = view.row_ptr(0, y1);
+            const uint8_t *p1_r0 = nullptr;
+            const uint8_t *p1_r1 = nullptr;
+            const uint8_t *p2_r0 = nullptr;
+            const uint8_t *p2_r1 = nullptr;
+            if constexpr (Fmt == PixelFormat::NV12) {
+                p1_r0 = view.row_ptr(1, y0 >> 1);
+                p1_r1 = view.row_ptr(1, y1 >> 1);
+            } else if constexpr (Fmt == PixelFormat::I420) {
+                const int cy0 = y0 >> 1;
+                const int cy1 = y1 >> 1;
+                p1_r0 = view.row_ptr(1, cy0);
+                p1_r1 = view.row_ptr(1, cy1);
+                p2_r0 = view.row_ptr(2, cy0);
+                p2_r1 = view.row_ptr(2, cy1);
+            }
+
+            const int row_base = y * dst_w;
+            for (int x = 0; x < dst_w; ++x) {
+                const XTap &xt = xtaps[x];
+                const float wx0 = 1.0f - xt.dx;
+                const float w00 = wx0 * wy0;
+                const float w10 = xt.dx * wy0;
+                const float w01 = wx0 * dy;
+                const float w11 = xt.dx * dy;
+
+                float b = 0.0f, g = 0.0f, r = 0.0f;
+                sample_bilinear_pixel<Fmt>(
+                    p0_r0, p0_r1, p1_r0, p1_r1, p2_r0, p2_r1,
+                    xt.x0, xt.x1, uv_ps, yuv,
+                    w00, w10, w01, w11,
+                    b, g, r
+                );
+                write_pixel(row_base + x, b, g, r);
+            }
+        }
+        return;
+    }
+
+    const AffineStepper stepper = build_affine_stepper(
+        view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h
+    );
+
+    double row_x = stepper.origin_x;
+    double row_y = stepper.origin_y;
+
+    for (int y = 0; y < dst_h; ++y) {
+        double cur_x = row_x;
+        double cur_y = row_y;
+        const int row_base = y * dst_w;
+
+        for (int x = 0; x < dst_w; ++x) {
+            const float cx = std::clamp(static_cast<float>(cur_x), 0.0f, max_x);
+            const float cy = std::clamp(static_cast<float>(cur_y), 0.0f, max_y);
+            const int x0 = static_cast<int>(cx);
+            const int y0 = static_cast<int>(cy);
+            const int x1 = std::min(x0 + 1, max_xi);
+            const int y1 = std::min(y0 + 1, max_yi);
+            const float dx = cx - static_cast<float>(x0);
+            const float dy = cy - static_cast<float>(y0);
+            const float wx0 = 1.0f - dx;
+            const float wy0 = 1.0f - dy;
+            const float w00 = wx0 * wy0;
+            const float w10 = dx * wy0;
+            const float w01 = wx0 * dy;
+            const float w11 = dx * dy;
+
+            const uint8_t *p0_r0 = view.row_ptr(0, y0);
+            const uint8_t *p0_r1 = view.row_ptr(0, y1);
+            const uint8_t *p1_r0 = nullptr;
+            const uint8_t *p1_r1 = nullptr;
+            const uint8_t *p2_r0 = nullptr;
+            const uint8_t *p2_r1 = nullptr;
+            if constexpr (Fmt == PixelFormat::NV12) {
+                p1_r0 = view.row_ptr(1, y0 >> 1);
+                p1_r1 = view.row_ptr(1, y1 >> 1);
+            } else if constexpr (Fmt == PixelFormat::I420) {
+                const int cy0 = y0 >> 1;
+                const int cy1 = y1 >> 1;
+                p1_r0 = view.row_ptr(1, cy0);
+                p1_r1 = view.row_ptr(1, cy1);
+                p2_r0 = view.row_ptr(2, cy0);
+                p2_r1 = view.row_ptr(2, cy1);
+            }
+
+            float b = 0.0f, g = 0.0f, r = 0.0f;
+            sample_bilinear_pixel<Fmt>(
+                p0_r0, p0_r1, p1_r0, p1_r1, p2_r0, p2_r1,
+                x0, x1, uv_ps, yuv,
+                w00, w10, w01, w11,
+                b, g, r
+            );
+            write_pixel(row_base + x, b, g, r);
+
+            cur_x += stepper.step_x_u;
+            cur_y += stepper.step_y_u;
+        }
+
+        row_x += stepper.step_x_v;
+        row_y += stepper.step_y_v;
+    }
 }
 
 template <typename WritePixelFn>
@@ -252,51 +402,35 @@ bool sample_raw_impl(
         return false;
     }
 
-    const float max_x = static_cast<float>(view.width - 1);
-    const float max_y = static_cast<float>(view.height - 1);
-
-    if (normalize_orthogonal_roll_deg(camera_roll_deg) == 0 && std::abs(roll_unroll_rad) <= 1e-6 && !view.horizontal_flip) {
-        const float scale_x = crop_w / static_cast<float>(dst_w);
-        const float scale_y = crop_h / static_cast<float>(dst_h);
-        for (int y = 0; y < dst_h; ++y) {
-            const float cy = std::clamp(crop_y + (y + 0.5f) * scale_y - 0.5f, 0.0f, max_y);
-            for (int x = 0; x < dst_w; ++x) {
-                const float cx = std::clamp(crop_x + (x + 0.5f) * scale_x - 0.5f, 0.0f, max_x);
-                float b = 0.0f, g = 0.0f, r = 0.0f;
-                sample_bilinear_bgr_f32(view, cx, cy, b, g, r);
-                write_pixel(y * dst_w + x, b, g, r);
-            }
-        }
-        return true;
+    switch (view.format) {
+        case PixelFormat::BGR8:
+            sample_raw_format<PixelFormat::BGR8>(view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h, write_pixel);
+            return true;
+        case PixelFormat::RGB8:
+            sample_raw_format<PixelFormat::RGB8>(view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h, write_pixel);
+            return true;
+        case PixelFormat::BGRA8:
+            sample_raw_format<PixelFormat::BGRA8>(view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h, write_pixel);
+            return true;
+        case PixelFormat::RGBA8:
+            sample_raw_format<PixelFormat::RGBA8>(view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h, write_pixel);
+            return true;
+        case PixelFormat::R8:
+            sample_raw_format<PixelFormat::R8>(view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h, write_pixel);
+            return true;
+        case PixelFormat::NV12:
+            sample_raw_format<PixelFormat::NV12>(view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h, write_pixel);
+            return true;
+        case PixelFormat::I420:
+            sample_raw_format<PixelFormat::I420>(view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h, write_pixel);
+            return true;
+        case PixelFormat::YUY2:
+            sample_raw_format<PixelFormat::YUY2>(view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h, write_pixel);
+            return true;
+        case PixelFormat::UNKNOWN:
+        default:
+            return false;
     }
-
-    const AffineStepper stepper = build_affine_stepper(
-        view, camera_roll_deg, crop_x, crop_y, crop_w, crop_h, roll_unroll_rad, dst_w, dst_h
-    );
-
-    double row_x = stepper.origin_x;
-    double row_y = stepper.origin_y;
-
-    for (int y = 0; y < dst_h; ++y) {
-        double cur_x = row_x;
-        double cur_y = row_y;
-
-        for (int x = 0; x < dst_w; ++x) {
-            const float cx = std::clamp(static_cast<float>(cur_x), 0.0f, max_x);
-            const float cy = std::clamp(static_cast<float>(cur_y), 0.0f, max_y);
-            float b = 0.0f, g = 0.0f, r = 0.0f;
-            sample_bilinear_bgr_f32(view, cx, cy, b, g, r);
-            write_pixel(y * dst_w + x, b, g, r);
-
-            cur_x += stepper.step_x_u;
-            cur_y += stepper.step_y_u;
-        }
-
-        row_x += stepper.step_x_v;
-        row_y += stepper.step_y_v;
-    }
-
-    return true;
 }
 
 } // namespace

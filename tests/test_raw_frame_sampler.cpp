@@ -680,3 +680,181 @@ TEST_CASE("RawFrameSampler 60->32 Eye Downsampler and End-to-End Multi-Format 4-
     CHECK(left_buf[0] != 0x3C);
     CHECK(right_buf[0] != 0x3C);
 }
+
+TEST_CASE("RawFrameSampler YUV Formats and ColorRange Parity Across Axis-Aligned and Affine Paths") {
+    constexpr int W = 97;
+    constexpr int H = 75;
+    std::vector<uint8_t> bgr(static_cast<size_t>(W) * H * 3, 0);
+    for (int y = 0; y < H; ++y) {
+        for (int x = 0; x < W; ++x) {
+            const size_t idx = (static_cast<size_t>(y) * W + x) * 3;
+            if (x < 24 && y < 24) {
+                // Near-black clamping boundary
+                bgr[idx + 0] = 2;
+                bgr[idx + 1] = 1;
+                bgr[idx + 2] = 0;
+            } else if (x >= W - 24 && y >= H - 24) {
+                // Near-white clamping boundary
+                bgr[idx + 0] = 254;
+                bgr[idx + 1] = 255;
+                bgr[idx + 2] = 253;
+            } else {
+                bgr[idx + 0] = static_cast<uint8_t>((x * 255) / (W - 1));
+                bgr[idx + 1] = static_cast<uint8_t>((y * 255) / (H - 1));
+                bgr[idx + 2] = static_cast<uint8_t>(((x + y) * 255) / (W + H - 2));
+            }
+        }
+    }
+
+    const RawFrameView ref_view = RawFrameView::from_packed_buffer(PixelFormat::BGR8, bgr.data(), bgr.size(), W, H);
+    REQUIRE(ref_view.is_valid());
+
+    constexpr int DW = 48;
+    constexpr int DH = 36;
+    const ColorRange ranges[] = {ColorRange::FULL, ColorRange::VIDEO_BT601, ColorRange::VIDEO_BT709};
+
+    for (ColorRange range : ranges) {
+        CAPTURE(static_cast<int>(range));
+
+        // Build NV12 (with padded strides), I420 (uv_pixel_stride=1 and 2), and YUY2 views
+        const int y_stride = W + 7;
+        const int uv_w = (W + 1) / 2;
+        const int uv_h = (H + 1) / 2;
+        const int nv12_uv_stride = uv_w * 2 + 6;
+        std::vector<uint8_t> nv12_y, nv12_uv;
+        encode_bgr_to_nv12(bgr.data(), W, H, range, y_stride, nv12_uv_stride, nv12_y, nv12_uv);
+        RawFrameView nv12_view = RawFrameView::from_nv12(nv12_y.data(), y_stride, nv12_uv.data(), nv12_uv_stride, W, H, range);
+        REQUIRE(nv12_view.is_valid());
+
+        // I420 planar (uv_pixel_stride = 1)
+        const int p_uv_stride = uv_w + 5;
+        std::vector<uint8_t> i420_u(static_cast<size_t>(p_uv_stride) * uv_h, 128);
+        std::vector<uint8_t> i420_v(static_cast<size_t>(p_uv_stride) * uv_h, 128);
+        // I420 semi-planar (uv_pixel_stride = 2)
+        const int sp_uv_stride = uv_w * 2 + 4;
+        std::vector<uint8_t> i420_sp_u(static_cast<size_t>(sp_uv_stride) * uv_h, 0);
+        std::vector<uint8_t> i420_sp_v(static_cast<size_t>(sp_uv_stride) * uv_h, 0);
+        for (int cy = 0; cy < uv_h; ++cy) {
+            for (int cx = 0; cx < uv_w; ++cx) {
+                const uint8_t u_val = nv12_uv[static_cast<size_t>(cy) * nv12_uv_stride + cx * 2 + 0];
+                const uint8_t v_val = nv12_uv[static_cast<size_t>(cy) * nv12_uv_stride + cx * 2 + 1];
+                i420_u[static_cast<size_t>(cy) * p_uv_stride + cx] = u_val;
+                i420_v[static_cast<size_t>(cy) * p_uv_stride + cx] = v_val;
+                i420_sp_u[static_cast<size_t>(cy) * sp_uv_stride + cx * 2] = u_val;
+                i420_sp_v[static_cast<size_t>(cy) * sp_uv_stride + cx * 2] = v_val;
+            }
+        }
+
+        RawFrameView i420_p_view;
+        i420_p_view.format = PixelFormat::I420;
+        i420_p_view.color_range = range;
+        i420_p_view.width = W;
+        i420_p_view.height = H;
+        i420_p_view.planes[0] = nv12_y.data();
+        i420_p_view.planes[1] = i420_u.data();
+        i420_p_view.planes[2] = i420_v.data();
+        i420_p_view.strides[0] = y_stride;
+        i420_p_view.strides[1] = p_uv_stride;
+        i420_p_view.strides[2] = p_uv_stride;
+        i420_p_view.uv_pixel_stride = 1;
+        REQUIRE(i420_p_view.is_valid());
+
+        RawFrameView i420_sp_view = i420_p_view;
+        i420_sp_view.planes[1] = i420_sp_u.data();
+        i420_sp_view.planes[2] = i420_sp_v.data();
+        i420_sp_view.strides[1] = sp_uv_stride;
+        i420_sp_view.strides[2] = sp_uv_stride;
+        i420_sp_view.uv_pixel_stride = 2;
+        REQUIRE(i420_sp_view.is_valid());
+
+        // YUY2 (4:2:2 packed, padded stride)
+        const int yuy2_stride = ((W + 1) / 2) * 4 + 8;
+        std::vector<uint8_t> yuy2_buf(static_cast<size_t>(yuy2_stride) * H, 0);
+        for (int y = 0; y < H; ++y) {
+            for (int cx = 0; cx < (W + 1) / 2; ++cx) {
+                const int x0 = cx * 2;
+                const int x1 = std::min(W - 1, x0 + 1);
+                const size_t i0 = (static_cast<size_t>(y) * W + x0) * 3;
+                const size_t i1 = (static_cast<size_t>(y) * W + x1) * 3;
+                uint8_t y0 = 0, u0 = 128, v0 = 128, y1 = 0, u1 = 128, v1 = 128;
+                encode_bgr_to_yuv_pixel(bgr[i0 + 0], bgr[i0 + 1], bgr[i0 + 2], range, y0, u0, v0);
+                encode_bgr_to_yuv_pixel(bgr[i1 + 0], bgr[i1 + 1], bgr[i1 + 2], range, y1, u1, v1);
+                const size_t off = static_cast<size_t>(y) * yuy2_stride + static_cast<size_t>(cx) * 4;
+                yuy2_buf[off + 0] = y0;
+                yuy2_buf[off + 1] = static_cast<uint8_t>((static_cast<int>(u0) + u1 + 1) / 2);
+                yuy2_buf[off + 2] = y1;
+                yuy2_buf[off + 3] = static_cast<uint8_t>((static_cast<int>(v0) + v1 + 1) / 2);
+            }
+        }
+        RawFrameView yuy2_view;
+        yuy2_view.format = PixelFormat::YUY2;
+        yuy2_view.color_range = range;
+        yuy2_view.width = W;
+        yuy2_view.height = H;
+        yuy2_view.planes[0] = yuy2_buf.data();
+        yuy2_view.strides[0] = yuy2_stride;
+        REQUIRE(yuy2_view.is_valid());
+
+        struct ModeCfg {
+            const char *label;
+            double roll_deg;
+            double unroll_rad;
+            bool hflip;
+        };
+        const ModeCfg modes[] = {
+            {"axis_aligned", 0.0, 0.0, false},
+            {"affine_rot90_unroll_hflip", 90.0, 0.35, true},
+        };
+
+        for (const auto &m : modes) {
+            CAPTURE(m.label);
+            int ori_w = 0, ori_h = 0;
+            oriented_frame_size(W, H, m.roll_deg, ori_w, ori_h);
+
+            std::vector<float> ref_f32(static_cast<size_t>(DW) * DH * 3);
+            std::vector<uint8_t> ref_rgb(static_cast<size_t>(DW) * DH * 3);
+            RawFrameView ref_mode = ref_view;
+            ref_mode.horizontal_flip = m.hflip;
+            REQUIRE(sample_raw_to_bgr_tensor_f32(ref_mode, m.roll_deg, 4.0f, 3.0f, static_cast<float>(ori_w - 8), static_cast<float>(ori_h - 6), m.unroll_rad, ref_f32.data(), DW, DH, false));
+            REQUIRE(sample_raw_to_rgb8(ref_mode, m.roll_deg, 4.0f, 3.0f, static_cast<float>(ori_w - 8), static_cast<float>(ori_h - 6), m.unroll_rad, ref_rgb.data(), DW, DH));
+
+            const RawFrameView views[] = {nv12_view, i420_p_view, i420_sp_view, yuy2_view};
+            std::vector<std::vector<float>> outputs_f32;
+            std::vector<std::vector<uint8_t>> outputs_rgb;
+
+            for (size_t vi = 0; vi < 4; ++vi) {
+                RawFrameView test_view = views[vi];
+                test_view.horizontal_flip = m.hflip;
+                std::vector<float> out_f32(static_cast<size_t>(DW) * DH * 3);
+                std::vector<uint8_t> out_rgb(static_cast<size_t>(DW) * DH * 3);
+                REQUIRE(sample_raw_to_bgr_tensor_f32(test_view, m.roll_deg, 4.0f, 3.0f, static_cast<float>(ori_w - 8), static_cast<float>(ori_h - 6), m.unroll_rad, out_f32.data(), DW, DH, false));
+                REQUIRE(sample_raw_to_rgb8(test_view, m.roll_deg, 4.0f, 3.0f, static_cast<float>(ori_w - 8), static_cast<float>(ori_h - 6), m.unroll_rad, out_rgb.data(), DW, DH));
+
+                double mae_f32 = 0.0;
+                double mae_rgb = 0.0;
+                for (size_t i = 0; i < ref_f32.size(); ++i) {
+                    REQUIRE(std::isfinite(out_f32[i]));
+                    REQUIRE(out_f32[i] >= 0.0f);
+                    REQUIRE(out_f32[i] <= 255.0f);
+                    mae_f32 += std::abs(static_cast<double>(out_f32[i]) - static_cast<double>(ref_f32[i]));
+                    mae_rgb += std::abs(static_cast<double>(out_rgb[i]) - static_cast<double>(ref_rgb[i]));
+                }
+                mae_f32 /= static_cast<double>(ref_f32.size());
+                mae_rgb /= static_cast<double>(ref_rgb.size());
+                CHECK(mae_f32 < 3.0);
+                CHECK(mae_rgb < 3.0);
+
+                outputs_f32.push_back(std::move(out_f32));
+                outputs_rgb.push_back(std::move(out_rgb));
+            }
+
+            // NV12 and both I420 layouts must match identically (0 diff)
+            for (size_t i = 0; i < outputs_f32[0].size(); ++i) {
+                CHECK(outputs_f32[1][i] == doctest::Approx(outputs_f32[0][i]));
+                CHECK(outputs_f32[2][i] == doctest::Approx(outputs_f32[0][i]));
+                CHECK(outputs_rgb[1][i] == outputs_rgb[0][i]);
+                CHECK(outputs_rgb[2][i] == outputs_rgb[0][i]);
+            }
+        }
+    }
+}

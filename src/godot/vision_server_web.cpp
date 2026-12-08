@@ -67,47 +67,17 @@ void VisionServer::camera_stop(RID p_camera) {
     data->is_active = false;
     data->current_texture.unref();
     data->current_image.unref();
-    data->last_frame = Gaze::Frame();
-    data->last_frame_data.clear();
+    data->mock_frame_bytes.clear();
+    data->mock_width = 0;
+    data->mock_height = 0;
+    data->mock_format = Gaze::PixelFormat::UNKNOWN;
+    data->mock_timestamp = 0.0;
     Gaze::log_info("VisionServerWeb_CameraStopped");
 }
 
-bool VisionServer::get_camera_current_frame(RID p_camera, Gaze::Frame &r_frame) {
-    CameraData *data = camera_owner.get_or_null(p_camera);
-    ERR_FAIL_NULL_V(data, false);
-
-    if (!data->is_active) {
-        return false;
-    }
-    if (data->last_frame.data == nullptr) {
-        return false;
-    }
-
-    r_frame = data->last_frame;
-    return true;
-}
-
-void VisionServer::update_web_preview_rgb(RID p_camera, const uint8_t *p_rgb, int p_width, int p_height) {
-    if (!p_camera.is_valid() || !p_rgb || p_width <= 0 || p_height <= 0) {
-        return;
-    }
-    CameraData *data = camera_owner.get_or_null(p_camera);
-    if (!data || !data->is_active || !data->debug_outputs_requested) {
-        return;
-    }
-
-    const int byte_count = p_width * p_height * 3;
-    PackedByteArray img_data;
-    img_data.resize(byte_count);
-    std::memcpy(img_data.ptrw(), p_rgb, static_cast<size_t>(byte_count));
-
-    Ref<Image> img = Image::create_from_data(p_width, p_height, false, Image::FORMAT_RGB8, img_data);
-    data->current_image = img;
-    if (data->current_texture.is_null() || data->current_texture->get_size() != img->get_size()) {
-        data->current_texture = ImageTexture::create_from_image(img);
-    } else {
-        data->current_texture->set_image(img);
-    }
+bool VisionServer::grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease &r_lease) {
+    r_lease.reset();
+    return false;
 }
 
 } // namespace godot

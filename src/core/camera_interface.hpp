@@ -7,6 +7,7 @@
  * Declares the core Frame struct which propagates raw pixel data and timestamps.
  */
 #pragma once
+#include "raw_frame.hpp"
 #include <cstdint>
 #include <type_traits>
 
@@ -37,8 +38,8 @@ namespace Gaze
         // Sets the desired camera capture resolution (if supported by the device)
         virtual void set_resolution(int w, int h) {}
 
-        // Grabs the next frame. Returns true if successful.
-        virtual bool grab_frame(Frame &out_frame) = 0;
+        // Grabs the next frame lease. Returns true if successful.
+        virtual bool grab_frame_lease(RawFrameLease &out_lease) = 0;
 
         // Releases the capture source resources
         virtual void release() = 0;

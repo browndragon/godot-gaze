@@ -47,9 +47,9 @@
         previewLen: msg.previewRgb ? msg.previewRgb.length : 0,
         previewW: msg.previewW || 0,
         previewH: msg.previewH || 0,
-        hasCrops: !!(msg.leftEyeBgr && msg.rightEyeBgr),
-        leftCropLen: msg.leftEyeBgr ? msg.leftEyeBgr.length : 0,
-        rightCropLen: msg.rightEyeBgr ? msg.rightEyeBgr.length : 0,
+        hasCrops: !!(msg.leftEyeRgb && msg.rightEyeRgb),
+        leftCropLen: msg.leftEyeRgb ? msg.leftEyeRgb.length : 0,
+        rightCropLen: msg.rightEyeRgb ? msg.rightEyeRgb.length : 0,
         totalMs: p[122],
       };
     }
@@ -136,7 +136,40 @@
       });
 
       simTimeSec += 0.033;
-      var rawResult = await window.gazeBridge.submitFrame(rgba, w, h, simTimeSec);
+      var rawResult = await window.gazeBridge.submitFrame(rgba, w, h, simTimeSec, {
+        pixelFormat: 4,
+        transfer: true,
+      });
+      var parsed = unpackResult(rawResult);
+      parsed.nosePx = projectRayToScreenPx(parsed.headPos, parsed.headForward);
+      parsed.eyePx = projectRayToScreenPx(parsed.gazeOrigin, parsed.gazeDir);
+      return parsed;
+    };
+
+    window.runVideoFrameFixture = async function (imageName, opts) {
+      opts = opts || {};
+      if (typeof VideoFrame === "undefined" || !window.gazeBridge.submitVideoFrame) {
+        return { unsupported: true };
+      }
+      if (opts.reset !== false) {
+        window.gazeBridge.reset();
+      }
+      var img = await loadImage("/tests/resources/" + imageName);
+      var w = img.width;
+      var h = img.height;
+      window.gazeBridge.setFlags({
+        focalLengthPx: opts.focalLengthPx !== undefined ? opts.focalLengthPx : -1.0,
+        cameraRollDeg: opts.cameraRollDeg || 0.0,
+        autoRollEnabled: opts.autoRollEnabled !== false,
+        rollHintRad: opts.rollHintRad || 0.0,
+        debugOutputsRequested: !!opts.debugOutputsRequested,
+        debugPreviewWidth: opts.debugPreviewWidth !== undefined ? opts.debugPreviewWidth : 320,
+        debugPreviewHeight: opts.debugPreviewHeight !== undefined ? opts.debugPreviewHeight : 240,
+        debugImageThrottleInterval: opts.debugImageThrottleInterval !== undefined ? opts.debugImageThrottleInterval : 1,
+      });
+      simTimeSec += 0.033;
+      var vf = new VideoFrame(img, { timestamp: Math.round(simTimeSec * 1e6) });
+      var rawResult = await window.gazeBridge.submitVideoFrame(vf, simTimeSec);
       var parsed = unpackResult(rawResult);
       parsed.nosePx = projectRayToScreenPx(parsed.headPos, parsed.headForward);
       parsed.eyePx = projectRayToScreenPx(parsed.gazeOrigin, parsed.gazeDir);

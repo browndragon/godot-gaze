@@ -79,6 +79,7 @@ void GazeTrackingState::reset() {
     Ref<Smoother> smoother_copy;
     {
         std::lock_guard<std::mutex> lock(mutex);
+        camera_size = Vector2i(0, 0);
         head_relative_transform = Transform3D();
         face_detected = false;
         head_pose_translation = Gaze::GodotCameraVector3();
@@ -190,6 +191,11 @@ void GazeTrackingState::set_camera_vision_rid(RID p_vision_camera) {
 RID GazeTrackingState::get_camera_vision_rid() const {
     std::lock_guard<std::mutex> lock(mutex);
     return vision_camera_rid;
+}
+
+Vector2i GazeTrackingState::get_camera_size() const {
+    std::lock_guard<std::mutex> lock(mutex);
+    return camera_size;
 }
 
 bool GazeTrackingState::is_face_detected() const {
@@ -479,6 +485,9 @@ Vector2 GazeTrackingState::project_ray_to_canvas(const Vector3 &p_origin_cam, co
 void GazeTrackingState::apply_completed_frame(const CompletedFrameSnapshot &p_snap) {
     {
         std::lock_guard<std::mutex> lock(mutex);
+        if (p_snap.camera_size.x > 0 && p_snap.camera_size.y > 0) {
+            camera_size = p_snap.camera_size;
+        }
         if (p_snap.face_detected) {
             face_detected = true;
             head_pose_translation = Gaze::GodotCameraVector3(

@@ -8,6 +8,7 @@
 #include "../native/gaze_tracking_pipeline.hpp"
 #endif
 
+#include "../core/raw_frame_sampler.hpp"
 #include <godot_cpp/classes/project_settings.hpp>
 #include <cstring>
 #include <vector>
@@ -104,8 +105,8 @@ double resolve_effective_focal_length(
 void unpack_web_packet(
     double p_timestamp,
     const float *p,
-    const uint8_t *p_left_eye_bgr,
-    const uint8_t *p_right_eye_bgr,
+    const uint8_t *p_left_eye_rgb,
+    const uint8_t *p_right_eye_rgb,
     Gaze::GazeFrameData *slot
 ) {
     slot->timestamp = p_timestamp;
@@ -159,17 +160,17 @@ void unpack_web_packet(
     slot->timings.unroll_ms = p[121];
     slot->timings.total_pipeline_ms = p[122];
 
-    const bool has_crops = (p_left_eye_bgr != nullptr && p_right_eye_bgr != nullptr);
+    const bool has_crops = (p_left_eye_rgb != nullptr && p_right_eye_rgb != nullptr);
     slot->has_debug_crops = has_crops;
     GazeFrame *wrapper = static_cast<GazeFrame *>(slot->userdata);
     if (wrapper) {
         wrapper->set_camera_size(Vector2i(slot->camera_width, slot->camera_height));
         if (has_crops) {
             if (wrapper->get_left_eye_buffer_ptr()) {
-                std::memcpy(wrapper->get_left_eye_buffer_ptr(), p_left_eye_bgr, Gaze::EYE_CROP_BYTES);
+                std::memcpy(wrapper->get_left_eye_buffer_ptr(), p_left_eye_rgb, Gaze::EYE_CROP_BYTES);
             }
             if (wrapper->get_right_eye_buffer_ptr()) {
-                std::memcpy(wrapper->get_right_eye_buffer_ptr(), p_right_eye_bgr, Gaze::EYE_CROP_BYTES);
+                std::memcpy(wrapper->get_right_eye_buffer_ptr(), p_right_eye_rgb, Gaze::EYE_CROP_BYTES);
             }
         }
     }
@@ -489,8 +490,8 @@ bool GazePipelineRunner::submit_camera_frame(
     if (!pipeline || pipeline->is_busy() || !p_camera_rid.is_valid() || !vs) {
         return false;
     }
-    Gaze::Frame current_frame;
-    if (!vs->get_camera_current_frame(p_camera_rid, current_frame)) {
+    Gaze::RawFrameLease lease;
+    if (!vs->grab_camera_frame_lease(p_camera_rid, lease) || !lease.is_valid()) {
         return false;
     }
 
@@ -500,20 +501,22 @@ bool GazePipelineRunner::submit_camera_frame(
         return false;
     }
 
-    size_t frame_bytes = static_cast<size_t>(current_frame.width) * static_cast<size_t>(current_frame.height) * 3;
-    write_data->camera_raw_bgr.resize(frame_bytes);
-    std::memcpy(write_data->camera_raw_bgr.data(), current_frame.data, frame_bytes);
-    write_data->camera_width = current_frame.width;
-    write_data->camera_height = current_frame.height;
-    write_data->timestamp = current_frame.timestamp;
+    const double roll_deg = p_profile.is_valid() ? p_profile->get_camera_roll_deg() : 0.0;
+    const int raw_w = lease.view.width;
+    int oriented_w = 0;
+    int oriented_h = 0;
+    Gaze::oriented_frame_size(raw_w, lease.view.height, roll_deg, oriented_w, oriented_h);
 
-    write_data->camera_focal_length_px = resolve_effective_focal_length(vs, p_camera_rid, p_profile, current_frame.width);
+    write_data->raw_frame = std::move(lease);
+    write_data->camera_width = oriented_w;
+    write_data->camera_height = oriented_h;
+    write_data->timestamp = write_data->raw_frame.timestamp;
+
+    write_data->camera_focal_length_px = resolve_effective_focal_length(vs, p_camera_rid, p_profile, raw_w);
     write_data->camera_fov_degrees = p_profile.is_valid()
         ? p_profile->get_camera_hfov_deg()
         : vs->camera_get_fov(p_camera_rid);
-    write_data->camera_roll_deg = p_profile.is_valid()
-        ? p_profile->get_camera_roll_deg()
-        : 0.0;
+    write_data->camera_roll_deg = roll_deg;
 
     write_data->auto_roll_enabled = p_auto_roll_enabled;
     write_data->roll_hint_rad = p_roll_hint_rad;
@@ -527,11 +530,12 @@ bool GazePipelineRunner::submit_camera_frame(
         debug_frame_counter = 0;
     }
     write_data->capture_debug_outputs = capture_debug;
+    write_data->has_debug_preview = false;
     write_data->has_debug_crops = false;
 
     GazeFrame *wrapper = static_cast<GazeFrame *>(write_data->userdata);
     if (wrapper) {
-        wrapper->set_camera_size(Vector2i(current_frame.width, current_frame.height));
+        wrapper->set_camera_size(Vector2i(oriented_w, oriented_h));
         if (capture_debug) {
             write_data->left_eye_buffer = wrapper->get_left_eye_buffer_ptr();
             write_data->right_eye_buffer = wrapper->get_right_eye_buffer_ptr();
@@ -553,12 +557,17 @@ bool GazePipelineRunner::submit_camera_frame(
         return false;
     }
 
-    Gaze::Frame current_frame;
-    const bool has_frame = vs && p_camera_rid.is_valid() && vs->get_camera_current_frame(p_camera_rid, current_frame)
-        && current_frame.data != nullptr && current_frame.width > 0 && current_frame.height > 0;
-    const int frame_w = has_frame ? current_frame.width : active_config.desired_camera_width;
-    const double focal_px = resolve_effective_focal_length(vs, p_camera_rid, p_profile, frame_w);
+    Gaze::RawFrameLease lease;
+    const bool has_frame = vs && p_camera_rid.is_valid() && vs->grab_camera_frame_lease(p_camera_rid, lease)
+        && lease.is_valid();
     const double roll_deg = p_profile.is_valid() ? p_profile->get_camera_roll_deg() : 0.0;
+    const int raw_w = has_frame ? lease.view.width : active_config.desired_camera_width;
+    int oriented_w = active_config.desired_camera_width;
+    int oriented_h = active_config.desired_camera_height;
+    if (has_frame) {
+        Gaze::oriented_frame_size(raw_w, lease.view.height, roll_deg, oriented_w, oriented_h);
+    }
+    const double focal_px = resolve_effective_focal_length(vs, p_camera_rid, p_profile, raw_w);
     const bool debug_req = (vs && p_camera_rid.is_valid()) ? vs->camera_is_debug_outputs_requested(p_camera_rid) : false;
 
     web_binding->set_flags(
@@ -575,7 +584,7 @@ bool GazePipelineRunner::submit_camera_frame(
     if (!has_frame || !web_binding->is_worker_ready() || web_binding->is_worker_busy()) {
         return false;
     }
-    return web_binding->submit_bgr_frame(current_frame.data, current_frame.width, current_frame.height, current_frame.timestamp);
+    return web_binding->submit_raw_frame(lease.view, lease.timestamp);
 #endif
 }
 
@@ -583,8 +592,8 @@ bool GazePipelineRunner::submit_camera_frame(
 bool GazePipelineRunner::enqueue_web_result(
     double p_timestamp,
     const float *p_packet_128,
-    const uint8_t *p_left_eye_bgr,
-    const uint8_t *p_right_eye_bgr
+    const uint8_t *p_left_eye_rgb,
+    const uint8_t *p_right_eye_rgb
 ) {
     if (!p_packet_128) {
         return false;
@@ -598,7 +607,7 @@ bool GazePipelineRunner::enqueue_web_result(
     if (!slot) {
         return false;
     }
-    unpack_web_packet(p_timestamp, p_packet_128, p_left_eye_bgr, p_right_eye_bgr, slot);
+    unpack_web_packet(p_timestamp, p_packet_128, p_left_eye_rgb, p_right_eye_rgb, slot);
     pending_web_results.push_back(slot);
     return true;
 }

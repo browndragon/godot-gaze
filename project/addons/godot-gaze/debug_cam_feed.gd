@@ -70,9 +70,10 @@ func _process(delta: float) -> void:
 		var gs = Engine.get_singleton("GazeServer")
 		if gs:
 			var tex = gs.get_camera_texture()
+			var cam_size = gs.get_camera_size() if gs.has_method("get_camera_size") else Vector2i.ZERO
 			if tex:
-				actual_cam_width = tex.get_width()
-				actual_cam_height = tex.get_height()
+				actual_cam_width = cam_size.x if cam_size.x > 0 else tex.get_width()
+				actual_cam_height = cam_size.y if cam_size.y > 0 else tex.get_height()
 				var rect = get_texture_rect("CameraFeedRect")
 				if rect:
 					rect.texture = tex
@@ -354,8 +355,10 @@ func _perform_drawing():
 
 	var drawn_rect = get_texture_drawn_rect(rect)
 	var tex_size = rect.texture.get_size()
-	var img_w = tex_size.x
-	var img_h = tex_size.y
+	var gs = Engine.get_singleton("GazeServer")
+	var cam_size = gs.get_camera_size() if gs and gs.has_method("get_camera_size") else Vector2i.ZERO
+	var img_w = float(cam_size.x) if cam_size.x > 0 else tex_size.x
+	var img_h = float(cam_size.y) if cam_size.y > 0 else tex_size.y
 	if img_w <= 0 or img_h <= 0:
 		return
 
@@ -363,7 +366,6 @@ func _perform_drawing():
 	var cx = img_w / 2.0
 	var cy = img_h / 2.0
 
-	var gs = Engine.get_singleton("GazeServer")
 	if not gs: return
 	var ev = gs.get_most_recent_event()
 	if not (ev is InputEventGaze) or not ev.is_face_tracked():

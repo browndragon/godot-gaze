@@ -151,12 +151,22 @@ void GodotCamera::set_resolution(int w, int h) {
     target_height = h;
 }
 
-bool GodotCamera::grab_frame(Frame& out_frame) {
+bool GodotCamera::grab_frame_lease(RawFrameLease &out_lease) {
+    out_lease.reset();
     if (feed.is_null()) {
         return false;
     }
     godot::Time* time_srv = godot::Time::get_singleton();
     uint64_t t_readback_start_usec = time_srv ? time_srv->get_ticks_usec() : 0;
+
+    struct GodotLeaseHolder {
+        godot::PackedByteArray p1;
+        godot::PackedByteArray p2;
+    };
+
+    auto release_holder = [](void *handle) {
+        delete static_cast<GodotLeaseHolder *>(handle);
+    };
 
     godot::Ref<godot::Image> y_img;
     godot::Ref<godot::Image> cbcr_img;
@@ -169,7 +179,6 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
         cbcr_img = cbcr_texture->get_image();
 
         if (y_img.is_null() || y_img->is_empty() || cbcr_img.is_null() || cbcr_img->is_empty()) {
-            // Check if we forced YCbCr, but textures are not populated, fallback to RGB
             int datatype = feed->get_datatype();
             if (datatype == 1) {
                 log_info("GodotCamera_YCbCrFallback", "reason", "textures_empty_falling_back_to_rgb");
@@ -206,7 +215,6 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
         godot::Image::Format format = img->get_format();
         int width = img->get_width();
         int height = img->get_height();
-        int size = width * height * 3;
 
         if (!logged_first_frame) {
             log_info("GodotCamera_FirstFrameGrabbed", "w", width, "h", height, "format", (int)format, "data_size", (int)img->get_data().size());
@@ -214,49 +222,34 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
         }
         log_info(4, "GodotCamera_FrameGrabbed", "w", width, "h", height, "format", (int)format);
 
+        PixelFormat raw_fmt = PixelFormat::UNKNOWN;
         if (format == godot::Image::FORMAT_R8) {
-            godot::PackedByteArray data = img->get_data();
-            if (data.size() < width * height) {
-                log_warning("GodotCamera_R8SizeMismatch", "data_size", (int)data.size(), "expected", width * height);
-                return false;
-            }
-            frame_buffer.resize(size);
-            const uint8_t* src = data.ptr();
-            uint8_t* dst = frame_buffer.data();
-            for (int y = 0; y < height; ++y) {
-                for (int x = 0; x < width; ++x) {
-                    int src_x = horizontal_flip ? (width - 1 - x) : x;
-                    uint8_t val = src[y * width + src_x];
-                    int dst_idx = (y * width + x) * 3;
-                    dst[dst_idx + 0] = val; // B
-                    dst[dst_idx + 1] = val; // G
-                    dst[dst_idx + 2] = val; // R
-                }
-            }
+            raw_fmt = PixelFormat::R8;
+        } else if (format == godot::Image::FORMAT_RGBA8) {
+            raw_fmt = PixelFormat::RGBA8;
+        } else if (format == godot::Image::FORMAT_RGB8) {
+            raw_fmt = PixelFormat::RGB8;
         } else {
-            if (format != godot::Image::FORMAT_RGB8) {
-                img = img->duplicate(); // Duplicate before modifying to avoid locking issues on some feeds
-                img->convert(godot::Image::FORMAT_RGB8);
-            }
-            godot::PackedByteArray data = img->get_data();
-            if (data.size() < size) {
-                log_warning("GodotCamera_RGB8SizeMismatch", "data_size", (int)data.size(), "expected", size);
-                return false;
-            }
-            frame_buffer.resize(size);
-            const uint8_t* src = data.ptr();
-            uint8_t* dst = frame_buffer.data();
-            // Convert RGB to BGR and optionally flip horizontally to undo webcam mirroring
-            for (int y = 0; y < height; ++y) {
-                for (int x = 0; x < width; ++x) {
-                    int src_x = horizontal_flip ? (width - 1 - x) : x;
-                    int src_idx = (y * width + src_x) * 3;
-                    int dst_idx = (y * width + x) * 3;
-                    dst[dst_idx + 0] = src[src_idx + 2]; // B
-                    dst[dst_idx + 1] = src[src_idx + 1]; // G
-                    dst[dst_idx + 2] = src[src_idx + 0]; // R
-                }
-            }
+            img = img->duplicate();
+            img->convert(godot::Image::FORMAT_RGB8);
+            raw_fmt = PixelFormat::RGB8;
+        }
+
+        auto *holder = new GodotLeaseHolder();
+        holder->p1 = img->get_data();
+        RawFrameView view = RawFrameView::from_packed_buffer(
+            raw_fmt,
+            holder->p1.ptr(),
+            static_cast<size_t>(holder->p1.size()),
+            width,
+            height,
+            0,
+            horizontal_flip
+        );
+        if (!view.is_valid()) {
+            delete holder;
+            log_warning("GodotCamera_RGB8SizeMismatch", "data_size", (int)holder->p1.size(), "w", width, "h", height);
+            return false;
         }
 
         uint64_t now_usec = time_srv ? time_srv->get_ticks_usec() : 0;
@@ -265,57 +258,40 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
             ? static_cast<double>(now_usec - t_readback_start_usec) / 1000.0
             : 0.0;
 
-        out_frame.width = width;
-        out_frame.height = height;
-        out_frame.data = frame_buffer.data();
-        out_frame.timestamp = current_time - start_time;
-
+        out_lease.view = view;
+        out_lease.timestamp = current_time - start_time;
+        out_lease.native_handle = holder;
+        out_lease.release_fn = release_holder;
         return true;
     } else {
         int width = y_img->get_width();
         int height = y_img->get_height();
-        int size = width * height * 3;
+        int cbcr_w = cbcr_img->get_width();
 
-        godot::PackedByteArray y_data = y_img->get_data();
-        godot::PackedByteArray cbcr_data = cbcr_img->get_data();
+        auto *holder = new GodotLeaseHolder();
+        holder->p1 = y_img->get_data();
+        holder->p2 = cbcr_img->get_data();
 
-        if (y_data.size() < width * height || cbcr_data.size() < (width / 2) * (height / 2) * 2) {
+        const int uv_h = (height + 1) / 2;
+        if (holder->p1.size() < static_cast<int64_t>(width) * height ||
+            holder->p2.size() < static_cast<int64_t>(cbcr_w) * 2 * uv_h) {
+            delete holder;
             return false;
         }
 
-        frame_buffer.resize(size);
-        const uint8_t* y_ptr = y_data.ptr();
-        const uint8_t* cbcr_ptr = cbcr_data.ptr();
-        uint8_t* dst = frame_buffer.data();
-
-        int cbcr_w = cbcr_img->get_width();
-
-        // Perform YCbCr (NV12) to BGR conversion
-        for (int y = 0; y < height; ++y) {
-            int cy = y / 2;
-            for (int x = 0; x < width; ++x) {
-                int src_x = horizontal_flip ? (width - 1 - x) : x;
-                int src_cx = src_x / 2;
-
-                uint8_t y_val = y_ptr[y * width + src_x];
-                int cbcr_idx = (cy * cbcr_w + src_cx) * 2;
-                uint8_t cb_val = cbcr_ptr[cbcr_idx];
-                uint8_t cr_val = cbcr_ptr[cbcr_idx + 1];
-
-                float Y = static_cast<float>(y_val);
-                float Cb = static_cast<float>(cb_val) - 128.0f;
-                float Cr = static_cast<float>(cr_val) - 128.0f;
-
-                // YCbCr -> RGB (BT.601)
-                float r = Y + 1.402f * Cr;
-                float g = Y - 0.344136f * Cb - 0.714136f * Cr;
-                float b = Y + 1.772f * Cb;
-
-                int dst_idx = (y * width + x) * 3;
-                dst[dst_idx + 0] = static_cast<uint8_t>(std::max(0.0f, std::min(b, 255.0f))); // B
-                dst[dst_idx + 1] = static_cast<uint8_t>(std::max(0.0f, std::min(g, 255.0f))); // G
-                dst[dst_idx + 2] = static_cast<uint8_t>(std::max(0.0f, std::min(r, 255.0f))); // R
-            }
+        RawFrameView view = RawFrameView::from_nv12(
+            holder->p1.ptr(),
+            width,
+            holder->p2.ptr(),
+            cbcr_w * 2,
+            width,
+            height,
+            ColorRange::FULL,
+            horizontal_flip
+        );
+        if (!view.is_valid()) {
+            delete holder;
+            return false;
         }
 
         uint64_t now_usec = time_srv ? time_srv->get_ticks_usec() : 0;
@@ -324,11 +300,10 @@ bool GodotCamera::grab_frame(Frame& out_frame) {
             ? static_cast<double>(now_usec - t_readback_start_usec) / 1000.0
             : 0.0;
 
-        out_frame.width = width;
-        out_frame.height = height;
-        out_frame.data = frame_buffer.data();
-        out_frame.timestamp = current_time - start_time;
-
+        out_lease.view = view;
+        out_lease.timestamp = current_time - start_time;
+        out_lease.native_handle = holder;
+        out_lease.release_fn = release_holder;
         return true;
     }
 }

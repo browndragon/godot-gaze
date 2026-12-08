@@ -22,7 +22,6 @@ private:
     godot::Ref<godot::CameraTexture> cbcr_texture;
     bool is_ycbcr = false;
     bool horizontal_flip = false;
-    std::vector<unsigned char> frame_buffer;
     double start_time;
     int target_width = 640;
     int target_height = 480;
@@ -38,7 +37,7 @@ public:
 
     virtual bool initialize() override;
     virtual void set_resolution(int w, int h) override;
-    virtual bool grab_frame(Frame& out_frame) override;
+    virtual bool grab_frame_lease(RawFrameLease &out_lease) override;
     virtual void release() override;
     double get_latest_readback_ms() const { return latest_readback_ms; }
 };

@@ -5,6 +5,7 @@
 #pragma once
 
 #ifdef WEB_ENABLED
+#include "../core/raw_frame.hpp"
 #include <godot_cpp/classes/java_script_object.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/array.hpp>
@@ -20,8 +21,8 @@ struct WebResultPayload {
     std::vector<uint8_t> preview_rgb;
     int preview_w = 0;
     int preview_h = 0;
-    std::vector<uint8_t> left_eye_bgr;
-    std::vector<uint8_t> right_eye_bgr;
+    std::vector<uint8_t> left_eye_rgb;
+    std::vector<uint8_t> right_eye_rgb;
 };
 
 class WebBindingState : public RefCounted {
@@ -32,7 +33,7 @@ private:
     Ref<JavaScriptObject> feed_callback;
     Ref<JavaScriptObject> ready_callback;
     Ref<JavaScriptObject> error_callback;
-    std::vector<uint8_t> rgba_scratch;
+    std::vector<uint8_t> raw_scratch;
     bool callbacks_initialized = false;
 
 protected:
@@ -59,7 +60,7 @@ public:
         int debug_preview_height,
         int debug_image_throttle_interval
     );
-    bool submit_bgr_frame(const uint8_t *bgr, int width, int height, double timestamp_sec);
+    bool submit_raw_frame(const Gaze::RawFrameView &view, double timestamp_sec);
     void reset_worker();
     bool is_worker_ready() const;
     bool is_worker_busy() const;

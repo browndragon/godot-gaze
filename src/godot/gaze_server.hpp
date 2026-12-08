@@ -120,6 +120,7 @@ public:
     void set_eye_crops(const Ref<Image> &p_left_crop, const Ref<Image> &p_right_crop);
 
     Ref<Texture2D> get_camera_texture();
+    Vector2i get_camera_size() const;
     void set_debug_outputs_requested(bool p_requested);
     bool is_debug_outputs_requested() const;
     void emit_camera_frame_ready(RID p_vision_camera);

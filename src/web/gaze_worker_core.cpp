@@ -9,6 +9,8 @@
 #include "../core/gaze_pipeline_core.hpp"
 #include "../core/math_defs.hpp"
 #include "../core/model_codecs.hpp"
+#include "../core/pipeline_config.hpp"
+#include "../core/raw_frame.hpp"
 
 #include <algorithm>
 #include <array>
@@ -33,12 +35,11 @@ constexpr int kDefaultPreviewHeight = 240;
 struct WorkerContext {
     Gaze::GazePipelineCore core;
     Gaze::GazeFrameData frame_data;
-    Gaze::Frame working_frame{};
     Gaze::GazeRect landmark_adj_box{};
     Gaze::OpenCVCameraVector3 last_rvec{0.0, 0.0, 0.0};
     Gaze::OpenCVCameraVector3 last_tvec{0.0, 0.0, 600.0};
 
-    std::vector<uint8_t> rgba_scratch;
+    std::vector<uint8_t> raw_input_scratch;
 
     // YuNet output staging buffers (3 strides x 4 heads)
     std::array<std::vector<float>, 3> yunet_cls;
@@ -52,16 +53,11 @@ struct WorkerContext {
     std::vector<float> gaze_output_scratch;
 
     std::vector<float> packet;
-    std::vector<uint8_t> preview_rgb;
-    int preview_width = kDefaultPreviewWidth;
-    int preview_height = kDefaultPreviewHeight;
     std::vector<uint8_t> left_eye_crop;
     std::vector<uint8_t> right_eye_crop;
-    bool has_preview = false;
     bool has_crops = false;
 
     WorkerContext() : packet(kPacketFloatCount, 0.0f) {
-        preview_rgb.resize(static_cast<size_t>(preview_width) * preview_height * 3, 0);
         left_eye_crop.resize(Gaze::EYE_CROP_BYTES, 0);
         right_eye_crop.resize(Gaze::EYE_CROP_BYTES, 0);
     }
@@ -128,6 +124,110 @@ void write_packet(WorkerContext *ctx) {
     }
 }
 
+Gaze::RawFrameView build_web_raw_view(
+    const std::vector<uint8_t> &buf,
+    int width,
+    int height,
+    int pixel_format,
+    int color_range,
+    int stride0,
+    int stride1,
+    int stride2,
+    int plane1_offset,
+    int plane2_offset
+) {
+    Gaze::RawFrameView view;
+    if (width <= 0 || height <= 0 || buf.empty()) {
+        return view;
+    }
+
+    const Gaze::PixelFormat fmt = (pixel_format >= 1 && pixel_format <= 8)
+        ? static_cast<Gaze::PixelFormat>(pixel_format)
+        : Gaze::PixelFormat::UNKNOWN;
+    const Gaze::ColorRange range = (color_range >= 0 && color_range <= 2)
+        ? static_cast<Gaze::ColorRange>(color_range)
+        : Gaze::ColorRange::FULL;
+
+    if (fmt == Gaze::PixelFormat::BGR8 ||
+        fmt == Gaze::PixelFormat::RGB8 ||
+        fmt == Gaze::PixelFormat::BGRA8 ||
+        fmt == Gaze::PixelFormat::RGBA8 ||
+        fmt == Gaze::PixelFormat::R8 ||
+        fmt == Gaze::PixelFormat::YUY2) {
+        view = Gaze::RawFrameView::from_packed_buffer(
+            fmt,
+            buf.data(),
+            buf.size(),
+            width,
+            height,
+            stride0,
+            false
+        );
+        view.color_range = range;
+        return view;
+    }
+
+    if (fmt == Gaze::PixelFormat::NV12) {
+        const int uv_w = (width + 1) / 2;
+        const int uv_h = (height + 1) / 2;
+        const int32_t eff_s0 = stride0 > 0 ? stride0 : width;
+        const int32_t eff_s1 = stride1 > 0 ? stride1 : uv_w * 2;
+        const size_t p1_off = plane1_offset > 0
+            ? static_cast<size_t>(plane1_offset)
+            : static_cast<size_t>(eff_s0) * static_cast<size_t>(height);
+        const size_t need_uv = static_cast<size_t>(eff_s1) * static_cast<size_t>(uv_h);
+        if (p1_off >= buf.size() || buf.size() - p1_off < need_uv || p1_off < static_cast<size_t>(eff_s0) * static_cast<size_t>(height)) {
+            return Gaze::RawFrameView{};
+        }
+        return Gaze::RawFrameView::from_nv12(
+            buf.data(),
+            eff_s0,
+            buf.data() + p1_off,
+            eff_s1,
+            width,
+            height,
+            range,
+            false
+        );
+    }
+
+    if (fmt == Gaze::PixelFormat::I420) {
+        const int uv_w = (width + 1) / 2;
+        const int uv_h = (height + 1) / 2;
+        const int32_t eff_s0 = stride0 > 0 ? stride0 : width;
+        const int32_t eff_s1 = stride1 > 0 ? stride1 : uv_w;
+        const int32_t eff_s2 = stride2 > 0 ? stride2 : uv_w;
+        const size_t p1_off = plane1_offset > 0
+            ? static_cast<size_t>(plane1_offset)
+            : static_cast<size_t>(eff_s0) * static_cast<size_t>(height);
+        const size_t p2_off = plane2_offset > 0
+            ? static_cast<size_t>(plane2_offset)
+            : p1_off + static_cast<size_t>(eff_s1) * static_cast<size_t>(uv_h);
+        const size_t need_u = static_cast<size_t>(eff_s1) * static_cast<size_t>(uv_h);
+        const size_t need_v = static_cast<size_t>(eff_s2) * static_cast<size_t>(uv_h);
+        if (p1_off >= buf.size() || buf.size() - p1_off < need_u ||
+            p2_off >= buf.size() || buf.size() - p2_off < need_v ||
+            p1_off < static_cast<size_t>(eff_s0) * static_cast<size_t>(height)) {
+            return Gaze::RawFrameView{};
+        }
+        return Gaze::RawFrameView::from_i420(
+            buf.data(),
+            eff_s0,
+            buf.data() + p1_off,
+            eff_s1,
+            buf.data() + p2_off,
+            eff_s2,
+            width,
+            height,
+            1,
+            range,
+            false
+        );
+    }
+
+    return Gaze::RawFrameView{};
+}
+
 } // namespace
 
 extern "C" {
@@ -152,20 +252,27 @@ GAZE_KEEPALIVE void gaze_core_configure_yunet(void *handle, int width, int heigh
     ctx->core.configure_yunet(width, height, is_nhwc != 0);
 }
 
-GAZE_KEEPALIVE uint8_t *gaze_core_alloc_rgba(void *handle, int width, int height) {
+GAZE_KEEPALIVE uint8_t *gaze_core_alloc_raw_input(void *handle, int byte_count) {
     auto *ctx = static_cast<WorkerContext *>(handle);
-    if (!ctx || width <= 0 || height <= 0) return nullptr;
-    const size_t bytes = static_cast<size_t>(width) * static_cast<size_t>(height) * 4;
-    if (ctx->rgba_scratch.size() != bytes) {
-        ctx->rgba_scratch.resize(bytes);
+    if (!ctx || byte_count <= 0) return nullptr;
+    const size_t bytes = static_cast<size_t>(byte_count);
+    if (ctx->raw_input_scratch.size() != bytes) {
+        ctx->raw_input_scratch.resize(bytes);
     }
-    return ctx->rgba_scratch.data();
+    return ctx->raw_input_scratch.data();
 }
 
 GAZE_KEEPALIVE int gaze_core_begin_frame(
     void *handle,
     int width,
     int height,
+    int pixel_format,
+    int color_range,
+    int stride0,
+    int stride1,
+    int stride2,
+    int plane1_offset,
+    int plane2_offset,
     double timestamp_sec,
     double focal_length_px,
     double camera_roll_deg,
@@ -177,19 +284,31 @@ GAZE_KEEPALIVE int gaze_core_begin_frame(
     auto *ctx = static_cast<WorkerContext *>(handle);
     if (!ctx || width <= 0 || height <= 0) return -1;
 
-    const size_t pixel_count = static_cast<size_t>(width) * static_cast<size_t>(height);
-    if (ctx->rgba_scratch.size() < pixel_count * 4) return -1;
-
-    auto &d = ctx->frame_data;
-    d.camera_raw_bgr.resize(pixel_count * 3);
-    const uint8_t *src = ctx->rgba_scratch.data();
-    uint8_t *dst = d.camera_raw_bgr.data();
-    for (size_t i = 0; i < pixel_count; ++i) {
-        dst[i * 3 + 0] = src[i * 4 + 2]; // B
-        dst[i * 3 + 1] = src[i * 4 + 1]; // G
-        dst[i * 3 + 2] = src[i * 4 + 0]; // R
+    Gaze::RawFrameView view = build_web_raw_view(
+        ctx->raw_input_scratch,
+        width,
+        height,
+        pixel_format,
+        color_range,
+        stride0,
+        stride1,
+        stride2,
+        plane1_offset,
+        plane2_offset
+    );
+    if (!view.is_valid()) {
+        return -1;
     }
 
+    Gaze::PipelineConfig cfg = ctx->core.get_config();
+    cfg.debug_preview_width = debug_preview_w > 0 ? debug_preview_w : kDefaultPreviewWidth;
+    cfg.debug_preview_height = debug_preview_h > 0 ? debug_preview_h : kDefaultPreviewHeight;
+    ctx->core.set_config(cfg);
+
+    auto &d = ctx->frame_data;
+    d.raw_frame.reset();
+    d.raw_frame.view = view;
+    d.raw_frame.timestamp = timestamp_sec;
     d.camera_width = width;
     d.camera_height = height;
     d.timestamp = timestamp_sec;
@@ -204,6 +323,7 @@ GAZE_KEEPALIVE int gaze_core_begin_frame(
 
     const bool debug_enabled = (want_debug_outputs != 0);
     d.capture_debug_outputs = debug_enabled;
+    d.has_debug_preview = false;
     d.has_debug_crops = false;
     ctx->has_crops = debug_enabled;
     if (ctx->has_crops) {
@@ -217,26 +337,9 @@ GAZE_KEEPALIVE int gaze_core_begin_frame(
     d.full_crop_bytes = 0;
 
     bool needs_yunet = false;
-    if (!ctx->core.begin_frame(&d, ctx->working_frame, needs_yunet)) {
-        ctx->has_preview = false;
+    if (!ctx->core.begin_frame(&d, needs_yunet)) {
+        d.raw_frame.reset();
         return -1;
-    }
-
-    ctx->has_preview = debug_enabled;
-    if (ctx->has_preview) {
-        ctx->preview_width = debug_preview_w > 0 ? debug_preview_w : kDefaultPreviewWidth;
-        ctx->preview_height = debug_preview_h > 0 ? debug_preview_h : kDefaultPreviewHeight;
-        const size_t prev_bytes = static_cast<size_t>(ctx->preview_width) * static_cast<size_t>(ctx->preview_height) * 3;
-        if (ctx->preview_rgb.size() != prev_bytes) {
-            ctx->preview_rgb.resize(prev_bytes);
-        }
-        Gaze::resize_bgr_to_rgb(
-            d.camera_raw_bgr.data(),
-            d.camera_width,
-            d.camera_height,
-            ctx->preview_rgb.data(),
-            ctx->preview_width,
-            ctx->preview_height);
     }
 
     return needs_yunet ? 1 : 0;
@@ -316,8 +419,8 @@ GAZE_KEEPALIVE int gaze_core_finish_yunet(void *handle, float score_thresh, floa
         kps_ptrs,
         ctx->yunet_num_anchors.data(),
         ctx->core.get_yunet_anchors(),
-        ctx->working_frame.width,
-        ctx->working_frame.height,
+        ctx->frame_data.camera_width,
+        ctx->frame_data.camera_height,
         ctx->core.get_yunet_width(),
         ctx->core.get_yunet_height(),
         0.0f,
@@ -330,7 +433,7 @@ GAZE_KEEPALIVE int gaze_core_finish_yunet(void *handle, float score_thresh, floa
 GAZE_KEEPALIVE int gaze_core_prepare_landmarks(void *handle) {
     auto *ctx = static_cast<WorkerContext *>(handle);
     if (!ctx) return 0;
-    return ctx->core.prepare_landmarks(&ctx->frame_data, ctx->working_frame, ctx->landmark_adj_box) ? 1 : 0;
+    return ctx->core.prepare_landmarks(&ctx->frame_data, ctx->landmark_adj_box) ? 1 : 0;
 }
 
 GAZE_KEEPALIVE const float *gaze_core_get_landmark_input_ptr(void *handle) {
@@ -353,7 +456,6 @@ GAZE_KEEPALIVE int gaze_core_finish_landmarks(void *handle, int float_count) {
     bool retry_seeking = false;
     const bool ok = ctx->core.finish_landmarks_and_solve_pose(
         &ctx->frame_data,
-        ctx->working_frame,
         ctx->landmark_adj_box,
         float_count > 0 ? ctx->landmark_output_scratch.data() : nullptr,
         float_count > 0 ? static_cast<size_t>(float_count) : 0,
@@ -367,7 +469,7 @@ GAZE_KEEPALIVE int gaze_core_finish_landmarks(void *handle, int float_count) {
 GAZE_KEEPALIVE int gaze_core_prepare_eyes_and_gaze(void *handle) {
     auto *ctx = static_cast<WorkerContext *>(handle);
     if (!ctx) return 0;
-    return ctx->core.prepare_eyes_and_gaze(&ctx->frame_data, ctx->working_frame, ctx->last_rvec, ctx->last_tvec) ? 1 : 0;
+    return ctx->core.prepare_eyes_and_gaze(&ctx->frame_data, ctx->last_rvec, ctx->last_tvec) ? 1 : 0;
 }
 
 GAZE_KEEPALIVE const float *gaze_core_get_left_eye_32_ptr(void *handle) {
@@ -433,7 +535,6 @@ GAZE_KEEPALIVE void gaze_core_finish_frame(
 
     ctx->core.finish_frame(
         &ctx->frame_data,
-        ctx->working_frame,
         ctx->last_rvec,
         ctx->last_tvec,
         pose_succeeded != 0,
@@ -443,6 +544,7 @@ GAZE_KEEPALIVE void gaze_core_finish_frame(
         right_open,
         gaze_count > 0 ? ctx->gaze_output_scratch.data() : nullptr,
         gaze_count > 0 ? static_cast<size_t>(gaze_count) : 0);
+    ctx->frame_data.raw_frame.reset();
     write_packet(ctx);
 }
 
@@ -450,6 +552,7 @@ GAZE_KEEPALIVE void gaze_core_finish_no_face(void *handle) {
     auto *ctx = static_cast<WorkerContext *>(handle);
     if (!ctx) return;
     ctx->core.finish_no_face(&ctx->frame_data);
+    ctx->frame_data.raw_frame.reset();
     write_packet(ctx);
 }
 
@@ -464,17 +567,19 @@ GAZE_KEEPALIVE int gaze_core_get_packet_len() {
 
 GAZE_KEEPALIVE const uint8_t *gaze_core_get_preview_rgb_ptr(void *handle) {
     auto *ctx = static_cast<WorkerContext *>(handle);
-    return (ctx && ctx->has_preview) ? ctx->preview_rgb.data() : nullptr;
+    return (ctx && ctx->frame_data.has_debug_preview && !ctx->frame_data.debug_preview_rgb.empty())
+        ? ctx->frame_data.debug_preview_rgb.data()
+        : nullptr;
 }
 
 GAZE_KEEPALIVE int gaze_core_get_preview_width(void *handle) {
     auto *ctx = static_cast<WorkerContext *>(handle);
-    return ctx ? ctx->preview_width : kDefaultPreviewWidth;
+    return (ctx && ctx->frame_data.debug_preview_width > 0) ? ctx->frame_data.debug_preview_width : kDefaultPreviewWidth;
 }
 
 GAZE_KEEPALIVE int gaze_core_get_preview_height(void *handle) {
     auto *ctx = static_cast<WorkerContext *>(handle);
-    return ctx ? ctx->preview_height : kDefaultPreviewHeight;
+    return (ctx && ctx->frame_data.debug_preview_height > 0) ? ctx->frame_data.debug_preview_height : kDefaultPreviewHeight;
 }
 
 GAZE_KEEPALIVE int gaze_core_has_crops(void *handle) {

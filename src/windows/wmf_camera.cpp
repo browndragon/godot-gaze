@@ -1,5 +1,4 @@
 #include "wmf_camera.hpp"
-#include "../core/frame_unpack.hpp"
 #include "../core/log.hpp"
 #include <algorithm>
 #include <chrono>
@@ -337,25 +336,33 @@ void WMFCamera::capture_loop(
                 }
 
                 const int32_t stride_bytes = read_current_stride(reader, w);
-                bool unpacked = unpack_bgr24_strided(
+                RawFrameView test_view = RawFrameView::from_packed_buffer(
+                    PixelFormat::BGR8,
                     reinterpret_cast<const uint8_t *>(pData),
                     static_cast<size_t>(currentLen),
                     static_cast<int>(w),
                     static_cast<int>(h),
                     stride_bytes,
-                    false,
-                    &staging_bgr
+                    false
                 );
+                const bool valid_raw = test_view.is_valid();
+                if (valid_raw) {
+                    staging_bgr.assign(
+                        reinterpret_cast<const uint8_t *>(pData),
+                        reinterpret_cast<const uint8_t *>(pData) + static_cast<size_t>(currentLen)
+                    );
+                }
 
                 pBuffer->Unlock();
 
-                if (unpacked) {
+                if (valid_raw) {
                     auto now_sample = std::chrono::steady_clock::now();
                     double current_time = std::chrono::duration<double>(now_sample.time_since_epoch()).count();
                     std::lock_guard<std::mutex> lock(frame_mutex);
                     std::swap(latest_frame_buffer, staging_bgr);
                     latest_width = static_cast<int>(w);
                     latest_height = static_cast<int>(h);
+                    latest_stride = stride_bytes;
                     latest_timestamp = current_time - start_time;
                     has_new_frame = true;
                 }
@@ -368,22 +375,55 @@ void WMFCamera::capture_loop(
     cleanup();
 }
 
-bool WMFCamera::grab_frame(Frame &out_frame) {
+bool WMFCamera::grab_frame_lease(RawFrameLease &out_lease) {
+    out_lease.reset();
     if (!m_initialized) {
         return false;
     }
 
-    std::lock_guard<std::mutex> lock(frame_mutex);
-    if (!has_new_frame || latest_frame_buffer.empty() || latest_width <= 0 || latest_height <= 0) {
+    struct WmfLeaseHolder {
+        std::vector<uint8_t> data;
+    };
+    auto *holder = new WmfLeaseHolder();
+    int w = 0;
+    int h = 0;
+    int32_t stride = 0;
+    double ts = 0.0;
+
+    {
+        std::lock_guard<std::mutex> lock(frame_mutex);
+        if (!has_new_frame || latest_frame_buffer.empty() || latest_width <= 0 || latest_height <= 0) {
+            delete holder;
+            return false;
+        }
+        std::swap(holder->data, latest_frame_buffer);
+        w = latest_width;
+        h = latest_height;
+        stride = latest_stride;
+        ts = latest_timestamp;
+        has_new_frame = false;
+    }
+
+    RawFrameView view = RawFrameView::from_packed_buffer(
+        PixelFormat::BGR8,
+        holder->data.data(),
+        holder->data.size(),
+        w,
+        h,
+        stride,
+        false
+    );
+    if (!view.is_valid()) {
+        delete holder;
         return false;
     }
 
-    std::swap(frame_buffer, latest_frame_buffer);
-    out_frame.width = latest_width;
-    out_frame.height = latest_height;
-    out_frame.data = frame_buffer.data();
-    out_frame.timestamp = latest_timestamp;
-    has_new_frame = false;
+    out_lease.view = view;
+    out_lease.timestamp = ts;
+    out_lease.native_handle = holder;
+    out_lease.release_fn = [](void *handle) {
+        delete static_cast<WmfLeaseHolder *>(handle);
+    };
     return true;
 }
 

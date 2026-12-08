@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "../src/core/display_metrics_math.hpp"
-#include "../src/core/frame_unpack.hpp"
+#include "../src/core/raw_frame.hpp"
+#include "../src/core/raw_frame_sampler.hpp"
 
 #include <cmath>
 #include <vector>
@@ -99,13 +100,14 @@ TEST_CASE("iOS Backing-Pixel Display Metrics Match DisplayServerIOS and Pixel Pi
     CHECK((ipad.width_mm / ipad.pixel_width) == doctest::Approx(25.4 / 264.0).epsilon(1e-5));
 }
 
-TEST_CASE("WMFCamera Strided Top-Down and Bottom-Up BGR24 Unpacker")
+TEST_CASE("WMFCamera Strided Top-Down and Bottom-Up BGR24 RawFrameView Sampling")
 {
     // Odd width = 5, height = 3 -> 15 active bytes/row, padded to 4-byte boundary -> 16 bytes/row.
     // Encode each visual pixel (x, y) as BGR = (10*y + x + 1, 100 + 10*y + x, 200 + x).
     const int w = 5;
     const int h = 3;
     const int stride = 16;
+    const int plane = w * h;
 
     auto make_pixel_b = [](int x, int y) -> uint8_t { return static_cast<uint8_t>(10 * y + x + 1); };
     auto make_pixel_g = [](int x, int y) -> uint8_t { return static_cast<uint8_t>(100 + 10 * y + x); };
@@ -127,36 +129,43 @@ TEST_CASE("WMFCamera Strided Top-Down and Bottom-Up BGR24 Unpacker")
         }
     }
 
-    std::vector<uint8_t> out_bu;
-    REQUIRE(unpack_bgr24_strided(bottom_up.data(), bottom_up.size(), w, h, -stride, false, &out_bu) == true);
-    REQUIRE(out_bu.size() == static_cast<size_t>(w * h * 3));
+    RawFrameView bu_view = RawFrameView::from_packed_buffer(PixelFormat::BGR8, bottom_up.data(), bottom_up.size(), w, h, -stride, false);
+    RawFrameView td_view = RawFrameView::from_packed_buffer(PixelFormat::BGR8, top_down.data(), top_down.size(), w, h, +stride, false);
+    REQUIRE(bu_view.is_valid());
+    REQUIRE(td_view.is_valid());
 
-    std::vector<uint8_t> out_td;
-    REQUIRE(unpack_bgr24_strided(top_down.data(), top_down.size(), w, h, +stride, false, &out_td) == true);
-    CHECK(out_bu == out_td);
+    std::vector<float> out_bu(plane * 3, 0.0f);
+    std::vector<float> out_td(plane * 3, 0.0f);
+    REQUIRE(sample_raw_to_bgr_tensor_f32(bu_view, 0.0, 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0, out_bu.data(), w, h));
+    REQUIRE(sample_raw_to_bgr_tensor_f32(td_view, 0.0, 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0, out_td.data(), w, h));
+    for (size_t i = 0; i < out_bu.size(); ++i) {
+        CHECK(out_bu[i] == doctest::Approx(out_td[i]));
+    }
 
     // Check top-left (0, 0) and bottom-right (4, 2) exact BGR triplets
-    CHECK(out_bu[0] == make_pixel_b(0, 0));
-    CHECK(out_bu[1] == make_pixel_g(0, 0));
-    CHECK(out_bu[2] == make_pixel_r(0, 0));
-    const size_t br = static_cast<size_t>((2 * w + 4) * 3);
-    CHECK(out_bu[br + 0] == make_pixel_b(4, 2));
-    CHECK(out_bu[br + 1] == make_pixel_g(4, 2));
-    CHECK(out_bu[br + 2] == make_pixel_r(4, 2));
+    CHECK(out_bu[0 * plane + 0] == doctest::Approx(static_cast<float>(make_pixel_b(0, 0))));
+    CHECK(out_bu[1 * plane + 0] == doctest::Approx(static_cast<float>(make_pixel_g(0, 0))));
+    CHECK(out_bu[2 * plane + 0] == doctest::Approx(static_cast<float>(make_pixel_r(0, 0))));
+    const int br = 2 * w + 4;
+    CHECK(out_bu[0 * plane + br] == doctest::Approx(static_cast<float>(make_pixel_b(4, 2))));
+    CHECK(out_bu[1 * plane + br] == doctest::Approx(static_cast<float>(make_pixel_g(4, 2))));
+    CHECK(out_bu[2 * plane + br] == doctest::Approx(static_cast<float>(make_pixel_r(4, 2))));
 
     // Horizontal flip mirrors X cleanly within each row without touching Y or BGR channel order
-    std::vector<uint8_t> out_flip;
-    REQUIRE(unpack_bgr24_strided(top_down.data(), top_down.size(), w, h, +stride, true, &out_flip) == true);
-    CHECK(out_flip[0] == make_pixel_b(4, 0));
-    CHECK(out_flip[1] == make_pixel_g(4, 0));
-    CHECK(out_flip[2] == make_pixel_r(4, 0));
+    RawFrameView flip_view = RawFrameView::from_packed_buffer(PixelFormat::BGR8, top_down.data(), top_down.size(), w, h, +stride, true);
+    REQUIRE(flip_view.is_valid());
+    std::vector<float> out_flip(plane * 3, 0.0f);
+    REQUIRE(sample_raw_to_bgr_tensor_f32(flip_view, 0.0, 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0, out_flip.data(), w, h));
+    CHECK(out_flip[0 * plane + 0] == doctest::Approx(static_cast<float>(make_pixel_b(4, 0))));
+    CHECK(out_flip[1 * plane + 0] == doctest::Approx(static_cast<float>(make_pixel_g(4, 0))));
+    CHECK(out_flip[2 * plane + 0] == doctest::Approx(static_cast<float>(make_pixel_r(4, 0))));
 
     // Contract validation: reject null pointers, zero stride, stride < width*3, bad dims, or truncated buffer
-    std::vector<uint8_t> scratch;
-    CHECK(unpack_bgr24_strided(nullptr, 100, w, h, stride, false, &scratch) == false);
-    CHECK(unpack_bgr24_strided(top_down.data(), top_down.size(), w, h, stride, false, nullptr) == false);
-    CHECK(unpack_bgr24_strided(top_down.data(), top_down.size(), w, h, 0, false, &scratch) == false);
-    CHECK(unpack_bgr24_strided(top_down.data(), top_down.size(), w, h, 14, false, &scratch) == false);
-    CHECK(unpack_bgr24_strided(top_down.data(), top_down.size() - 1, w, h, stride, false, &scratch) == false);
-    CHECK(unpack_bgr24_strided(top_down.data(), top_down.size(), 0, h, stride, false, &scratch) == false);
+    CHECK_FALSE(RawFrameView::from_packed_buffer(PixelFormat::BGR8, nullptr, 100, w, h, stride, false).is_valid());
+    CHECK_FALSE(RawFrameView::from_packed_buffer(PixelFormat::BGR8, top_down.data(), top_down.size(), w, h, 14, false).is_valid());
+    CHECK_FALSE(RawFrameView::from_packed_buffer(PixelFormat::BGR8, top_down.data(), top_down.size() - 1, w, h, stride, false).is_valid());
+    CHECK_FALSE(RawFrameView::from_packed_buffer(PixelFormat::BGR8, top_down.data(), top_down.size(), 0, h, stride, false).is_valid());
+    RawFrameView zero_stride = td_view;
+    zero_stride.strides[0] = 0;
+    CHECK_FALSE(zero_stride.is_valid());
 }

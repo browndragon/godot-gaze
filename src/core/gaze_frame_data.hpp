@@ -3,6 +3,7 @@
 #include <cstdint>
 #include "math_defs.hpp"
 #include "face_pipeline.hpp"
+#include "raw_frame.hpp"
 
 namespace Gaze {
 
@@ -29,9 +30,7 @@ struct StageTimings {
 };
 
 struct GazeFrameData {
-    std::vector<uint8_t> camera_raw_bgr;
-    std::vector<uint8_t> internal_sensor_oriented_bgr; // Pre-allocated scratch space for Stage 0 orthogonal sensor orientation
-    std::vector<uint8_t> internal_rotated_frame_bgr; // Pre-allocated scratch space for working hint-rolled buffer
+    RawFrameLease raw_frame;
     int camera_width = 0;
     int camera_height = 0;
     double timestamp = 0.0;
@@ -69,8 +68,13 @@ struct GazeFrameData {
     bool has_landmarks_2d = false;
     float landmarks_2d_px[35 * 2] = {0.0f};
 
-    // Pointers to output crop image buffers (populated only when capture_debug_outputs is true)
+    // On-demand debug preview and crop buffers (populated only when capture_debug_outputs is true)
     bool capture_debug_outputs = false;
+    bool has_debug_preview = false;
+    int debug_preview_width = 0;
+    int debug_preview_height = 0;
+    std::vector<uint8_t> debug_preview_rgb;
+
     bool has_debug_crops = false;
     uint8_t* left_eye_buffer = nullptr;
     uint8_t* right_eye_buffer = nullptr;
@@ -88,6 +92,52 @@ struct GazeFrameData {
 
     // Stage Telemetry Timings (wall-clock milliseconds)
     StageTimings timings;
+
+    void set_cpu_frame(
+        const uint8_t *data,
+        int w,
+        int h,
+        PixelFormat fmt = PixelFormat::BGR8,
+        double ts = 0.0,
+        int32_t stride = 0,
+        bool hflip = false
+    ) {
+        raw_frame.reset();
+        size_t min_bpp = 3;
+        switch (fmt) {
+            case PixelFormat::BGR8:
+            case PixelFormat::RGB8:
+                min_bpp = 3;
+                break;
+            case PixelFormat::BGRA8:
+            case PixelFormat::RGBA8:
+                min_bpp = 4;
+                break;
+            case PixelFormat::R8:
+                min_bpp = 1;
+                break;
+            case PixelFormat::YUY2:
+                min_bpp = 2;
+                break;
+            default:
+                min_bpp = 3;
+                break;
+        }
+        const int32_t eff_stride = (stride == 0)
+            ? ((fmt == PixelFormat::YUY2)
+                ? static_cast<int32_t>(((static_cast<size_t>(w) + 1) / 2) * 4)
+                : static_cast<int32_t>(static_cast<size_t>(w) * min_bpp))
+            : stride;
+        const size_t abs_stride = static_cast<size_t>(
+            eff_stride < 0 ? -static_cast<int64_t>(eff_stride) : static_cast<int64_t>(eff_stride)
+        );
+        const size_t buf_bytes = (w > 0 && h > 0) ? abs_stride * static_cast<size_t>(h) : 0;
+        raw_frame.view = RawFrameView::from_packed_buffer(fmt, data, buf_bytes, w, h, eff_stride, hflip);
+        raw_frame.timestamp = ts;
+        camera_width = w;
+        camera_height = h;
+        timestamp = ts;
+    }
 };
 
 } // namespace Gaze

@@ -26,6 +26,7 @@ class GazeDisplayServer;
 class GazeTrackingState {
 public:
     struct CompletedFrameSnapshot {
+        Vector2i camera_size;
         bool face_detected = false;
         bool gaze_success = false;
         Transform3D head_transform;
@@ -49,6 +50,7 @@ private:
 
     Ref<GazeDeviceProfile> device_profile;
     RID vision_camera_rid;
+    Vector2i camera_size = Vector2i(0, 0);
 
     Transform3D head_relative_transform;
     bool face_detected = false;
@@ -109,6 +111,7 @@ public:
 
     void set_camera_vision_rid(RID p_vision_camera);
     RID get_camera_vision_rid() const;
+    Vector2i get_camera_size() const;
 
     // Face & head pose
     bool is_face_detected() const;

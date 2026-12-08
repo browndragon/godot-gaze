@@ -46,9 +46,12 @@ protected:
         bool debug_outputs_requested = false;
         int debug_outputs_refcount = 0;
         double last_readback_ms = 0.0;
-        
-        Gaze::Frame last_frame{};
-        std::vector<unsigned char> last_frame_data; // Thread-safe back buffer copy
+
+        PackedByteArray mock_frame_bytes;
+        int mock_width = 0;
+        int mock_height = 0;
+        Gaze::PixelFormat mock_format = Gaze::PixelFormat::UNKNOWN;
+        double mock_timestamp = 0.0;
     };
 
     RID_PtrOwner<CameraData, true> camera_owner;
@@ -144,16 +147,17 @@ public:
     virtual void camera_free(RID p_camera);
 
     /**
-     * @brief Retrieve the raw frame data for GazeServer or background pipeline threads.
+     * @brief Retrieve a move-only zero-copy lease over the latest raw camera frame.
      * @param p_camera The camera RID.
-     * @param r_frame Frame structure to populate.
+     * @param r_lease Lease structure to populate.
      * @return True if a new frame was grabbed successfully, false otherwise.
      */
-    virtual bool get_camera_current_frame(RID p_camera, Gaze::Frame &r_frame);
+    virtual bool grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease &r_lease);
 
-#ifdef WEB_ENABLED
-    void update_web_preview_rgb(RID p_camera, const uint8_t *p_rgb, int p_width, int p_height);
-#endif
+    /**
+     * @brief Update the main-thread debug preview image/texture from worker-sampled RGB8 bytes.
+     */
+    virtual void update_preview_rgb(RID p_camera, const uint8_t *p_rgb, int p_width, int p_height);
 };
 
 /**
@@ -177,7 +181,8 @@ public:
     virtual void camera_stop(RID p_camera) override;
     virtual Ref<Texture2D> get_camera_current_texture(RID p_camera) override;
     virtual Ref<Image> camera_get_current_image(RID p_camera) override;
-    virtual bool get_camera_current_frame(RID p_camera, Gaze::Frame &r_frame) override;
+    virtual bool grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease &r_lease) override;
+    virtual void update_preview_rgb(RID p_camera, const uint8_t *p_rgb, int p_width, int p_height) override {}
 
     /**
      * @brief Set simulated acceleration in test scenarios, deriving unit gravity vector.

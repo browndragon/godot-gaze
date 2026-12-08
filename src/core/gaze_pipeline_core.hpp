@@ -7,7 +7,6 @@
  */
 #pragma once
 
-#include "camera_interface.hpp"
 #include "gaze_frame_data.hpp"
 #include "model_codecs.hpp"
 #include "opencv_space_conversions.hpp"
@@ -41,10 +40,7 @@ private:
     int yunet_height = 640;
     bool yunet_is_nhwc = false;
     std::vector<YuNetAnchor> yunet_anchors;
-    std::vector<uint8_t> yunet_scratch_bgr;
     std::vector<float> yunet_input_tensor;
-
-    std::vector<uint8_t> landmark_scratch_bgr;
     std::vector<float> landmark_input_tensor;
 
     std::vector<float> left_eye_32_tensor;
@@ -53,16 +49,12 @@ private:
     std::vector<float> adas_right_eye_60_tensor;
     float head_pose_angles_deg[3] = {0.0f, 0.0f, 0.0f};
 
-    void orient_sensor_frame(GazeFrameData *data);
-    void apply_roll_hint(GazeFrameData *data, Frame &working_frame);
     bool solve_head_pose(
         GazeFrameData *data,
-        const Frame &working_frame,
         OpenCVCameraVector3 &out_rvec,
         OpenCVCameraVector3 &out_tvec);
     void extract_eye_crops(
         GazeFrameData *data,
-        const Frame &working_frame,
         const OpenCVCameraVector3 &rvec,
         const OpenCVCameraVector3 &tvec);
     void unroll_to_canonical_godot_camera(GazeFrameData *data);
@@ -82,11 +74,12 @@ public:
     bool is_face_found() const { return face_found; }
 
     /**
-     * @brief Stages 0-2 entry: orients frame, applies temporal roll hint, and either
-     *        projects the 3D ROI anchor (out_needs_yunet = false) or prepares YuNet
-     *        input tensor in SEEKING mode (out_needs_yunet = true).
+     * @brief Stages 0-2 entry: resolves oriented frame geometry, generates optional
+     *        on-demand debug preview, applies temporal roll hint, and either projects
+     *        the 3D ROI anchor (out_needs_yunet = false) or samples YuNet tensor in
+     *        SEEKING mode (out_needs_yunet = true).
      */
-    bool begin_frame(GazeFrameData *data, Frame &out_working_frame, bool &out_needs_yunet);
+    bool begin_frame(GazeFrameData *data, bool &out_needs_yunet);
 
     /**
      * @brief Populates face_bbox / face_score from YuNet output in SEEKING mode.
@@ -94,9 +87,9 @@ public:
     bool apply_yunet_result(GazeFrameData *data, const YuNetResult &yunet_res, bool yunet_call_ok = true);
 
     /**
-     * @brief Stage 3 prep: crops & packs the 60x60 landmark input tensor.
+     * @brief Stage 3 prep: directly sparse-samples and packs the 60x60 landmark input tensor.
      */
-    bool prepare_landmarks(GazeFrameData *data, const Frame &working_frame, GazeRect &out_adj_box);
+    bool prepare_landmarks(GazeFrameData *data, GazeRect &out_adj_box);
 
     /**
      * @brief Stage 3 decode + Stage 4 SQPnP solve. If in TRACKING mode and landmark/pose
@@ -105,7 +98,6 @@ public:
      */
     bool finish_landmarks_and_solve_pose(
         GazeFrameData *data,
-        Frame &working_frame,
         const GazeRect &adj_box,
         const float *lm_out,
         size_t lm_count,
@@ -114,11 +106,10 @@ public:
         bool &out_retry_seeking);
 
     /**
-     * @brief Stage 5 crop extraction + fills eye-state (32x32) and ADAS gaze (60x60 + Euler) buffers.
+     * @brief Stage 5 sparse eye sampling + fills eye-state (32x32) and ADAS gaze (60x60 + Euler) buffers.
      */
     bool prepare_eyes_and_gaze(
         GazeFrameData *data,
-        const Frame &working_frame,
         const OpenCVCameraVector3 &rvec,
         const OpenCVCameraVector3 &tvec);
 
@@ -127,7 +118,6 @@ public:
      */
     void finish_frame(
         GazeFrameData *data,
-        const Frame &working_frame,
         const OpenCVCameraVector3 &rvec,
         const OpenCVCameraVector3 &tvec,
         bool pose_succeeded,

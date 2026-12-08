@@ -6,6 +6,7 @@
 #include "doctest.h"
 #include "concurrency/atomic_mailbox.hpp"
 #include "concurrency/pool.hpp"
+#include "raw_frame.hpp"
 #include <thread>
 #include <vector>
 #include <chrono>
@@ -249,4 +250,39 @@ TEST_CASE("Pool release validates ownership and double-release") {
     CHECK(pool.get(0) == s1);
     CHECK(pool.get(1) == s2);
     CHECK(pool.get(2) == nullptr);
+}
+
+TEST_CASE("AtomicMailbox eviction releases overwritten RawFrameLease slots cleanly") {
+    std::atomic<int> released_count{0};
+    auto rel_fn = [](void *handle) {
+        static_cast<std::atomic<int> *>(handle)->fetch_add(1, std::memory_order_relaxed);
+    };
+
+    struct LeaseSlot {
+        Gaze::RawFrameLease lease;
+    };
+    std::vector<uint8_t> dummy(16 * 16 * 3, 99);
+    Pool<LeaseSlot, 3> pool;
+    AtomicMailbox<LeaseSlot *> mailbox;
+
+    for (int i = 0; i < 6; ++i) {
+        LeaseSlot *slot = pool.take();
+        REQUIRE(slot != nullptr);
+        slot->lease.view = Gaze::RawFrameView::from_bgr8(dummy.data(), 16, 16);
+        slot->lease.timestamp = 0.016 * i;
+        slot->lease.native_handle = &released_count;
+        slot->lease.release_fn = rel_fn;
+        if (auto evicted = mailbox.put(slot)) {
+            (*evicted)->lease.reset();
+            CHECK(pool.release(*evicted));
+        }
+    }
+
+    CHECK(released_count.load() == 5);
+    LeaseSlot *final_slot = nullptr;
+    REQUIRE(mailbox.take(final_slot));
+    REQUIRE(final_slot != nullptr);
+    final_slot->lease.reset();
+    CHECK(pool.release(final_slot));
+    CHECK(released_count.load() == 6);
 }

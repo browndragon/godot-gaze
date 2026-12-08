@@ -202,6 +202,29 @@ Ref<Image> VisionServer::camera_get_current_image(RID p_camera) {
     return data->current_image;
 }
 
+void VisionServer::update_preview_rgb(RID p_camera, const uint8_t *p_rgb, int p_width, int p_height) {
+    if (!p_camera.is_valid() || !p_rgb || p_width <= 0 || p_height <= 0) {
+        return;
+    }
+    CameraData *data = camera_owner.get_or_null(p_camera);
+    if (!data || !data->is_active || !data->debug_outputs_requested) {
+        return;
+    }
+
+    const int byte_count = p_width * p_height * 3;
+    PackedByteArray img_data;
+    img_data.resize(byte_count);
+    std::memcpy(img_data.ptrw(), p_rgb, static_cast<size_t>(byte_count));
+
+    Ref<Image> img = Image::create_from_data(p_width, p_height, false, Image::FORMAT_RGB8, img_data);
+    data->current_image = img;
+    if (data->current_texture.is_null() || data->current_texture->get_size() != img->get_size()) {
+        data->current_texture = ImageTexture::create_from_image(img);
+    } else {
+        data->current_texture->set_image(img);
+    }
+}
+
 
 // --- MockVisionServer Implementation ---
 
@@ -244,17 +267,36 @@ Ref<Image> MockVisionServer::camera_get_current_image(RID p_camera) {
     return data->current_image;
 }
 
-bool MockVisionServer::get_camera_current_frame(RID p_camera, Gaze::Frame &r_frame) {
+bool MockVisionServer::grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease &r_lease) {
+    r_lease.reset();
     if (!p_camera.is_valid()) return false;
     CameraData *data = camera_owner.get_or_null(p_camera);
-    if (!data) return false;
-
-    if (!data->is_active) return false;
-
-    if (data->last_frame.data == nullptr) {
+    if (!data || !data->is_active || data->mock_frame_bytes.is_empty() || data->mock_width <= 0 || data->mock_height <= 0) {
         return false;
     }
-    r_frame = data->last_frame;
+
+    struct MockLeaseHolder {
+        PackedByteArray bytes;
+    };
+    auto *holder = new MockLeaseHolder{data->mock_frame_bytes};
+    r_lease.view = Gaze::RawFrameView::from_packed_buffer(
+        data->mock_format,
+        holder->bytes.ptr(),
+        static_cast<size_t>(holder->bytes.size()),
+        data->mock_width,
+        data->mock_height,
+        0,
+        false
+    );
+    if (!r_lease.view.is_valid()) {
+        delete holder;
+        return false;
+    }
+    r_lease.timestamp = data->mock_timestamp;
+    r_lease.native_handle = holder;
+    r_lease.release_fn = [](void *handle) {
+        delete static_cast<MockLeaseHolder *>(handle);
+    };
     return true;
 }
 
@@ -266,43 +308,36 @@ void MockVisionServer::inject_texture(RID p_camera, const Ref<Texture2D> &p_text
     Ref<Image> image = p_texture->get_image();
     if (image.is_null() || image->is_empty()) return;
 
-    // Convert Image to RGB8 format
-    Ref<Image> rgb_img = image->duplicate();
-    if (rgb_img->get_format() != Image::FORMAT_RGB8) {
-        rgb_img->convert(Image::FORMAT_RGB8);
+    const Image::Format fmt = image->get_format();
+    Gaze::PixelFormat raw_fmt = Gaze::PixelFormat::UNKNOWN;
+    Ref<Image> src_img = image;
+    if (fmt == Image::FORMAT_RGB8) {
+        raw_fmt = Gaze::PixelFormat::RGB8;
+    } else if (fmt == Image::FORMAT_RGBA8) {
+        raw_fmt = Gaze::PixelFormat::RGBA8;
+    } else if (fmt == Image::FORMAT_R8) {
+        raw_fmt = Gaze::PixelFormat::R8;
+    } else {
+        src_img = image->duplicate();
+        src_img->convert(Image::FORMAT_RGB8);
+        raw_fmt = Gaze::PixelFormat::RGB8;
     }
 
-    int w = rgb_img->get_width();
-    int h = rgb_img->get_height();
-
-    data->current_image = rgb_img;
+    data->current_image = src_img;
     data->current_texture = p_texture;
-
-    // Convert RGB8 to BGR raw buffer
-    PackedByteArray rgb_bytes = rgb_img->get_data();
-    data->last_frame_data.resize(w * h * 3);
-
-    unsigned char *dest = data->last_frame_data.data();
-    const unsigned char *src = rgb_bytes.ptr();
-
-    for (int i = 0; i < w * h; ++i) {
-        dest[i * 3 + 0] = src[i * 3 + 2];     // B
-        dest[i * 3 + 1] = src[i * 3 + 1];     // G
-        dest[i * 3 + 2] = src[i * 3 + 0];     // R
-    }
-
-    data->last_frame.width = w;
-    data->last_frame.height = h;
-    data->last_frame.data = data->last_frame_data.data();
+    data->mock_frame_bytes = src_img->get_data();
+    data->mock_width = src_img->get_width();
+    data->mock_height = src_img->get_height();
+    data->mock_format = raw_fmt;
 
     double ts = 0.0;
     if (Time::get_singleton()) {
         ts = static_cast<double>(Time::get_singleton()->get_ticks_usec()) / 1000000.0;
     }
-    if (ts <= data->last_frame.timestamp) {
-        ts = data->last_frame.timestamp + 1e-6;
+    if (ts <= data->mock_timestamp) {
+        ts = data->mock_timestamp + 1e-6;
     }
-    data->last_frame.timestamp = ts;
+    data->mock_timestamp = ts;
 }
 
 } // namespace godot

@@ -1,5 +1,6 @@
 #include "gaze_pipeline_core.hpp"
 #include "face_model_geometry.hpp"
+#include "raw_frame_sampler.hpp"
 #include "sqpnp_solver.hpp"
 #include <algorithm>
 #include <cmath>
@@ -51,34 +52,32 @@ void GazePipelineCore::reset_tracker()
     reset_face_tracking();
 }
 
-void GazePipelineCore::orient_sensor_frame(GazeFrameData *data)
+bool GazePipelineCore::begin_frame(GazeFrameData *data, bool &out_needs_yunet)
 {
-    if (!data || data->camera_raw_bgr.empty() || data->camera_width <= 0 || data->camera_height <= 0)
+    out_needs_yunet = false;
+    if (!data || !data->raw_frame.is_valid())
     {
-        return;
+        return false;
     }
-    const int rot = normalize_orthogonal_roll_deg(data->camera_roll_deg);
-    if (rot == 0)
-    {
-        return;
-    }
-    int out_w = data->camera_width;
-    int out_h = data->camera_height;
-    rotate_image_orthogonal_bgr(
-        data->camera_raw_bgr.data(),
-        data->camera_width,
-        data->camera_height,
-        data->internal_sensor_oriented_bgr,
-        rot,
-        out_w,
-        out_h);
-    data->camera_raw_bgr.swap(data->internal_sensor_oriented_bgr);
-    data->camera_width = out_w;
-    data->camera_height = out_h;
-}
 
-void GazePipelineCore::apply_roll_hint(GazeFrameData *data, Frame &working_frame)
-{
+    int oriented_w = 0;
+    int oriented_h = 0;
+    oriented_frame_size(data->raw_frame.view.width, data->raw_frame.view.height, data->camera_roll_deg, oriented_w, oriented_h);
+    if (oriented_w < 10 || oriented_h < 10 || oriented_w > 4096 || oriented_h > 4096)
+    {
+        return false;
+    }
+
+    data->camera_width = oriented_w;
+    data->camera_height = oriented_h;
+
+    if (data->camera_width != last_frame_w || data->camera_height != last_frame_h)
+    {
+        reset_face_tracking();
+        last_frame_w = data->camera_width;
+        last_frame_h = data->camera_height;
+    }
+
     if (data->auto_roll_enabled)
     {
         if (std::abs(roll_filter.get_value()) < 1e-4f && std::abs(data->roll_hint_rad) > 1e-4f)
@@ -88,55 +87,38 @@ void GazePipelineCore::apply_roll_hint(GazeFrameData *data, Frame &working_frame
         data->roll_hint_rad = roll_filter.get_value();
     }
 
-    Frame frame;
-    frame.width = data->camera_width;
-    frame.height = data->camera_height;
-    frame.data = data->camera_raw_bgr.data();
-    frame.timestamp = data->timestamp;
-
-    if (tracking_mode == PipelineTrackingMode::TRACKING)
+    data->has_debug_preview = false;
+    data->has_debug_crops = false;
+    if (data->capture_debug_outputs)
     {
-        working_frame = frame;
-        return;
+        const int pw = active_config.debug_preview_width > 0 ? active_config.debug_preview_width : 320;
+        const int ph = active_config.debug_preview_height > 0 ? active_config.debug_preview_height : 240;
+        data->debug_preview_width = pw;
+        data->debug_preview_height = ph;
+        data->debug_preview_rgb.resize(static_cast<size_t>(pw) * static_cast<size_t>(ph) * 3);
+        if (sample_raw_to_rgb8(
+                data->raw_frame.view,
+                data->camera_roll_deg,
+                0.0f,
+                0.0f,
+                static_cast<float>(data->camera_width),
+                static_cast<float>(data->camera_height),
+                0.0,
+                data->debug_preview_rgb.data(),
+                pw,
+                ph))
+        {
+            data->has_debug_preview = true;
+        }
     }
-
-    const unsigned char *working_data = frame.data;
-    if (std::abs(data->roll_hint_rad) > 1e-4f)
-    {
-        data->internal_rotated_frame_bgr.resize(static_cast<size_t>(frame.width) * static_cast<size_t>(frame.height) * 3);
-        rotate_image(frame.data, frame.width, frame.height, data->internal_rotated_frame_bgr.data(), +data->roll_hint_rad);
-        working_data = data->internal_rotated_frame_bgr.data();
-    }
-    working_frame = frame;
-    working_frame.data = const_cast<unsigned char *>(working_data);
-}
-
-bool GazePipelineCore::begin_frame(GazeFrameData *data, Frame &out_working_frame, bool &out_needs_yunet)
-{
-    out_needs_yunet = false;
-    if (!data || data->camera_raw_bgr.empty() || data->camera_width <= 0 || data->camera_height <= 0)
-    {
-        return false;
-    }
-
-    orient_sensor_frame(data);
-
-    if (data->camera_width != last_frame_w || data->camera_height != last_frame_h)
-    {
-        reset_face_tracking();
-        last_frame_w = data->camera_width;
-        last_frame_h = data->camera_height;
-    }
-
-    apply_roll_hint(data, out_working_frame);
 
     if (tracking_mode == PipelineTrackingMode::TRACKING && last_tvec.z > 50.0)
     {
         const double focal = (data->camera_focal_length_px > 0.0)
             ? data->camera_focal_length_px
-            : calculate_default_focal_length(static_cast<double>(out_working_frame.width));
-        const double cx = out_working_frame.width * 0.5;
-        const double cy = out_working_frame.height * 0.5;
+            : calculate_default_focal_length(static_cast<double>(data->camera_width));
+        const double cx = data->camera_width * 0.5;
+        const double cy = data->camera_height * 0.5;
 
         auto R = rodrigues_to_basis<Space::OpenCVFaceModel, Space::OpenCVCamera>(last_rvec);
         OpenCVCameraVector3 p_cam = R.transform(roi_anchor_face) + last_tvec;
@@ -177,13 +159,13 @@ bool GazePipelineCore::begin_frame(GazeFrameData *data, Frame &out_working_frame
     data->tracking_mode = PipelineTrackingMode::SEEKING;
     data->is_temporal_tracking = false;
     out_needs_yunet = true;
-    return yunet_preprocess_bgr(
-        out_working_frame,
+    return yunet_preprocess_raw(
+        data->raw_frame.view,
+        data->camera_roll_deg,
+        static_cast<double>(data->roll_hint_rad),
         yunet_width,
         yunet_height,
         yunet_is_nhwc,
-        0.0f,
-        yunet_scratch_bgr,
         yunet_input_tensor);
 }
 
@@ -207,9 +189,9 @@ bool GazePipelineCore::apply_yunet_result(GazeFrameData *data, const YuNetResult
     return data->face_detected;
 }
 
-bool GazePipelineCore::prepare_landmarks(GazeFrameData *data, const Frame &working_frame, GazeRect &out_adj_box)
+bool GazePipelineCore::prepare_landmarks(GazeFrameData *data, GazeRect &out_adj_box)
 {
-    if (!data || !data->face_detected)
+    if (!data || !data->face_detected || !data->raw_frame.is_valid())
     {
         if (data) data->has_landmarks_2d = false;
         return false;
@@ -220,31 +202,13 @@ bool GazePipelineCore::prepare_landmarks(GazeFrameData *data, const Frame &worki
         landmark_input_tensor.assign(3 * 60 * 60, 0.0f);
     }
 
-    bool prep_ok = false;
-    if (data->tracking_mode == PipelineTrackingMode::TRACKING)
-    {
-        prep_ok = landmark_preprocess_working_space(
-            data->camera_raw_bgr.data(),
-            data->camera_width,
-            data->camera_height,
-            data->face_bbox,
-            data->roll_hint_rad,
-            landmark_scratch_bgr,
-            landmark_input_tensor.data(),
-            out_adj_box);
-    }
-    else
-    {
-        prep_ok = landmark_preprocess_camera_space(
-            working_frame.data,
-            working_frame.width,
-            working_frame.height,
-            data->face_bbox,
-            0.0f,
-            landmark_scratch_bgr,
-            landmark_input_tensor.data(),
-            out_adj_box);
-    }
+    const bool prep_ok = landmark_preprocess_raw(
+        data->raw_frame.view,
+        data->camera_roll_deg,
+        data->face_bbox,
+        static_cast<double>(data->roll_hint_rad),
+        landmark_input_tensor.data(),
+        out_adj_box);
 
     if (!prep_ok)
     {
@@ -256,7 +220,6 @@ bool GazePipelineCore::prepare_landmarks(GazeFrameData *data, const Frame &worki
 
 bool GazePipelineCore::solve_head_pose(
     GazeFrameData *data,
-    const Frame &working_frame,
     OpenCVCameraVector3 &out_rvec,
     OpenCVCameraVector3 &out_tvec)
 {
@@ -267,9 +230,9 @@ bool GazePipelineCore::solve_head_pose(
 
     const double focal = (data->camera_focal_length_px > 0.0)
         ? data->camera_focal_length_px
-        : calculate_default_focal_length(static_cast<double>(working_frame.width));
-    const double cx = working_frame.width * 0.5;
-    const double cy = working_frame.height * 0.5;
+        : calculate_default_focal_length(static_cast<double>(data->camera_width));
+    const double cx = data->camera_width * 0.5;
+    const double cy = data->camera_height * 0.5;
     static const auto model_35pt = FaceModelGeometry::get_canonical_35pt_model_points();
 
     double squared_reproj_err = 0.0;
@@ -316,7 +279,6 @@ bool GazePipelineCore::solve_head_pose(
 
 bool GazePipelineCore::finish_landmarks_and_solve_pose(
     GazeFrameData *data,
-    Frame &working_frame,
     const GazeRect &adj_box,
     const float *lm_out,
     size_t lm_count,
@@ -330,8 +292,8 @@ bool GazePipelineCore::finish_landmarks_and_solve_pose(
         return false;
     }
 
-    const int img_w = (data->tracking_mode == PipelineTrackingMode::TRACKING) ? data->camera_width : working_frame.width;
-    const int img_h = (data->tracking_mode == PipelineTrackingMode::TRACKING) ? data->camera_height : working_frame.height;
+    const int img_w = data->camera_width;
+    const int img_h = data->camera_height;
 
     const bool lm_ok = landmark_decode_outputs(
         lm_out,
@@ -346,33 +308,21 @@ bool GazePipelineCore::finish_landmarks_and_solve_pose(
     bool pose_ok = false;
     if (lm_ok)
     {
-        pose_ok = solve_head_pose(data, working_frame, out_rvec, out_tvec);
+        pose_ok = solve_head_pose(data, out_rvec, out_tvec);
     }
 
     if (data->tracking_mode == PipelineTrackingMode::TRACKING && (!lm_ok || !pose_ok))
     {
         reset_face_tracking();
-        if (std::abs(data->roll_hint_rad) > 1e-4f)
-        {
-            Frame raw_f;
-            raw_f.width = data->camera_width;
-            raw_f.height = data->camera_height;
-            raw_f.data = data->camera_raw_bgr.data();
-            raw_f.timestamp = data->timestamp;
-            data->internal_rotated_frame_bgr.resize(static_cast<size_t>(raw_f.width) * static_cast<size_t>(raw_f.height) * 3);
-            rotate_image(raw_f.data, raw_f.width, raw_f.height, data->internal_rotated_frame_bgr.data(), +data->roll_hint_rad);
-            working_frame = raw_f;
-            working_frame.data = data->internal_rotated_frame_bgr.data();
-        }
         data->tracking_mode = PipelineTrackingMode::SEEKING;
         data->is_temporal_tracking = false;
-        yunet_preprocess_bgr(
-            working_frame,
+        yunet_preprocess_raw(
+            data->raw_frame.view,
+            data->camera_roll_deg,
+            static_cast<double>(data->roll_hint_rad),
             yunet_width,
             yunet_height,
             yunet_is_nhwc,
-            0.0f,
-            yunet_scratch_bgr,
             yunet_input_tensor);
         out_retry_seeking = true;
         return false;
@@ -383,11 +333,10 @@ bool GazePipelineCore::finish_landmarks_and_solve_pose(
 
 void GazePipelineCore::extract_eye_crops(
     GazeFrameData *data,
-    const Frame &working_frame,
     const OpenCVCameraVector3 &rvec,
     const OpenCVCameraVector3 &tvec)
 {
-    if (!data->has_landmarks_2d || data->internal_landmarks_working_px.size() != 35)
+    if (!data->has_landmarks_2d || data->internal_landmarks_working_px.size() != 35 || !data->raw_frame.is_valid())
     {
         return;
     }
@@ -421,52 +370,63 @@ void GazePipelineCore::extract_eye_crops(
     data->eye_crops.right_eye_center_cam = CoordinateConversions::to_godot_camera(right_eye_cv);
     data->eye_crops.left_eye_center_cam = CoordinateConversions::to_godot_camera(left_eye_cv);
 
-    if (face_found)
-    {
-        crop_and_resize_bgr_with_unroll(
-            data->camera_raw_bgr.data(), data->camera_width, data->camera_height,
-            r_cx - r_box_sz * 0.5f, r_cy - r_box_sz * 0.5f, r_box_sz, r_box_sz,
-            data->roll_hint_rad,
-            data->eye_crops.right_eye_data, 60, 60);
+    if (adas_left_eye_60_tensor.size() != 3 * 60 * 60) adas_left_eye_60_tensor.assign(3 * 60 * 60, 0.0f);
+    if (adas_right_eye_60_tensor.size() != 3 * 60 * 60) adas_right_eye_60_tensor.assign(3 * 60 * 60, 0.0f);
 
-        crop_and_resize_bgr_with_unroll(
-            data->camera_raw_bgr.data(), data->camera_width, data->camera_height,
-            l_cx - l_box_sz * 0.5f, l_cy - l_box_sz * 0.5f, l_box_sz, l_box_sz,
-            data->roll_hint_rad,
-            data->eye_crops.left_eye_data, 60, 60);
-    }
-    else
-    {
-        crop_and_resize_bgr(
-            working_frame.data, working_frame.width, working_frame.height,
-            r_cx - r_box_sz * 0.5f, r_cy - r_box_sz * 0.5f, r_box_sz, r_box_sz,
-            data->eye_crops.right_eye_data, 60, 60);
+    // Image-left (anatomical right) eye -> ADAS "left_eye_image" tensor
+    sample_raw_to_bgr_tensor_f32(
+        data->raw_frame.view,
+        data->camera_roll_deg,
+        r_cx - r_box_sz * 0.5f,
+        r_cy - r_box_sz * 0.5f,
+        r_box_sz,
+        r_box_sz,
+        static_cast<double>(data->roll_hint_rad),
+        adas_left_eye_60_tensor.data(),
+        60,
+        60,
+        false);
 
-        crop_and_resize_bgr(
-            working_frame.data, working_frame.width, working_frame.height,
-            l_cx - l_box_sz * 0.5f, l_cy - l_box_sz * 0.5f, l_box_sz, l_box_sz,
-            data->eye_crops.left_eye_data, 60, 60);
-    }
+    // Image-right (anatomical left) eye -> ADAS "right_eye_image" tensor
+    sample_raw_to_bgr_tensor_f32(
+        data->raw_frame.view,
+        data->camera_roll_deg,
+        l_cx - l_box_sz * 0.5f,
+        l_cy - l_box_sz * 0.5f,
+        l_box_sz,
+        l_box_sz,
+        static_cast<double>(data->roll_hint_rad),
+        adas_right_eye_60_tensor.data(),
+        60,
+        60,
+        false);
 
     data->has_debug_crops = false;
     if (data->capture_debug_outputs)
     {
         if (data->left_eye_buffer)
         {
-            std::memcpy(data->left_eye_buffer, data->eye_crops.left_eye_data, EYE_CROP_SIZE * EYE_CROP_SIZE * 3);
+            pack_bgr_nchw_f32_to_rgb8(adas_right_eye_60_tensor.data(), data->left_eye_buffer, 60, 60);
             data->has_debug_crops = true;
         }
         if (data->right_eye_buffer)
         {
-            std::memcpy(data->right_eye_buffer, data->eye_crops.right_eye_data, EYE_CROP_SIZE * EYE_CROP_SIZE * 3);
+            pack_bgr_nchw_f32_to_rgb8(adas_left_eye_60_tensor.data(), data->right_eye_buffer, 60, 60);
             data->has_debug_crops = true;
         }
         if (data->full_crop_buffer && data->full_crop_bytes >= 160 * 128 * 3)
         {
-            crop_and_resize_bgr_to_rgb(
-                data->camera_raw_bgr.data(), data->camera_width, data->camera_height,
-                data->face_bbox.x, data->face_bbox.y, data->face_bbox.width, data->face_bbox.height,
-                data->full_crop_buffer, 160, 128);
+            sample_raw_to_rgb8(
+                data->raw_frame.view,
+                data->camera_roll_deg,
+                data->face_bbox.x,
+                data->face_bbox.y,
+                data->face_bbox.width,
+                data->face_bbox.height,
+                static_cast<double>(data->roll_hint_rad),
+                data->full_crop_buffer,
+                160,
+                128);
             data->has_debug_crops = true;
         }
     }
@@ -474,7 +434,6 @@ void GazePipelineCore::extract_eye_crops(
 
 bool GazePipelineCore::prepare_eyes_and_gaze(
     GazeFrameData *data,
-    const Frame &working_frame,
     const OpenCVCameraVector3 &rvec,
     const OpenCVCameraVector3 &tvec)
 {
@@ -483,20 +442,15 @@ bool GazePipelineCore::prepare_eyes_and_gaze(
         return false;
     }
 
-    extract_eye_crops(data, working_frame, rvec, tvec);
+    extract_eye_crops(data, rvec, tvec);
 
     if (left_eye_32_tensor.size() != 3 * 32 * 32) left_eye_32_tensor.assign(3 * 32 * 32, 0.0f);
     if (right_eye_32_tensor.size() != 3 * 32 * 32) right_eye_32_tensor.assign(3 * 32 * 32, 0.0f);
-    if (adas_left_eye_60_tensor.size() != 3 * 60 * 60) adas_left_eye_60_tensor.assign(3 * 60 * 60, 0.0f);
-    if (adas_right_eye_60_tensor.size() != 3 * 60 * 60) adas_right_eye_60_tensor.assign(3 * 60 * 60, 0.0f);
 
-    eye_state_preprocess_32(data->eye_crops.left_eye_data, left_eye_32_tensor.data());
-    eye_state_preprocess_32(data->eye_crops.right_eye_data, right_eye_32_tensor.data());
-    return gaze_prepare_inputs(
-        data->eye_crops,
-        adas_left_eye_60_tensor.data(),
-        adas_right_eye_60_tensor.data(),
-        head_pose_angles_deg);
+    // Downsample from L1-hot planar 60x60 tensors: adas_right == anatomical left, adas_left == anatomical right.
+    downsample_nchw_60_to_eye_state_32(adas_right_eye_60_tensor.data(), left_eye_32_tensor.data());
+    downsample_nchw_60_to_eye_state_32(adas_left_eye_60_tensor.data(), right_eye_32_tensor.data());
+    return gaze_compute_head_pose_angles_deg(rvec, head_pose_angles_deg);
 }
 
 void GazePipelineCore::unroll_to_canonical_godot_camera(GazeFrameData *data)
@@ -576,7 +530,6 @@ void GazePipelineCore::unroll_to_canonical_godot_camera(GazeFrameData *data)
 
 void GazePipelineCore::finish_frame(
     GazeFrameData *data,
-    const Frame &working_frame,
     const OpenCVCameraVector3 &rvec,
     const OpenCVCameraVector3 &tvec,
     bool pose_succeeded,
@@ -623,9 +576,9 @@ void GazePipelineCore::finish_frame(
     {
         const double focal = (data->camera_focal_length_px > 0.0)
             ? data->camera_focal_length_px
-            : calculate_default_focal_length(static_cast<double>(working_frame.width));
-        const double cx = working_frame.width * 0.5;
-        const double cy = working_frame.height * 0.5;
+            : calculate_default_focal_length(static_cast<double>(data->camera_width));
+        const double cx = data->camera_width * 0.5;
+        const double cy = data->camera_height * 0.5;
 
         if (data->tracking_mode == PipelineTrackingMode::SEEKING && tvec.z > 50.0)
         {

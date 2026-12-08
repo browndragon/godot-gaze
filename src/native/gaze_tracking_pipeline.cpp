@@ -151,6 +151,7 @@ namespace Gaze
         {
             return;
         }
+        ptr->raw_frame.reset();
         if (!frame_pool.release(ptr))
         {
             log_error("GazeTrackingPipeline_PoolReleaseFailed", "context", context);
@@ -285,6 +286,15 @@ namespace Gaze
     void GazeTrackingPipeline::process_frame_synchronous(GazeFrameData *data)
     {
         if (!data) return;
+        struct LeaseResetGuard {
+            GazeFrameData *frame = nullptr;
+            ~LeaseResetGuard() {
+                if (frame) {
+                    frame->raw_frame.reset();
+                }
+            }
+        } lease_guard{data};
+
         std::lock_guard<std::recursive_mutex> lock(state_mutex);
         if (!initialized ||
             (data->request_epoch != 0 && data->request_epoch != work_epoch.load(std::memory_order_acquire)))
@@ -307,10 +317,9 @@ namespace Gaze
         const auto start_total = std::chrono::steady_clock::now();
 
         const auto start_begin = std::chrono::steady_clock::now();
-        Frame working_frame{};
         bool needs_yunet = false;
         const bool was_tracking = (core.get_tracking_mode() == PipelineTrackingMode::TRACKING);
-        if (!core.begin_frame(data, working_frame, needs_yunet))
+        if (!core.begin_frame(data, needs_yunet))
         {
             data->face_detected = false;
             data->gaze_success = false;
@@ -334,8 +343,8 @@ namespace Gaze
             const bool infer_ok = face_detector->infer_from_tensor(
                 tensor.data(),
                 tensor.size(),
-                working_frame.width,
-                working_frame.height,
+                data->camera_width,
+                data->camera_height,
                 0.0f,
                 core.get_yunet_anchors(),
                 yunet_res);
@@ -359,7 +368,7 @@ namespace Gaze
                 GazeRect adj_box;
                 const auto start_lm = std::chrono::steady_clock::now();
                 std::vector<float> lm_out;
-                const bool lm_prep_ok = core.prepare_landmarks(data, working_frame, adj_box);
+                const bool lm_prep_ok = core.prepare_landmarks(data, adj_box);
                 const bool lm_infer_ok = lm_prep_ok && landmark_model &&
                     landmark_model->infer_raw_tensor(core.get_landmark_input_tensor().data(), lm_out);
                 const auto end_lm = std::chrono::steady_clock::now();
@@ -368,7 +377,6 @@ namespace Gaze
                 const auto start_pnp = std::chrono::steady_clock::now();
                 const bool ok = core.finish_landmarks_and_solve_pose(
                     data,
-                    working_frame,
                     adj_box,
                     lm_infer_ok ? lm_out.data() : nullptr,
                     lm_infer_ok ? lm_out.size() : 0,
@@ -399,7 +407,7 @@ namespace Gaze
         if (pose_ok)
         {
             const auto start_crop = std::chrono::steady_clock::now();
-            core.prepare_eyes_and_gaze(data, working_frame, rvec, tvec);
+            core.prepare_eyes_and_gaze(data, rvec, tvec);
             const auto end_crop = std::chrono::steady_clock::now();
             data->timings.eye_crop_warp_ms = std::chrono::duration<double, std::milli>(end_crop - start_crop).count();
 
@@ -423,7 +431,7 @@ namespace Gaze
 
             const auto start_unroll = std::chrono::steady_clock::now();
             core.finish_frame(
-                data, working_frame, rvec, tvec, true,
+                data, rvec, tvec, true,
                 left_eye_ok, left_open, right_eye_ok, right_open,
                 gaze_ok ? gaze_out.data() : nullptr, gaze_ok ? gaze_out.size() : 0);
             const auto end_unroll = std::chrono::steady_clock::now();
@@ -431,7 +439,7 @@ namespace Gaze
         }
         else
         {
-            core.finish_frame(data, working_frame, rvec, tvec, false, false, 1.0f, false, 1.0f, nullptr, 0);
+            core.finish_frame(data, rvec, tvec, false, false, 1.0f, false, 1.0f, nullptr, 0);
         }
 
         const auto end_total = std::chrono::steady_clock::now();

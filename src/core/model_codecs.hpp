@@ -10,6 +10,7 @@
 #include "face_pipeline.hpp"
 #include "math_defs.hpp"
 #include "opencv_space_conversions.hpp"
+#include "raw_frame.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -44,6 +45,15 @@ struct YuNetResult
 
 // YuNet detector codec
 std::vector<YuNetAnchor> yunet_generate_anchors(int width, int height);
+
+bool yunet_preprocess_raw(
+    const RawFrameView &view,
+    double camera_roll_deg,
+    double roll_unroll_rad,
+    int model_w,
+    int model_h,
+    bool is_nhwc,
+    std::vector<float> &out_tensor);
 
 bool yunet_preprocess_bgr(
     const Frame &frame,
@@ -96,6 +106,14 @@ inline bool yunet_decode_outputs(
 GazeRect landmark_adjust_bbox(const GazeRect &bbox);
 
 void landmark_pack_bgr_nchw(const uint8_t *raw_crop_60_bgr, float *out_tensor_3x60x60);
+
+bool landmark_preprocess_raw(
+    const RawFrameView &view,
+    double camera_roll_deg,
+    const GazeRect &working_face_bbox,
+    double roll_unroll_rad,
+    float *out_tensor_3x60x60,
+    GazeRect &out_adj_box);
 
 bool landmark_preprocess_camera_space(
     const uint8_t *src_bgr,

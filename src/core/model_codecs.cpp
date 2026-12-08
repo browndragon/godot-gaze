@@ -1,5 +1,6 @@
 #include "model_codecs.hpp"
 #include "log.hpp"
+#include "raw_frame_sampler.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -83,6 +84,47 @@ std::vector<YuNetAnchor> yunet_generate_anchors(int width, int height)
     return local_anchors;
 }
 
+bool yunet_preprocess_raw(
+    const RawFrameView &view,
+    double camera_roll_deg,
+    double roll_unroll_rad,
+    int model_w,
+    int model_h,
+    bool is_nhwc,
+    std::vector<float> &out_tensor)
+{
+    if (!view.is_valid() || model_w <= 0 || model_h <= 0)
+    {
+        return false;
+    }
+
+    int width = 0;
+    int height = 0;
+    oriented_frame_size(view.width, view.height, camera_roll_deg, width, height);
+    if (width < 10 || height < 10 || width > 4096 || height > 4096)
+    {
+        return false;
+    }
+
+    const int crop_size = std::min(width, height);
+    const float crop_x0 = (width - crop_size) * 0.5f;
+    const float crop_y0 = (height - crop_size) * 0.5f;
+
+    out_tensor.resize(static_cast<size_t>(model_w) * static_cast<size_t>(model_h) * 3);
+    return sample_raw_to_bgr_tensor_f32(
+        view,
+        camera_roll_deg,
+        crop_x0,
+        crop_y0,
+        static_cast<float>(crop_size),
+        static_cast<float>(crop_size),
+        roll_unroll_rad,
+        out_tensor.data(),
+        model_w,
+        model_h,
+        is_nhwc);
+}
+
 bool yunet_preprocess_bgr(
     const Frame &frame,
     int model_w,
@@ -92,53 +134,10 @@ bool yunet_preprocess_bgr(
     std::vector<uint8_t> &scratch_bgr,
     std::vector<float> &out_tensor)
 {
-    if (frame.data == nullptr || frame.width < 10 || frame.height < 10 ||
-        frame.width > 4096 || frame.height > 4096 || model_w <= 0 || model_h <= 0)
-    {
-        return false;
-    }
-
-    const int width = frame.width;
-    const int height = frame.height;
+    (void)scratch_bgr;
+    const RawFrameView view = RawFrameView::from_bgr8(frame.data, frame.width, frame.height);
     const float roll_rad = roll_deg * static_cast<float>(DEG_TO_RAD);
-
-    const int crop_size = std::min(width, height);
-    const float crop_x0 = (width - crop_size) * 0.5f;
-    const float crop_y0 = (height - crop_size) * 0.5f;
-
-    scratch_bgr.resize(static_cast<size_t>(model_w) * static_cast<size_t>(model_h) * 3);
-    out_tensor.resize(static_cast<size_t>(model_w) * static_cast<size_t>(model_h) * 3);
-
-    crop_and_resize_bgr_with_unroll(
-        frame.data, width, height,
-        crop_x0, crop_y0, static_cast<float>(crop_size), static_cast<float>(crop_size),
-        -roll_rad,
-        scratch_bgr.data(), model_w, model_h);
-
-    const int channel_size = model_h * model_w;
-    if (is_nhwc)
-    {
-        for (int i = 0; i < channel_size * 3; ++i)
-        {
-            out_tensor[i] = static_cast<float>(scratch_bgr[i]);
-        }
-    }
-    else
-    {
-        for (int y = 0; y < model_h; ++y)
-        {
-            for (int x = 0; x < model_w; ++x)
-            {
-                const int src_idx = (y * model_w + x) * 3;
-                const int pixel_idx = y * model_w + x;
-
-                out_tensor[0 * channel_size + pixel_idx] = static_cast<float>(scratch_bgr[src_idx + 0]);
-                out_tensor[1 * channel_size + pixel_idx] = static_cast<float>(scratch_bgr[src_idx + 1]);
-                out_tensor[2 * channel_size + pixel_idx] = static_cast<float>(scratch_bgr[src_idx + 2]);
-            }
-        }
-    }
-    return true;
+    return yunet_preprocess_raw(view, 0.0, -roll_rad, model_w, model_h, is_nhwc, out_tensor);
 }
 
 bool yunet_decode_outputs(
@@ -316,6 +315,37 @@ static bool validate_face_crop_geometry(int img_w, int img_h, const GazeRect &bb
     }
     const float aspect_ratio = bbox.width / bbox.height;
     return aspect_ratio >= 0.3f && aspect_ratio <= 3.0f;
+}
+
+bool landmark_preprocess_raw(
+    const RawFrameView &view,
+    double camera_roll_deg,
+    const GazeRect &working_face_bbox,
+    double roll_unroll_rad,
+    float *out_tensor_3x60x60,
+    GazeRect &out_adj_box)
+{
+    int img_w = 0;
+    int img_h = 0;
+    oriented_frame_size(view.width, view.height, camera_roll_deg, img_w, img_h);
+    if (!view.is_valid() || !out_tensor_3x60x60 || !validate_face_crop_geometry(img_w, img_h, working_face_bbox))
+    {
+        return false;
+    }
+
+    out_adj_box = landmark_adjust_bbox(working_face_bbox);
+    return sample_raw_to_bgr_tensor_f32(
+        view,
+        camera_roll_deg,
+        out_adj_box.x,
+        out_adj_box.y,
+        out_adj_box.width,
+        out_adj_box.height,
+        roll_unroll_rad,
+        out_tensor_3x60x60,
+        60,
+        60,
+        false);
 }
 
 bool landmark_preprocess_camera_space(

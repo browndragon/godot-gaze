@@ -68,6 +68,7 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 
 - **Android Emulator Permission Automation**: Script UI Automator or use ADB (`pm grant`) to pre-grant camera permissions automatically during instrumentation runs.
 - **C++ State Machine Unit Tests**: Unit test permission states and callback triggers using a mock `OS` and `JavaScriptBridge` interface wrapper layer in C++.
+- **Reshoot `tests/resources/eyes_anatomical_right_wink.jpg` Fixture**: Replace the current anatomical right wink photo with one where the open anatomical left eye is clearly wide open (the existing photo's left eye is semi-squinted around ~0.64 openness, leaving narrow signal-separation margin).
 
 ## X. Full multiplat strategy
 

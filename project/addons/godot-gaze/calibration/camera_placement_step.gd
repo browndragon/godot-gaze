@@ -64,16 +64,22 @@ func _process(_delta: float) -> void:
 	if tex == null:
 		preview_rect.visible = false
 		return
+	var current_profile_roll: int = _normalize_roll_quadrant(profile.get_camera_roll_deg()) if profile else 0
+	var delta_roll: int = (selected_roll_deg - current_profile_roll + 360) % 360
+	if delta_roll == 0:
+		preview_rect.texture = tex
+		preview_rect.visible = true
+		return
 	var img: Image = tex.get_image()
 	if img == null or img.is_empty():
 		preview_rect.visible = false
 		return
 	var rotated: Image = img.duplicate()
-	if selected_roll_deg == 90:
+	if delta_roll == 90:
 		rotated.rotate_90(CLOCKWISE)
-	elif selected_roll_deg == 180:
+	elif delta_roll == 180:
 		rotated.rotate_180()
-	elif selected_roll_deg == 270:
+	elif delta_roll == 270:
 		rotated.rotate_90(COUNTERCLOCKWISE)
 	if _preview_texture == null or _preview_texture.get_size() != Vector2(rotated.get_size()):
 		_preview_texture = ImageTexture.create_from_image(rotated)

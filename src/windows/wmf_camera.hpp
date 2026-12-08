@@ -18,10 +18,10 @@ namespace Gaze
     {
     private:
         int device_id;
-        std::vector<unsigned char> frame_buffer;
         std::vector<unsigned char> latest_frame_buffer;
         int latest_width = 0;
         int latest_height = 0;
+        int32_t latest_stride = 0;
         double latest_timestamp = 0.0;
         bool has_new_frame = false;
 
@@ -47,7 +47,7 @@ namespace Gaze
 
         virtual bool initialize() override;
         virtual void set_resolution(int w, int h) override;
-        virtual bool grab_frame(Frame &out_frame) override;
+        virtual bool grab_frame_lease(RawFrameLease &out_lease) override;
         virtual void release() override;
     };
 

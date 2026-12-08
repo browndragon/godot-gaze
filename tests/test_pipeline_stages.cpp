@@ -45,12 +45,14 @@ TEST_CASE("Pipeline Stage-by-Stage Verification on Canonical Center Fixture") {
     TestImage img = load_test_image("tests/resources/self_center.jpg");
     REQUIRE(img.valid());
 
+    std::vector<uint8_t> left_debug_buf(EYE_CROP_BYTES, 0);
+    std::vector<uint8_t> right_debug_buf(EYE_CROP_BYTES, 0);
     GazeFrameData data;
-    data.camera_raw_bgr = img.data;
-    data.camera_width = img.width;
-    data.camera_height = img.height;
-    data.timestamp = 1.0;
+    data.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
     data.roll_hint_rad = 0.0f;
+    data.capture_debug_outputs = true;
+    data.left_eye_buffer = left_debug_buf.data();
+    data.right_eye_buffer = right_debug_buf.data();
 
     // Execute synchronous pipeline
     pipeline.process_frame_synchronous(&data);
@@ -82,14 +84,15 @@ TEST_CASE("Pipeline Stage-by-Stage Verification on Canonical Center Fixture") {
     CHECK(data.head_translation.z > -500.0);
     CHECK(std::abs(data.head_rotation.z) < 10.0 * DEG_TO_RAD); // Upright roll < 10 deg
 
-    // Stage 5: Dense Eye Crops
+    // Stage 5: Dense Eye Crops & On-Demand Debug Eye Crops
     CHECK(data.eye_crops.face_detected == true);
+    CHECK(data.has_debug_crops == true);
     CHECK(data.eye_box_sz >= 24.0f);
     // Non-trivial pixel buffer
     uint32_t l_sum = 0, r_sum = 0;
     for (size_t i = 0; i < EYE_CROP_BYTES; ++i) {
-        l_sum += data.eye_crops.left_eye_data[i];
-        r_sum += data.eye_crops.right_eye_data[i];
+        l_sum += left_debug_buf[i];
+        r_sum += right_debug_buf[i];
     }
     CHECK(l_sum > 10000);
     CHECK(r_sum > 10000);
@@ -130,9 +133,7 @@ TEST_CASE("Pipeline Stage-by-Stage Verification on Wink Fixtures with Signal Sep
         TestImage img = load_test_image("tests/resources/eyes_both_open.jpg");
         REQUIRE(img.valid());
         GazeFrameData data;
-        data.camera_raw_bgr = img.data;
-        data.camera_width = img.width;
-        data.camera_height = img.height;
+        data.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
         pipeline.process_frame_synchronous(&data);
 
         CHECK(data.face_detected == true);
@@ -146,9 +147,7 @@ TEST_CASE("Pipeline Stage-by-Stage Verification on Wink Fixtures with Signal Sep
         TestImage img = load_test_image("tests/resources/eyes_both_wink.jpg");
         REQUIRE(img.valid());
         GazeFrameData data;
-        data.camera_raw_bgr = img.data;
-        data.camera_width = img.width;
-        data.camera_height = img.height;
+        data.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
         pipeline.process_frame_synchronous(&data);
 
         CHECK(data.face_detected == true);
@@ -162,9 +161,7 @@ TEST_CASE("Pipeline Stage-by-Stage Verification on Wink Fixtures with Signal Sep
         TestImage img = load_test_image("tests/resources/eyes_anatomical_left_wink.jpg");
         REQUIRE(img.valid());
         GazeFrameData data;
-        data.camera_raw_bgr = img.data;
-        data.camera_width = img.width;
-        data.camera_height = img.height;
+        data.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
         pipeline.process_frame_synchronous(&data);
 
         CHECK(data.face_detected == true);
@@ -180,13 +177,10 @@ TEST_CASE("Pipeline Stage-by-Stage Verification on Wink Fixtures with Signal Sep
         TestImage img = load_test_image("tests/resources/eyes_anatomical_right_wink.jpg");
         REQUIRE(img.valid());
         GazeFrameData data;
-        data.camera_raw_bgr = img.data;
-        data.camera_width = img.width;
-        data.camera_height = img.height;
+        data.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
         data.auto_roll_enabled = true;
-        data.timestamp = 1.0;
         pipeline.process_frame_synchronous(&data);
-        data.timestamp = 1.033;
+        data.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.033);
         pipeline.process_frame_synchronous(&data);
 
         CHECK(data.face_detected == true);
@@ -210,9 +204,7 @@ TEST_CASE("Pipeline Obscured Face Graceful Handling") {
     REQUIRE(img.valid());
 
     GazeFrameData data;
-    data.camera_raw_bgr = img.data;
-    data.camera_width = img.width;
-    data.camera_height = img.height;
+    data.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
     pipeline.process_frame_synchronous(&data);
 
     // Stage 2 detection fails gracefully
@@ -241,9 +233,7 @@ TEST_CASE("Pipeline Stage 8: Eye Centers Invariant Under Head Roll") {
         REQUIRE(img.valid());
 
         GazeFrameData data;
-        data.camera_raw_bgr = img.data;
-        data.camera_width = img.width;
-        data.camera_height = img.height;
+        data.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
         data.roll_hint_rad = fix.second;
 
         pipeline.process_frame_synchronous(&data);
@@ -278,10 +268,7 @@ TEST_CASE("Pipeline Auto-Roll Tracking with Sigmoidal Dropout Hold") {
     double t = 1.0;
     for (int i = 0; i < 5; ++i) {
         GazeFrameData d;
-        d.camera_raw_bgr = roll_img.data;
-        d.camera_width = roll_img.width;
-        d.camera_height = roll_img.height;
-        d.timestamp = t;
+        d.set_cpu_frame(roll_img.data.data(), roll_img.width, roll_img.height, PixelFormat::BGR8, t);
         d.auto_roll_enabled = true;
         d.roll_hint_rad = 0.785f;
         pipeline.process_frame_synchronous(&d);
@@ -291,10 +278,7 @@ TEST_CASE("Pipeline Auto-Roll Tracking with Sigmoidal Dropout Hold") {
 
     // 2. Feed an obscured frame at t = +16.6ms into dropout
     GazeFrameData d2;
-    d2.camera_raw_bgr = obs_img.data;
-    d2.camera_width = obs_img.width;
-    d2.camera_height = obs_img.height;
-    d2.timestamp = t;
+    d2.set_cpu_frame(obs_img.data.data(), obs_img.width, obs_img.height, PixelFormat::BGR8, t);
     d2.auto_roll_enabled = true;
 
     pipeline.process_frame_synchronous(&d2);
@@ -305,10 +289,7 @@ TEST_CASE("Pipeline Auto-Roll Tracking with Sigmoidal Dropout Hold") {
     // 3. Reset pipeline tracker
     pipeline.reset_tracker();
     GazeFrameData d3;
-    d3.camera_raw_bgr = obs_img.data;
-    d3.camera_width = obs_img.width;
-    d3.camera_height = obs_img.height;
-    d3.timestamp = 2.0;
+    d3.set_cpu_frame(obs_img.data.data(), obs_img.width, obs_img.height, PixelFormat::BGR8, 2.0);
     d3.auto_roll_enabled = true;
 
     pipeline.process_frame_synchronous(&d3);
@@ -329,10 +310,7 @@ TEST_CASE("Pipeline Multi-Frame Landmark Tracking Stability") {
 
     pipeline.reset_tracker();
     GazeFrameData d;
-    d.camera_raw_bgr = img.data;
-    d.camera_width = img.width;
-    d.camera_height = img.height;
-    d.timestamp = 1.0;
+    d.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
 
     // Frame 0: YuNet detection baseline
     pipeline.process_frame_synchronous(&d);
@@ -352,7 +330,7 @@ TEST_CASE("Pipeline Multi-Frame Landmark Tracking Stability") {
 
     // Run 30 consecutive hinted tracking frames
     for (int frame = 1; frame <= 30; ++frame) {
-        d.timestamp = 1.0 + frame * (1.0 / 60.0);
+        d.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0 + frame * (1.0 / 60.0));
         pipeline.process_frame_synchronous(&d);
 
         CHECK_MESSAGE(d.face_detected == true, "Face tracking dropped on frame " << frame);
@@ -399,10 +377,7 @@ TEST_CASE("Pipeline Multi-Frame Landmark Tracking With Dynamic Roll") {
 
     pipeline.reset_tracker();
     GazeFrameData d;
-    d.camera_raw_bgr = img.data;
-    d.camera_width = img.width;
-    d.camera_height = img.height;
-    d.timestamp = 1.0;
+    d.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
     d.auto_roll_enabled = true;
     d.roll_hint_rad = 0.0f;
 
@@ -415,7 +390,7 @@ TEST_CASE("Pipeline Multi-Frame Landmark Tracking With Dynamic Roll") {
 
     // Track 15 successive frames with auto-roll enabled
     for (int frame = 1; frame <= 15; ++frame) {
-        d.timestamp = 1.0 + frame * (1.0 / 60.0);
+        d.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0 + frame * (1.0 / 60.0));
         pipeline.process_frame_synchronous(&d);
 
         CHECK_MESSAGE(d.face_detected == true, "Face tracking dropped on frame " << frame);
@@ -443,10 +418,7 @@ TEST_CASE("Pipeline Stage 5: Independent Eye Bounding Box Sizing on Yawed Fixtur
 
     pipeline.reset_tracker();
     GazeFrameData d;
-    d.camera_raw_bgr = img.data;
-    d.camera_width = img.width;
-    d.camera_height = img.height;
-    d.timestamp = 1.0;
+    d.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
     d.auto_roll_enabled = true;
     d.roll_hint_rad = 0.0f;
 
@@ -479,10 +451,7 @@ TEST_CASE("Pipeline YuNet-to-Landmark Handoff Continuity") {
 
     // Frame 0: Cold start / SEEKING mode using YuNet
     GazeFrameData d0;
-    d0.camera_raw_bgr = img.data;
-    d0.camera_width = img.width;
-    d0.camera_height = img.height;
-    d0.timestamp = 1.0;
+    d0.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
     d0.auto_roll_enabled = true;
     d0.roll_hint_rad = 0.0f;
     pipeline.process_frame_synchronous(&d0);
@@ -501,10 +470,7 @@ TEST_CASE("Pipeline YuNet-to-Landmark Handoff Continuity") {
 
     // Frame 1: TRACKING mode using previous frame's face state
     GazeFrameData d1;
-    d1.camera_raw_bgr = img.data;
-    d1.camera_width = img.width;
-    d1.camera_height = img.height;
-    d1.timestamp = 1.016; // 60 fps step
+    d1.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.016);
     d1.auto_roll_enabled = true;
     d1.roll_hint_rad = 0.0f;
     pipeline.process_frame_synchronous(&d1);
@@ -576,10 +542,7 @@ TEST_CASE("Pipeline Multi-Frame Temporal Tracking Stability Under Combined Yaw a
 
     // Frame 0: Baseline YuNet discovery (SEEKING mode)
     GazeFrameData d0;
-    d0.camera_raw_bgr = img.data;
-    d0.camera_width = img.width;
-    d0.camera_height = img.height;
-    d0.timestamp = 1.0;
+    d0.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
     d0.auto_roll_enabled = true;
     d0.roll_hint_rad = 0.0f;
     pipeline.process_frame_synchronous(&d0);
@@ -594,16 +557,13 @@ TEST_CASE("Pipeline Multi-Frame Temporal Tracking Stability Under Combined Yaw a
 
     // Run 5 frames of temporal tracking
     GazeFrameData d1;
-    d1.camera_raw_bgr = img.data;
-    d1.camera_width = img.width;
-    d1.camera_height = img.height;
     d1.auto_roll_enabled = true;
     d1.roll_hint_rad = 0.0f;
 
     std::vector<float> prev_lm;
 
     for (int frame = 1; frame <= 5; ++frame) {
-        d1.timestamp = 1.0 + frame * 0.033;
+        d1.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0 + frame * 0.033);
         pipeline.process_frame_synchronous(&d1);
 
         REQUIRE(d1.face_detected == true);
@@ -654,10 +614,7 @@ TEST_CASE("Pipeline Adaptive Landmark-Driven ROI Tracking on Rolled Face") {
 
     // Frame 0: Baseline YuNet discovery (SEEKING mode)
     GazeFrameData d0;
-    d0.camera_raw_bgr = img.data;
-    d0.camera_width = img.width;
-    d0.camera_height = img.height;
-    d0.timestamp = 1.0;
+    d0.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
     d0.auto_roll_enabled = true;
     d0.roll_hint_rad = 0.0f;
     pipeline.process_frame_synchronous(&d0);
@@ -671,12 +628,9 @@ TEST_CASE("Pipeline Adaptive Landmark-Driven ROI Tracking on Rolled Face") {
 
     // Run temporal tracking frame
     GazeFrameData d1;
-    d1.camera_raw_bgr = img.data;
-    d1.camera_width = img.width;
-    d1.camera_height = img.height;
+    d1.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.033);
     d1.auto_roll_enabled = true;
     d1.roll_hint_rad = d0.roll_hint_rad;
-    d1.timestamp = 1.033;
     pipeline.process_frame_synchronous(&d1);
 
     REQUIRE(d1.face_detected == true);
@@ -685,12 +639,9 @@ TEST_CASE("Pipeline Adaptive Landmark-Driven ROI Tracking on Rolled Face") {
 
     // Run second temporal tracking frame (Frame 2) to verify multi-frame temporal stability
     GazeFrameData d2;
-    d2.camera_raw_bgr = img.data;
-    d2.camera_width = img.width;
-    d2.camera_height = img.height;
+    d2.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.066);
     d2.auto_roll_enabled = true;
     d2.roll_hint_rad = d1.roll_hint_rad;
-    d2.timestamp = 1.066;
     pipeline.process_frame_synchronous(&d2);
 
     REQUIRE(d2.face_detected == true);
@@ -743,10 +694,7 @@ TEST_CASE("Pipeline Long-Horizon Temporal Tracking Stability (No Scale Drift Acr
 
     // Frame 0: Baseline YuNet discovery (SEEKING mode)
     GazeFrameData d0;
-    d0.camera_raw_bgr = img.data;
-    d0.camera_width = img.width;
-    d0.camera_height = img.height;
-    d0.timestamp = 1.0;
+    d0.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
     d0.auto_roll_enabled = true;
     d0.roll_hint_rad = 0.0f;
     pipeline.process_frame_synchronous(&d0);
@@ -760,9 +708,11 @@ TEST_CASE("Pipeline Long-Horizon Temporal Tracking Stability (No Scale Drift Acr
     double base_z = d0.head_translation.z;
 
     // Run 60 consecutive temporal tracking frames
-    GazeFrameData d_curr = d0;
     for (int f = 1; f <= 60; ++f) {
-        d_curr.timestamp = 1.0 + f * 0.033;
+        GazeFrameData d_curr;
+        d_curr.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0 + f * 0.033);
+        d_curr.auto_roll_enabled = true;
+        d_curr.roll_hint_rad = d0.roll_hint_rad;
         pipeline.process_frame_synchronous(&d_curr);
 
         REQUIRE(d_curr.face_detected == true);
@@ -830,10 +780,7 @@ TEST_CASE("Pipeline Rapid Overwrite & Stop Never Leaks Pool Slots") {
     for (int i = 0; i < 12; ++i) {
         GazeFrameData* req = pipeline.frame_pool.take();
         if (req) {
-            req->camera_raw_bgr = img.data;
-            req->camera_width = img.width;
-            req->camera_height = img.height;
-            req->timestamp = 1.0 + i * 0.016;
+            req->set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0 + i * 0.016);
             pipeline.push_frame_request(req);
         }
         GazeFrameData* res = nullptr;
@@ -936,9 +883,7 @@ TEST_CASE("Orthogonal Camera Roll Normalization, Lossless BGR Rotation, Stage 0 
 
         // Positive signal: camera_roll_deg = -90.0 swaps dimensions to 1080x1920 and detects upright face
         GazeFrameData d_rot;
-        d_rot.camera_raw_bgr = raw_landscape.data;
-        d_rot.camera_width = raw_landscape.width;
-        d_rot.camera_height = raw_landscape.height;
+        d_rot.set_cpu_frame(raw_landscape.data.data(), raw_landscape.width, raw_landscape.height, PixelFormat::BGR8, 1.0);
         d_rot.camera_roll_deg = -90.0;
         d_rot.camera_focal_length_px = calculate_default_focal_length(1920.0, 65.0);
         pipeline.process_frame_synchronous(&d_rot);
@@ -951,9 +896,7 @@ TEST_CASE("Orthogonal Camera Roll Normalization, Lossless BGR Rotation, Stage 0 
         // Negative contrast: without camera_roll_deg (0.0), raw 1920x1080 either fails detection or is not upright
         pipeline.reset_tracker();
         GazeFrameData d_raw;
-        d_raw.camera_raw_bgr = raw_landscape.data;
-        d_raw.camera_width = raw_landscape.width;
-        d_raw.camera_height = raw_landscape.height;
+        d_raw.set_cpu_frame(raw_landscape.data.data(), raw_landscape.width, raw_landscape.height, PixelFormat::BGR8, 2.0);
         d_raw.camera_roll_deg = 0.0;
         d_raw.camera_focal_length_px = calculate_default_focal_length(1920.0, 65.0);
         pipeline.process_frame_synchronous(&d_raw);
@@ -978,9 +921,7 @@ TEST_CASE("GazeTrackingPipeline clear_work_queue invalidates in-flight stale req
     for (int iter = 0; iter < 5; ++iter) {
         GazeFrameData* stale = pipeline.frame_pool.take();
         REQUIRE(stale != nullptr);
-        stale->camera_raw_bgr = left_img.data;
-        stale->camera_width = left_img.width;
-        stale->camera_height = left_img.height;
+        stale->set_cpu_frame(left_img.data.data(), left_img.width, left_img.height, PixelFormat::BGR8, 1.0);
         stale->camera_focal_length_px = calculate_default_focal_length((double)left_img.width, 65.0);
         pipeline.push_frame_request(stale);
 

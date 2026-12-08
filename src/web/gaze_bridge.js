@@ -97,6 +97,7 @@
     video: null,
     captureCanvas: null,
     captureCtx: null,
+    _trackReader: null,
     rafId: 0,
     frameSeq: 0,
 
@@ -204,8 +205,8 @@
               msg.previewRgb || null,
               msg.previewW | 0,
               msg.previewH | 0,
-              msg.leftEyeBgr || null,
-              msg.rightEyeBgr || null
+              msg.leftEyeRgb || null,
+              msg.rightEyeRgb || null
             );
           }
           const token = msg.frameToken || 0;
@@ -321,20 +322,7 @@
       }
     },
 
-    submitFrame: function (rgbaU8, width, height, timestampSec) {
-      this._attachPointerListeners();
-      if (!this.worker || !this.modelsReady) {
-        return Promise.reject(new Error("Gaze worker not initialized"));
-      }
-      if (this.workerBusy) {
-        return Promise.resolve(null);
-      }
-
-      this.workerBusy = true;
-      const token = ++this.frameSeq;
-      const rgbaCopy = new Uint8Array(rgbaU8);
-      const ts = Number.isFinite(timestampSec) ? timestampSec : performance.now() / 1000.0;
-
+    _nextDebugEmit: function () {
       const debugRequested =
         this.flags.debugOutputsRequested ||
         !!(window.godotGaze && window.godotGaze.debugOutputsRequested);
@@ -346,6 +334,30 @@
       } else {
         this.debugFrameSeq = 0;
       }
+      return emitDebugOutputs;
+    },
+
+    submitFrame: function (pixelU8, width, height, timestampSec, opts) {
+      this._attachPointerListeners();
+      if (!this.worker || !this.modelsReady) {
+        return Promise.reject(new Error("Gaze worker not initialized"));
+      }
+      if (this.workerBusy) {
+        return Promise.resolve(null);
+      }
+
+      opts = opts || {};
+      this.workerBusy = true;
+      const token = ++this.frameSeq;
+      const canDirectTransfer =
+        !!opts.transfer &&
+        pixelU8 &&
+        pixelU8.buffer instanceof ArrayBuffer &&
+        pixelU8.byteOffset === 0 &&
+        pixelU8.byteLength === pixelU8.buffer.byteLength;
+      const transferBuf = canDirectTransfer ? pixelU8.buffer : new Uint8Array(pixelU8).buffer;
+      const ts = Number.isFinite(timestampSec) ? timestampSec : performance.now() / 1000.0;
+      const emitDebugOutputs = this._nextDebugEmit();
 
       const self = this;
       const promise = new Promise(function (resolve, reject) {
@@ -356,9 +368,16 @@
         {
           type: "frame",
           frameToken: token,
-          rgba: rgbaCopy.buffer,
+          buffer: transferBuf,
           width: width | 0,
           height: height | 0,
+          pixelFormat: (opts.pixelFormat | 0) > 0 ? (opts.pixelFormat | 0) : 4,
+          colorRange: opts.colorRange | 0,
+          stride0: opts.stride0 | 0,
+          stride1: opts.stride1 | 0,
+          stride2: opts.stride2 | 0,
+          plane1Offset: opts.plane1Offset | 0,
+          plane2Offset: opts.plane2Offset | 0,
           timestamp: ts,
           focalLengthPx: this.flags.focalLengthPx,
           cameraRollDeg: this.flags.cameraRollDeg,
@@ -368,8 +387,59 @@
           debugPreviewWidth: this.flags.debugPreviewWidth | 0,
           debugPreviewHeight: this.flags.debugPreviewHeight | 0,
         },
-        [rgbaCopy.buffer]
+        [transferBuf]
       );
+
+      return promise;
+    },
+
+    submitVideoFrame: function (videoFrame, timestampSec) {
+      this._attachPointerListeners();
+      if (!videoFrame) {
+        return Promise.resolve(null);
+      }
+      if (!this.worker || !this.modelsReady) {
+        try { videoFrame.close(); } catch (_) {}
+        return Promise.reject(new Error("Gaze worker not initialized"));
+      }
+      if (this.workerBusy) {
+        try { videoFrame.close(); } catch (_) {}
+        return Promise.resolve(null);
+      }
+
+      this.workerBusy = true;
+      const token = ++this.frameSeq;
+      const ts = Number.isFinite(timestampSec) ? timestampSec : performance.now() / 1000.0;
+      const emitDebugOutputs = this._nextDebugEmit();
+
+      const self = this;
+      const promise = new Promise(function (resolve, reject) {
+        self._frameWaiters.set(token, { resolve, reject });
+      });
+
+      try {
+        this.worker.postMessage(
+          {
+            type: "frame",
+            frameToken: token,
+            videoFrame,
+            timestamp: ts,
+            focalLengthPx: this.flags.focalLengthPx,
+            cameraRollDeg: this.flags.cameraRollDeg,
+            autoRollEnabled: this.flags.autoRollEnabled,
+            rollHintRad: this.flags.rollHintRad,
+            debugOutputsRequested: emitDebugOutputs,
+            debugPreviewWidth: this.flags.debugPreviewWidth | 0,
+            debugPreviewHeight: this.flags.debugPreviewHeight | 0,
+          },
+          [videoFrame]
+        );
+      } catch (err) {
+        this.workerBusy = false;
+        this._frameWaiters.delete(token);
+        try { videoFrame.close(); } catch (_) {}
+        return Promise.reject(err);
+      }
 
       return promise;
     },
@@ -410,6 +480,36 @@
             return;
           }
           self.stream = stream;
+          if (window.godotGaze && window.godotGaze.on_permission) {
+            window.godotGaze.on_permission(true);
+          }
+
+          const tracks = stream.getVideoTracks ? stream.getVideoTracks() : [];
+          const videoTrack = tracks.length > 0 ? tracks[0] : null;
+          if (typeof MediaStreamTrackProcessor !== "undefined" && videoTrack) {
+            const processor = new MediaStreamTrackProcessor({ track: videoTrack });
+            const reader = processor.readable.getReader();
+            self._trackReader = reader;
+
+            (async function readVideoFrames() {
+              try {
+                while (self.cameraActive) {
+                  const res = await reader.read();
+                  if (!res || res.done || !res.value) {
+                    break;
+                  }
+                  const vf = res.value;
+                  if (!self.cameraActive || !self.modelsReady || self.workerBusy) {
+                    try { vf.close(); } catch (_) {}
+                    continue;
+                  }
+                  self.submitVideoFrame(vf, performance.now() / 1000.0).catch(function () {});
+                }
+              } catch (_) {}
+            })();
+            return;
+          }
+
           self.video = document.createElement("video");
           self.video.width = self.desiredWidth;
           self.video.height = self.desiredHeight;
@@ -423,10 +523,6 @@
 
           self.captureCanvas = document.createElement("canvas");
           self.captureCtx = self.captureCanvas.getContext("2d", { willReadFrequently: true });
-
-          if (window.godotGaze && window.godotGaze.on_permission) {
-            window.godotGaze.on_permission(true);
-          }
 
           function pumpFrame() {
             if (!self.cameraActive) return;
@@ -447,7 +543,10 @@
               }
               self.captureCtx.drawImage(self.video, 0, 0, w, h);
               const imgData = self.captureCtx.getImageData(0, 0, w, h);
-              self.submitFrame(imgData.data, w, h, performance.now() / 1000.0).catch(function () {});
+              self.submitFrame(imgData.data, w, h, performance.now() / 1000.0, {
+                pixelFormat: 4,
+                transfer: true,
+              }).catch(function () {});
             }
             self.rafId = requestAnimationFrame(pumpFrame);
           }
@@ -468,6 +567,10 @@
     stopCamera: function () {
       this.cameraActive = false;
       this._pendingStartCamera = null;
+      if (this._trackReader) {
+        try { this._trackReader.cancel().catch(function () {}); } catch (_) {}
+        this._trackReader = null;
+      }
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
         this.rafId = 0;

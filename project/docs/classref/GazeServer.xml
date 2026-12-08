@@ -250,6 +250,10 @@
 			<return type="Ref&lt; Texture2D &gt;"></return>
 			<description></description>
 		</method>
+		<method name="get_camera_size" qualifiers="const">
+			<return type="Vector2i"></return>
+			<description></description>
+		</method>
 		<method name="set_debug_outputs_requested">
 			<return type="void"></return>
 			<param index="0" name="p_requested" type="bool"></param>

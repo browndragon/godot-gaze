@@ -65,22 +65,23 @@ void VisionServer::camera_stop(RID p_camera) {
     data->is_active = false;
     data->current_texture.unref();
     data->current_image.unref();
-    data->last_frame = Gaze::Frame();
-    data->last_frame_data.clear();
+    data->mock_frame_bytes.clear();
+    data->mock_width = 0;
+    data->mock_height = 0;
+    data->mock_format = Gaze::PixelFormat::UNKNOWN;
+    data->mock_timestamp = 0.0;
     Gaze::log_info("VisionServer_CameraStopped", "device_id", data->device_id);
 }
 
-bool VisionServer::get_camera_current_frame(RID p_camera, Gaze::Frame &r_frame) {
+bool VisionServer::grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease &r_lease) {
+    r_lease.reset();
     if (!p_camera.is_valid()) return false;
     CameraData *data = camera_owner.get_or_null(p_camera);
-    if (!data) return false;
+    if (!data || !data->is_active || !data->camera) {
+        return false;
+    }
 
-    if (!data->is_active) return false;
-
-    if (!data->camera) return false;
-
-    Gaze::Frame raw_frame;
-    bool success = data->camera->grab_frame(raw_frame);
+    const bool success = data->camera->grab_frame_lease(r_lease);
     if (success) {
 #if !defined(WINDOWS_ENABLED) && !defined(_WIN32)
         Gaze::GodotCamera *gcam = dynamic_cast<Gaze::GodotCamera*>(data->camera);
@@ -88,44 +89,6 @@ bool VisionServer::get_camera_current_frame(RID p_camera, Gaze::Frame &r_frame) 
             data->last_readback_ms = gcam->get_latest_readback_ms();
         }
 #endif
-        if (data->debug_outputs_requested) {
-            // Convert captured BGR frame to RGB Image for Godot preview
-            int width = raw_frame.width;
-            int height = raw_frame.height;
-            int size = width * height * 3;
-
-            PackedByteArray img_data;
-            img_data.resize(size);
-            uint8_t* dst = img_data.ptrw();
-            const uint8_t* src = raw_frame.data;
-
-            // Convert BGR to RGB
-            for (int i = 0; i < width * height; ++i) {
-                dst[i * 3 + 0] = src[i * 3 + 2]; // R
-                dst[i * 3 + 1] = src[i * 3 + 1]; // G
-                dst[i * 3 + 2] = src[i * 3 + 0]; // B
-            }
-
-            Ref<Image> img = Image::create_from_data(width, height, false, Image::FORMAT_RGB8, img_data);
-            data->current_image = img;
-            if (data->current_texture.is_null() || data->current_texture->get_size() != img->get_size()) {
-                data->current_texture = ImageTexture::create_from_image(img);
-            } else {
-                data->current_texture->set_image(img);
-            }
-        }
-
-        // Copy raw BGR bytes to server thread-safe cache
-        size_t frame_bytes = raw_frame.width * raw_frame.height * 3;
-        data->last_frame_data.resize(frame_bytes);
-        std::memcpy(data->last_frame_data.data(), raw_frame.data, frame_bytes);
-
-        data->last_frame.width = raw_frame.width;
-        data->last_frame.height = raw_frame.height;
-        data->last_frame.data = data->last_frame_data.data();
-        data->last_frame.timestamp = raw_frame.timestamp;
-
-        r_frame = data->last_frame;
     }
     return success;
 }

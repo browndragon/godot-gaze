@@ -86,8 +86,8 @@ public:
     bool enqueue_web_result(
         double p_timestamp,
         const float *p_packet_128,
-        const uint8_t *p_left_eye_bgr,
-        const uint8_t *p_right_eye_bgr
+        const uint8_t *p_left_eye_rgb,
+        const uint8_t *p_right_eye_rgb
     );
 #endif
 

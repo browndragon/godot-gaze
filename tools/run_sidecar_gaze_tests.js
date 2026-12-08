@@ -216,7 +216,18 @@ async function run() {
       `window.runFixture("self_center.jpg", { debugOutputsRequested: true })`
     );
     assert(withMedia.hasPreview && withMedia.previewW === 320 && withMedia.previewH === 240 && withMedia.previewLen === 320 * 240 * 3, "Expected default 320x240 RGB preview buffer");
-    assert(withMedia.hasCrops && withMedia.leftCropLen === 10800 && withMedia.rightCropLen === 10800, "Expected 60x60 BGR eye crops");
+    assert(withMedia.hasCrops && withMedia.leftCropLen === 10800 && withMedia.rightCropLen === 10800, "Expected 60x60 RGB eye crops");
+
+    const vfRes = await evalAsync(
+      sendCommand,
+      `window.runVideoFrameFixture("self_center.jpg", { debugOutputsRequested: true })`
+    );
+    if (!vfRes.unsupported) {
+      assert(vfRes.faceDetected && vfRes.gazeSuccess, "VideoFrame zero-copy path must detect face and gaze");
+      assert(vfRes.hasPreview && vfRes.previewLen === 320 * 240 * 3, "VideoFrame path must emit RGB debug preview");
+      assert(vfRes.hasCrops && vfRes.leftCropLen === 10800 && vfRes.rightCropLen === 10800, "VideoFrame path must emit eye crops");
+      console.log("  WebCodecs VideoFrame zero-copy path verified.");
+    }
 
     const customMedia = await evalAsync(
       sendCommand,

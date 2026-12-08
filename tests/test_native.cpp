@@ -1269,10 +1269,7 @@ TEST_CASE("Testing GazeTrackingPipeline Concurrency and Multi-Frame Queue Stress
     {
         GazeFrameData *req = pipeline.frame_pool.take();
         REQUIRE(req != nullptr);
-        req->camera_raw_bgr = img.data;
-        req->camera_width = img.width;
-        req->camera_height = img.height;
-        req->timestamp = (double)i;
+        req->set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, static_cast<double>(i));
         req->face_rid_val = 1000 + i;
         req->eye_rid_val = 2000 + i;
 
@@ -1285,7 +1282,7 @@ TEST_CASE("Testing GazeTrackingPipeline Concurrency and Multi-Frame Queue Stress
         {
             if (pipeline.pop_result(&res))
             {
-                results.push_back(*res);
+                results.push_back(std::move(*res));
                 pipeline.frame_pool.release(res);
                 break;
             }
@@ -1373,10 +1370,7 @@ TEST_CASE("Testing GazeTrackingPipeline Thread-Safety and Race Conditions")
         while (run_test) {
             GazeFrameData* req = pipeline.frame_pool.take();
             if (req) {
-                req->camera_raw_bgr = img.data;
-                req->camera_width = img.width;
-                req->camera_height = img.height;
-                req->timestamp = (double)count++;
+                req->set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, static_cast<double>(count++));
                 req->face_rid_val = 1000;
                 req->eye_rid_val = 2000;
                 pipeline.push_frame_request(req);
@@ -1448,10 +1442,7 @@ TEST_CASE("Testing GazeTrackingPipeline Godot Camera Space Invariance Across Ben
         REQUIRE(!img.data.empty());
         GazeFrameData *req = pipeline.frame_pool.take();
         REQUIRE(req != nullptr);
-        req->camera_raw_bgr = img.data;
-        req->camera_width = img.width;
-        req->camera_height = img.height;
-        req->timestamp = 1.0;
+        req->set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
         req->face_rid_val = 1;
         req->eye_rid_val = 2;
         pipeline.push_frame_request(req);
@@ -1460,7 +1451,7 @@ TEST_CASE("Testing GazeTrackingPipeline Godot Camera Space Invariance Across Ben
         GazeFrameData *res = nullptr;
         for (int retry = 0; retry < 500; ++retry) {
             if (pipeline.pop_result(&res)) {
-                result = *res;
+                result = std::move(*res);
                 pipeline.frame_pool.release(res);
                 break;
             }
@@ -1705,10 +1696,7 @@ TEST_CASE("Testing Dynamic Continuous Head Roll Sequence with Zero Frame Drops")
 
         GazeFrameData *req = pipeline.frame_pool.take();
         REQUIRE(req != nullptr);
-        req->camera_raw_bgr = rot_bgr;
-        req->camera_width = base_img.width;
-        req->camera_height = base_img.height;
-        req->timestamp = static_cast<double>(i) * 0.033;
+        req->set_cpu_frame(rot_bgr.data(), base_img.width, base_img.height, PixelFormat::BGR8, static_cast<double>(i) * 0.033);
         req->auto_roll_enabled = true;
         pipeline.push_frame_request(req);
 

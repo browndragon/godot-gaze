@@ -144,19 +144,58 @@ void WebBindingState::set_flags(
     );
 }
 
-bool WebBindingState::submit_bgr_frame(const uint8_t *bgr, int width, int height, double timestamp_sec) {
-    if (!bgr || width <= 0 || height <= 0) {
+bool WebBindingState::submit_raw_frame(const Gaze::RawFrameView &view, double timestamp_sec) {
+    if (!view.is_valid()) {
         return false;
     }
 
-    const size_t pixel_count = static_cast<size_t>(width) * static_cast<size_t>(height);
-    rgba_scratch.resize(pixel_count * 4);
-    uint8_t *dst = rgba_scratch.data();
-    for (size_t i = 0; i < pixel_count; ++i) {
-        dst[i * 4 + 0] = bgr[i * 3 + 2]; // R
-        dst[i * 4 + 1] = bgr[i * 3 + 1]; // G
-        dst[i * 4 + 2] = bgr[i * 3 + 0]; // B
-        dst[i * 4 + 3] = 255;            // A
+    const uint8_t *submit_ptr = nullptr;
+    size_t submit_bytes = 0;
+    int stride0 = view.strides[0];
+    int stride1 = 0;
+    int stride2 = 0;
+    int plane1_off = 0;
+    int plane2_off = 0;
+
+    auto pack_tight_rows = [&](const uint8_t *plane, int32_t s, size_t row_bytes, int rows, size_t dst_off) {
+        uint8_t *dst = raw_scratch.data() + dst_off;
+        for (int y = 0; y < rows; ++y) {
+            const uint8_t *src_row = plane + static_cast<ptrdiff_t>(y) * static_cast<ptrdiff_t>(s);
+            std::memcpy(dst + static_cast<size_t>(y) * row_bytes, src_row, row_bytes);
+        }
+    };
+
+    if (view.format == Gaze::PixelFormat::BGR8 || view.format == Gaze::PixelFormat::RGB8 ||
+        view.format == Gaze::PixelFormat::BGRA8 || view.format == Gaze::PixelFormat::RGBA8 ||
+        view.format == Gaze::PixelFormat::R8) {
+        const size_t bpp = (view.format == Gaze::PixelFormat::BGRA8 || view.format == Gaze::PixelFormat::RGBA8)
+            ? 4
+            : (view.format == Gaze::PixelFormat::R8 ? 1 : 3);
+        const size_t row_bytes = static_cast<size_t>(view.width) * bpp;
+        submit_bytes = row_bytes * static_cast<size_t>(view.height);
+        if (view.strides[0] == static_cast<int32_t>(row_bytes)) {
+            submit_ptr = view.planes[0];
+        } else {
+            raw_scratch.resize(submit_bytes);
+            pack_tight_rows(view.planes[0], view.strides[0], row_bytes, view.height, 0);
+            submit_ptr = raw_scratch.data();
+        }
+        stride0 = static_cast<int>(row_bytes);
+    } else if (view.format == Gaze::PixelFormat::NV12) {
+        const int uv_w = (view.width + 1) / 2;
+        const int uv_h = (view.height + 1) / 2;
+        const size_t y_bytes = static_cast<size_t>(view.width) * static_cast<size_t>(view.height);
+        const size_t uv_bytes = static_cast<size_t>(uv_w * 2) * static_cast<size_t>(uv_h);
+        raw_scratch.resize(y_bytes + uv_bytes);
+        pack_tight_rows(view.planes[0], view.strides[0], static_cast<size_t>(view.width), view.height, 0);
+        pack_tight_rows(view.planes[1], view.strides[1], static_cast<size_t>(uv_w * 2), uv_h, y_bytes);
+        submit_ptr = raw_scratch.data();
+        submit_bytes = raw_scratch.size();
+        stride0 = view.width;
+        stride1 = uv_w * 2;
+        plane1_off = static_cast<int>(y_bytes);
+    } else {
+        return false;
     }
 
     const int accepted = EM_ASM_INT(
@@ -166,15 +205,31 @@ bool WebBindingState::submit_bgr_frame(const uint8_t *bgr, int width, int height
                 return 0;
             }
             const u8 = (typeof HEAPU8 !== "undefined") ? HEAPU8 : Module.HEAPU8;
-            const len = ($1 | 0) * ($2 | 0) * 4;
-            const rgbaView = u8.subarray($0 >>> 0, ($0 >>> 0) + len);
-            b.submitFrame(rgbaView, $1 | 0, $2 | 0, $3).catch(function () {});
+            const len = ($1 | 0);
+            const rawView = u8.subarray($0 >>> 0, ($0 >>> 0) + len);
+            b.submitFrame(rawView, $2 | 0, $3 | 0, $4, {
+                pixelFormat: ($5 | 0),
+                colorRange: ($6 | 0),
+                stride0: ($7 | 0),
+                stride1: ($8 | 0),
+                stride2: ($9 | 0),
+                plane1Offset: ($10 | 0),
+                plane2Offset: ($11 | 0),
+            }).catch(function () {});
             return 1;
         },
-        rgba_scratch.data(),
-        width,
-        height,
-        timestamp_sec
+        submit_ptr,
+        static_cast<int>(submit_bytes),
+        view.width,
+        view.height,
+        timestamp_sec,
+        static_cast<int>(view.format),
+        static_cast<int>(view.color_range),
+        stride0,
+        stride1,
+        stride2,
+        plane1_off,
+        plane2_off
     );
     return accepted != 0;
 }
@@ -204,8 +259,8 @@ bool WebBindingState::extract_latest_result(WebResultPayload &out_payload) {
     out_payload.preview_w = 0;
     out_payload.preview_h = 0;
     out_payload.preview_rgb.clear();
-    out_payload.left_eye_bgr.clear();
-    out_payload.right_eye_bgr.clear();
+    out_payload.left_eye_rgb.clear();
+    out_payload.right_eye_rgb.clear();
 
     int meta[6] = {0, 0, 0, 0, 0, 0}; // [has_pkt, prev_w, prev_h, prev_len, left_len, right_len]
     EM_ASM(
@@ -221,8 +276,8 @@ bool WebBindingState::extract_latest_result(WebResultPayload &out_payload) {
             i32[m + 1] = r.previewRgb ? (r.previewW | 0) : 0;
             i32[m + 2] = r.previewRgb ? (r.previewH | 0) : 0;
             i32[m + 3] = r.previewRgb ? (r.previewRgb.length | 0) : 0;
-            i32[m + 4] = r.leftEyeBgr ? (r.leftEyeBgr.length | 0) : 0;
-            i32[m + 5] = r.rightEyeBgr ? (r.rightEyeBgr.length | 0) : 0;
+            i32[m + 4] = r.leftEyeRgb ? (r.leftEyeRgb.length | 0) : 0;
+            i32[m + 5] = r.rightEyeRgb ? (r.rightEyeRgb.length | 0) : 0;
         },
         meta
     );
@@ -248,10 +303,10 @@ bool WebBindingState::extract_latest_result(WebResultPayload &out_payload) {
         out_payload.preview_rgb.resize(static_cast<size_t>(prev_w) * static_cast<size_t>(prev_h) * 3);
     }
     if (left_len >= static_cast<int>(Gaze::EYE_CROP_BYTES)) {
-        out_payload.left_eye_bgr.resize(Gaze::EYE_CROP_BYTES);
+        out_payload.left_eye_rgb.resize(Gaze::EYE_CROP_BYTES);
     }
     if (right_len >= static_cast<int>(Gaze::EYE_CROP_BYTES)) {
-        out_payload.right_eye_bgr.resize(Gaze::EYE_CROP_BYTES);
+        out_payload.right_eye_rgb.resize(Gaze::EYE_CROP_BYTES);
     }
 
     EM_ASM(
@@ -264,19 +319,19 @@ bool WebBindingState::extract_latest_result(WebResultPayload &out_payload) {
             if ($1 && r.previewRgb && ($2 | 0) > 0) {
                 u8.set(r.previewRgb.subarray(0, ($2 | 0)), ($1 >>> 0));
             }
-            if ($3 && r.leftEyeBgr && r.leftEyeBgr.length >= 10800) {
-                u8.set(r.leftEyeBgr.subarray(0, 10800), ($3 >>> 0));
+            if ($3 && r.leftEyeRgb && r.leftEyeRgb.length >= 10800) {
+                u8.set(r.leftEyeRgb.subarray(0, 10800), ($3 >>> 0));
             }
-            if ($4 && r.rightEyeBgr && r.rightEyeBgr.length >= 10800) {
-                u8.set(r.rightEyeBgr.subarray(0, 10800), ($4 >>> 0));
+            if ($4 && r.rightEyeRgb && r.rightEyeRgb.length >= 10800) {
+                u8.set(r.rightEyeRgb.subarray(0, 10800), ($4 >>> 0));
             }
             delete window.__gaze_latest_result;
         },
         out_payload.packet,
         out_payload.preview_rgb.empty() ? nullptr : out_payload.preview_rgb.data(),
         static_cast<int>(out_payload.preview_rgb.size()),
-        out_payload.left_eye_bgr.empty() ? nullptr : out_payload.left_eye_bgr.data(),
-        out_payload.right_eye_bgr.empty() ? nullptr : out_payload.right_eye_bgr.data()
+        out_payload.left_eye_rgb.empty() ? nullptr : out_payload.left_eye_rgb.data(),
+        out_payload.right_eye_rgb.empty() ? nullptr : out_payload.right_eye_rgb.data()
     );
 
     out_payload.has_packet = true;

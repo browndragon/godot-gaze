@@ -98,6 +98,7 @@ static GazeTrackingState::CompletedFrameSnapshot _build_completed_snapshot(
     const PackedVector2Array &p_face_obb
 ) {
     GazeTrackingState::CompletedFrameSnapshot snap;
+    snap.camera_size = Vector2i(p_data->camera_width, p_data->camera_height);
     snap.face_detected = p_data->face_detected;
     snap.gaze_success = p_data->gaze_success;
     if (!p_data->face_detected) {
@@ -203,6 +204,7 @@ void GazeServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_eye_crops"), &GazeServer::get_eye_crops);
     ClassDB::bind_method(D_METHOD("set_eye_crops", "left_crop", "right_crop"), &GazeServer::set_eye_crops);
     ClassDB::bind_method(D_METHOD("get_camera_texture"), &GazeServer::get_camera_texture);
+    ClassDB::bind_method(D_METHOD("get_camera_size"), &GazeServer::get_camera_size);
     ClassDB::bind_method(D_METHOD("set_debug_outputs_requested", "requested"), &GazeServer::set_debug_outputs_requested);
     ClassDB::bind_method(D_METHOD("is_debug_outputs_requested"), &GazeServer::is_debug_outputs_requested);
     ClassDB::bind_method(D_METHOD("emit_camera_frame_ready", "vision_camera_rid"), &GazeServer::emit_camera_frame_ready);
@@ -566,6 +568,10 @@ Ref<Texture2D> GazeServer::get_camera_texture() {
     return vs->get_camera_current_texture(cam_rid);
 }
 
+Vector2i GazeServer::get_camera_size() const {
+    return tracking_state->get_camera_size();
+}
+
 void GazeServer::set_debug_outputs_requested(bool p_requested) {
     VisionServer *vs = VisionServer::get_singleton();
     RID cam_rid = tracking_state->get_camera_vision_rid();
@@ -752,6 +758,18 @@ void GazeServer::trigger_process() {
             completed_data, gaze_frame, lm_array, face_bbox, face_obb
         );
         tracking_state->apply_completed_frame(snap);
+        if (completed_data->has_debug_preview && !completed_data->debug_preview_rgb.empty()) {
+            VisionServer *vs = VisionServer::get_singleton();
+            RID preview_cam_rid = tracking_state->get_camera_vision_rid();
+            if (vs && preview_cam_rid.is_valid()) {
+                vs->update_preview_rgb(
+                    preview_cam_rid,
+                    completed_data->debug_preview_rgb.data(),
+                    completed_data->debug_preview_width,
+                    completed_data->debug_preview_height
+                );
+            }
+        }
         pipeline_runner->swap_active_read_data(completed_data);
 
         // Unlocked signal delivery so listeners can freely query or reconfigure GazeServer without deadlocking.
@@ -870,15 +888,15 @@ void GazeServer::feed_gaze_web_raw(const Array &args) {
         return;
     }
 
-    const uint8_t *left_ptr = payload.left_eye_bgr.empty() ? nullptr : payload.left_eye_bgr.data();
-    const uint8_t *right_ptr = payload.right_eye_bgr.empty() ? nullptr : payload.right_eye_bgr.data();
+    const uint8_t *left_ptr = payload.left_eye_rgb.empty() ? nullptr : payload.left_eye_rgb.data();
+    const uint8_t *right_ptr = payload.right_eye_rgb.empty() ? nullptr : payload.right_eye_rgb.data();
     pipeline_runner->enqueue_web_result(payload.timestamp, payload.packet, left_ptr, right_ptr);
 
     if (!payload.preview_rgb.empty() && payload.preview_w > 0 && payload.preview_h > 0) {
         VisionServer *vs = VisionServer::get_singleton();
         RID cam_rid = tracking_state->get_camera_vision_rid();
         if (vs && cam_rid.is_valid()) {
-            vs->update_web_preview_rgb(cam_rid, payload.preview_rgb.data(), payload.preview_w, payload.preview_h);
+            vs->update_preview_rgb(cam_rid, payload.preview_rgb.data(), payload.preview_w, payload.preview_h);
             emit_camera_frame_ready(cam_rid);
         }
     }

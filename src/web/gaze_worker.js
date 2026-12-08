@@ -18,6 +18,32 @@ const EYE_CROP_BYTES = 60 * 60 * 3;
 const YUNET_SCORE_THRESH = 0.25;
 const YUNET_NMS_THRESH = 0.3;
 
+// PixelFormat constants matching src/core/raw_frame.hpp
+const PF_BGR8 = 1;
+const PF_RGB8 = 2;
+const PF_BGRA8 = 3;
+const PF_RGBA8 = 4;
+const PF_R8 = 5;
+const PF_NV12 = 6;
+const PF_I420 = 7;
+const PF_YUY2 = 8;
+
+// ColorRange constants matching src/core/raw_frame.hpp
+const CR_FULL = 0;
+const CR_VIDEO_BT601 = 1;
+const CR_VIDEO_BT709 = 2;
+
+// Reusable staging buffers to avoid per-model Float32Array heap allocations
+let yunetStaging = new Float32Array(0);
+const lmStaging = new Float32Array(EYE_60_FLOATS);
+const eye32Staging = new Float32Array(EYE_32_FLOATS);
+const adasLeftStaging = new Float32Array(EYE_60_FLOATS);
+const adasRightStaging = new Float32Array(EYE_60_FLOATS);
+const headAnglesStaging = new Float32Array(3);
+
+let fallbackCanvas = null;
+let fallbackCtx = null;
+
 function disposeSessions() {
   detectorSession = null;
   landmarkSession = null;
@@ -35,6 +61,93 @@ function copyF32ToWasm(srcFloatArray, dstPtrBytes) {
   coreModule.HEAPF32.set(srcFloatArray, idx);
 }
 
+function mapVideoFrameColorRange(vf) {
+  const cs = vf.colorSpace;
+  if (!cs || cs.fullRange !== false) {
+    return CR_FULL;
+  }
+  return cs.matrix === "bt709" ? CR_VIDEO_BT709 : CR_VIDEO_BT601;
+}
+
+async function ingestVideoFrameIntoWasm(vf) {
+  const w = (vf.displayWidth || vf.codedWidth) | 0;
+  const h = (vf.displayHeight || vf.codedHeight) | 0;
+  if (w <= 0 || h <= 0) {
+    return null;
+  }
+
+  const fmt = vf.format;
+  const colorRange = mapVideoFrameColorRange(vf);
+
+  if (fmt === "NV12" || fmt === "NV12A" || fmt === "I420" || fmt === "I420A" || fmt === "BGRA" || fmt === "BGRX" || fmt === "RGBA" || fmt === "RGBX") {
+    const allocBytes = vf.allocationSize();
+    const dstPtr = coreModule._gaze_core_alloc_raw_input(coreCtx, allocBytes);
+    if (!dstPtr) {
+      return null;
+    }
+    const dstView = coreModule.HEAPU8.subarray(dstPtr, dstPtr + allocBytes);
+    const layout = await vf.copyTo(dstView);
+    const s0 = layout && layout[0] ? (layout[0].stride | 0) : 0;
+    const s1 = layout && layout[1] ? (layout[1].stride | 0) : 0;
+    const s2 = layout && layout[2] ? (layout[2].stride | 0) : 0;
+    const off1 = layout && layout[1] ? (layout[1].offset | 0) : 0;
+    const off2 = layout && layout[2] ? (layout[2].offset | 0) : 0;
+
+    let pixelFormat = PF_RGBA8;
+    if (fmt === "NV12" || fmt === "NV12A") {
+      pixelFormat = PF_NV12;
+    } else if (fmt === "I420" || fmt === "I420A") {
+      pixelFormat = PF_I420;
+    } else if (fmt === "BGRA" || fmt === "BGRX") {
+      pixelFormat = PF_BGRA8;
+    }
+    return {
+      width: w,
+      height: h,
+      pixelFormat,
+      colorRange,
+      stride0: s0,
+      stride1: s1,
+      stride2: s2,
+      plane1Offset: off1,
+      plane2Offset: off2,
+    };
+  }
+
+  // Generic OffscreenCanvas fallback for exotic VideoPixelFormats
+  if (typeof OffscreenCanvas !== "undefined") {
+    if (!fallbackCanvas) {
+      fallbackCanvas = new OffscreenCanvas(w, h);
+      fallbackCtx = fallbackCanvas.getContext("2d", { willReadFrequently: true });
+    }
+    if (fallbackCanvas.width !== w || fallbackCanvas.height !== h) {
+      fallbackCanvas.width = w;
+      fallbackCanvas.height = h;
+    }
+    fallbackCtx.drawImage(vf, 0, 0, w, h);
+    const imgData = fallbackCtx.getImageData(0, 0, w, h);
+    const byteLen = imgData.data.byteLength;
+    const dstPtr = coreModule._gaze_core_alloc_raw_input(coreCtx, byteLen);
+    if (!dstPtr) {
+      return null;
+    }
+    coreModule.HEAPU8.set(imgData.data, dstPtr);
+    return {
+      width: w,
+      height: h,
+      pixelFormat: PF_RGBA8,
+      colorRange: CR_FULL,
+      stride0: w * 4,
+      stride1: 0,
+      stride2: 0,
+      plane1Offset: 0,
+      plane2Offset: 0,
+    };
+  }
+
+  return null;
+}
+
 async function runYuNetStep() {
   const inPtr = coreModule._gaze_core_get_yunet_input_ptr(coreCtx);
   const inLen = coreModule._gaze_core_get_yunet_input_len(coreCtx);
@@ -46,9 +159,13 @@ async function runYuNetStep() {
     return false;
   }
 
+  if (yunetStaging.length !== inLen) {
+    yunetStaging = new Float32Array(inLen);
+  }
+  yunetStaging.set(getHeapF32Slice(inPtr, inLen));
+
   const shape = isNhwc ? [1, yunetH, yunetW, 3] : [1, 3, yunetH, yunetW];
-  const tensorCopy = new Float32Array(getHeapF32Slice(inPtr, inLen));
-  const inputTensor = new ort.Tensor("float32", tensorCopy, shape);
+  const inputTensor = new ort.Tensor("float32", yunetStaging, shape);
   const results = await detectorSession.run({
     [detectorSession.inputNames[0]]: inputTensor,
   });
@@ -82,8 +199,8 @@ async function runLandmarksAndPoseStep() {
     return 0;
   }
   const lmInPtr = coreModule._gaze_core_get_landmark_input_ptr(coreCtx);
-  const lmCopy = new Float32Array(getHeapF32Slice(lmInPtr, EYE_60_FLOATS));
-  const lmTensor = new ort.Tensor("float32", lmCopy, [1, 3, 60, 60]);
+  lmStaging.set(getHeapF32Slice(lmInPtr, EYE_60_FLOATS));
+  const lmTensor = new ort.Tensor("float32", lmStaging, [1, 3, 60, 60]);
   const lmResults = await landmarkSession.run({
     [landmarkSession.inputNames[0]]: lmTensor,
   });
@@ -97,8 +214,8 @@ async function runLandmarksAndPoseStep() {
 }
 
 async function runEyeStateSingle(ptrBytes) {
-  const cropCopy = new Float32Array(getHeapF32Slice(ptrBytes, EYE_32_FLOATS));
-  const tensor = new ort.Tensor("float32", cropCopy, [1, 3, 32, 32]);
+  eye32Staging.set(getHeapF32Slice(ptrBytes, EYE_32_FLOATS));
+  const tensor = new ort.Tensor("float32", eye32Staging, [1, 3, 32, 32]);
   const res = await eyeStateSession.run({
     [eyeStateSession.inputNames[0]]: tensor,
   });
@@ -111,13 +228,13 @@ async function runGazeEstimation() {
   const rightPtr = coreModule._gaze_core_get_adas_right_eye_60_ptr(coreCtx);
   const anglesPtr = coreModule._gaze_core_get_head_angles_ptr(coreCtx);
 
-  const leftCopy = new Float32Array(getHeapF32Slice(leftPtr, EYE_60_FLOATS));
-  const rightCopy = new Float32Array(getHeapF32Slice(rightPtr, EYE_60_FLOATS));
-  const anglesCopy = new Float32Array(getHeapF32Slice(anglesPtr, 3));
+  adasLeftStaging.set(getHeapF32Slice(leftPtr, EYE_60_FLOATS));
+  adasRightStaging.set(getHeapF32Slice(rightPtr, EYE_60_FLOATS));
+  headAnglesStaging.set(getHeapF32Slice(anglesPtr, 3));
 
-  const leftT = new ort.Tensor("float32", leftCopy, [1, 3, 60, 60]);
-  const rightT = new ort.Tensor("float32", rightCopy, [1, 3, 60, 60]);
-  const headT = new ort.Tensor("float32", anglesCopy, [1, 3]);
+  const leftT = new ort.Tensor("float32", adasLeftStaging, [1, 3, 60, 60]);
+  const rightT = new ort.Tensor("float32", adasRightStaging, [1, 3, 60, 60]);
+  const headT = new ort.Tensor("float32", headAnglesStaging, [1, 3]);
 
   const feeds = {
     [gazeSession.inputNames[0]]: leftT,
@@ -187,18 +304,48 @@ async function handleInit(msg) {
 
 async function handleFrame(msg) {
   if (!coreModule || !coreCtx || !detectorSession || !landmarkSession || !eyeStateSession || !gazeSession) {
+    if (msg.videoFrame) {
+      try { msg.videoFrame.close(); } catch (_) {}
+    }
     return;
   }
 
   const tTotalStart = performance.now();
-  const width = msg.width | 0;
-  const height = msg.height | 0;
-  const rgba = new Uint8Array(msg.rgba);
-  const rgbaPtr = coreModule._gaze_core_alloc_rgba(coreCtx, width, height);
-  if (!rgbaPtr) {
-    return;
+  let desc = null;
+
+  if (msg.videoFrame) {
+    const vf = msg.videoFrame;
+    try {
+      desc = await ingestVideoFrameIntoWasm(vf);
+    } finally {
+      try { vf.close(); } catch (_) {}
+    }
+    if (!desc) {
+      return;
+    }
+  } else {
+    const rawBuf = msg.buffer || msg.rgba;
+    if (!rawBuf) {
+      return;
+    }
+    const rawView = new Uint8Array(rawBuf);
+    const rawPtr = coreModule._gaze_core_alloc_raw_input(coreCtx, rawView.byteLength);
+    if (!rawPtr) {
+      return;
+    }
+    coreModule.HEAPU8.set(rawView, rawPtr);
+    desc = {
+      width: msg.width | 0,
+      height: msg.height | 0,
+      pixelFormat: (msg.pixelFormat | 0) > 0 ? (msg.pixelFormat | 0) : PF_RGBA8,
+      colorRange: msg.colorRange | 0,
+      stride0: msg.stride0 | 0,
+      stride1: msg.stride1 | 0,
+      stride2: msg.stride2 | 0,
+      plane1Offset: msg.plane1Offset | 0,
+      plane2Offset: msg.plane2Offset | 0,
+    };
   }
-  coreModule.HEAPU8.set(rgba, rgbaPtr);
 
   const tBeginStart = performance.now();
   const debugOutputs = msg.debugOutputsRequested ? 1 : 0;
@@ -206,8 +353,15 @@ async function handleFrame(msg) {
   const previewReqH = (msg.debugPreviewHeight | 0) > 0 ? (msg.debugPreviewHeight | 0) : 240;
   const beginStatus = coreModule._gaze_core_begin_frame(
     coreCtx,
-    width,
-    height,
+    desc.width,
+    desc.height,
+    desc.pixelFormat,
+    desc.colorRange,
+    desc.stride0,
+    desc.stride1,
+    desc.stride2,
+    desc.plane1Offset,
+    desc.plane2Offset,
     msg.timestamp,
     msg.focalLengthPx,
     msg.cameraRollDeg,
@@ -341,15 +495,15 @@ async function handleFrame(msg) {
     }
   }
 
-  let leftEyeBgr = null;
-  let rightEyeBgr = null;
+  let leftEyeRgb = null;
+  let rightEyeRgb = null;
   if (debugOutputs !== 0 && coreModule._gaze_core_has_crops(coreCtx) !== 0) {
     const lPtr = coreModule._gaze_core_get_left_eye_crop_ptr(coreCtx);
     const rPtr = coreModule._gaze_core_get_right_eye_crop_ptr(coreCtx);
     if (lPtr && rPtr) {
-      leftEyeBgr = new Uint8Array(coreModule.HEAPU8.subarray(lPtr, lPtr + EYE_CROP_BYTES));
-      rightEyeBgr = new Uint8Array(coreModule.HEAPU8.subarray(rPtr, rPtr + EYE_CROP_BYTES));
-      transferList.push(leftEyeBgr.buffer, rightEyeBgr.buffer);
+      leftEyeRgb = new Uint8Array(coreModule.HEAPU8.subarray(lPtr, lPtr + EYE_CROP_BYTES));
+      rightEyeRgb = new Uint8Array(coreModule.HEAPU8.subarray(rPtr, rPtr + EYE_CROP_BYTES));
+      transferList.push(leftEyeRgb.buffer, rightEyeRgb.buffer);
     }
   }
 
@@ -362,8 +516,8 @@ async function handleFrame(msg) {
       previewRgb,
       previewW,
       previewH,
-      leftEyeBgr,
-      rightEyeBgr,
+      leftEyeRgb,
+      rightEyeRgb,
     },
     transferList
   );
@@ -390,6 +544,9 @@ self.onmessage = async (event) => {
       }
     }
   } catch (err) {
+    if (msg.videoFrame) {
+      try { msg.videoFrame.close(); } catch (_) {}
+    }
     self.postMessage({
       type: "error",
       frameToken: msg.frameToken || 0,

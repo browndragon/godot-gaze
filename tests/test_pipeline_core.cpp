@@ -120,16 +120,13 @@ TEST_CASE("ModelCodecs: Landmark Validation and Coordinate Unmapping") {
 
 TEST_CASE("GazePipelineCore: Step State Machine SEEKING -> TRACKING -> Loss Recovery") {
     GazePipelineCore core;
+    std::vector<uint8_t> frame1_bgr(640 * 480 * 3, 128);
     GazeFrameData frame1;
-    frame1.camera_width = 640;
-    frame1.camera_height = 480;
-    frame1.camera_raw_bgr.assign(640 * 480 * 3, 128);
-    frame1.timestamp = 0.033;
+    frame1.set_cpu_frame(frame1_bgr.data(), 640, 480, PixelFormat::BGR8, 0.033);
     frame1.camera_focal_length_px = calculate_default_focal_length(640.0);
 
-    Frame working1;
     bool needs_yunet = false;
-    REQUIRE(core.begin_frame(&frame1, working1, needs_yunet) == true);
+    REQUIRE(core.begin_frame(&frame1, needs_yunet) == true);
     CHECK(needs_yunet == true);
     CHECK(frame1.tracking_mode == PipelineTrackingMode::SEEKING);
 
@@ -144,7 +141,7 @@ TEST_CASE("GazePipelineCore: Step State Machine SEEKING -> TRACKING -> Loss Reco
     core.apply_yunet_result(&frame1, yres);
 
     GazeRect adj_box;
-    REQUIRE(core.prepare_landmarks(&frame1, working1, adj_box) == true);
+    REQUIRE(core.prepare_landmarks(&frame1, adj_box) == true);
     CHECK(core.get_landmark_input_tensor().size() == 3 * 60 * 60);
 
     // Generate clean 2D projections of the canonical 35pt model at (0, 0, 550mm)
@@ -163,38 +160,34 @@ TEST_CASE("GazePipelineCore: Step State Machine SEEKING -> TRACKING -> Loss Reco
     OpenCVCameraVector3 rvec, tvec;
     bool retry_seeking = false;
     bool pose_ok = core.finish_landmarks_and_solve_pose(
-        &frame1, working1, adj_box, lm_norm.data(), lm_norm.size(), rvec, tvec, retry_seeking
+        &frame1, adj_box, lm_norm.data(), lm_norm.size(), rvec, tvec, retry_seeking
     );
     REQUIRE(pose_ok == true);
     CHECK(retry_seeking == false);
     CHECK(tvec.z == doctest::Approx(550.0).epsilon(5.0));
 
-    core.prepare_eyes_and_gaze(&frame1, working1, rvec, tvec);
+    core.prepare_eyes_and_gaze(&frame1, rvec, tvec);
     float gaze_out[3] = {0.0f, 0.0f, -1.0f};
-    core.finish_frame(&frame1, working1, rvec, tvec, true, true, 0.90f, true, 0.85f, gaze_out, 3);
+    core.finish_frame(&frame1, rvec, tvec, true, true, 0.90f, true, 0.85f, gaze_out, 3);
     CHECK(frame1.face_detected == true);
     CHECK(frame1.gaze_success == true);
     CHECK(core.get_tracking_mode() == PipelineTrackingMode::TRACKING);
 
     // Frame 2: should enter TRACKING mode without needing YuNet
     GazeFrameData frame2;
-    frame2.camera_width = 640;
-    frame2.camera_height = 480;
-    frame2.camera_raw_bgr.assign(640 * 480 * 3, 128);
-    frame2.timestamp = 0.066;
+    frame2.set_cpu_frame(frame1_bgr.data(), 640, 480, PixelFormat::BGR8, 0.066);
     frame2.camera_focal_length_px = frame1.camera_focal_length_px;
 
-    Frame working2;
     needs_yunet = true;
-    REQUIRE(core.begin_frame(&frame2, working2, needs_yunet) == true);
+    REQUIRE(core.begin_frame(&frame2, needs_yunet) == true);
     CHECK(needs_yunet == false);
     CHECK(frame2.tracking_mode == PipelineTrackingMode::TRACKING);
 
     // Simulate landmark failure in TRACKING mode -> must request SEEKING retry
     GazeRect adj_box2;
-    REQUIRE(core.prepare_landmarks(&frame2, working2, adj_box2) == true);
+    REQUIRE(core.prepare_landmarks(&frame2, adj_box2) == true);
     pose_ok = core.finish_landmarks_and_solve_pose(
-        &frame2, working2, adj_box2, nullptr, 0, rvec, tvec, retry_seeking
+        &frame2, adj_box2, nullptr, 0, rvec, tvec, retry_seeking
     );
     CHECK(pose_ok == false);
     CHECK(retry_seeking == true);
@@ -206,13 +199,11 @@ TEST_CASE("GazePipelineCore: Step State Machine SEEKING -> TRACKING -> Loss Reco
     CHECK(frame2.gaze_success == false);
 }
 
-TEST_CASE("GazePipelineCore: Gating Debug Eye and Face Crop Exports") {
+TEST_CASE("GazePipelineCore: Gating Debug Preview and Eye/Face Crop Exports") {
     GazePipelineCore core;
+    std::vector<uint8_t> solid_bgr(640 * 480 * 3, 180);
     GazeFrameData data;
-    data.camera_width = 640;
-    data.camera_height = 480;
-    data.camera_raw_bgr.assign(640 * 480 * 3, 180);
-    data.timestamp = 0.033;
+    data.set_cpu_frame(solid_bgr.data(), 640, 480, PixelFormat::BGR8, 0.033);
     data.camera_focal_length_px = calculate_default_focal_length(640.0);
 
     std::vector<uint8_t> left_buf(EYE_CROP_BYTES, 0x5A);
@@ -223,9 +214,12 @@ TEST_CASE("GazePipelineCore: Gating Debug Eye and Face Crop Exports") {
     data.full_crop_buffer = full_buf.data();
     data.full_crop_bytes = full_buf.size();
 
-    Frame working;
+    // 1. capture_debug_outputs == false -> preview & crop buffers untouched
+    data.capture_debug_outputs = false;
     bool needs_yunet = false;
-    REQUIRE(core.begin_frame(&data, working, needs_yunet) == true);
+    REQUIRE(core.begin_frame(&data, needs_yunet) == true);
+    CHECK(data.has_debug_preview == false);
+    CHECK(data.debug_preview_rgb.empty());
 
     YuNetResult yres;
     yres.face_detected = true;
@@ -237,7 +231,7 @@ TEST_CASE("GazePipelineCore: Gating Debug Eye and Face Crop Exports") {
     core.apply_yunet_result(&data, yres);
 
     GazeRect adj_box;
-    REQUIRE(core.prepare_landmarks(&data, working, adj_box) == true);
+    REQUIRE(core.prepare_landmarks(&data, adj_box) == true);
     static const auto model_35 = FaceModelGeometry::get_canonical_35pt_model_points();
     double fx = data.camera_focal_length_px;
     std::vector<float> lm_norm(70, 0.0f);
@@ -249,19 +243,27 @@ TEST_CASE("GazePipelineCore: Gating Debug Eye and Face Crop Exports") {
     }
     OpenCVCameraVector3 rvec, tvec;
     bool retry_seeking = false;
-    REQUIRE(core.finish_landmarks_and_solve_pose(&data, working, adj_box, lm_norm.data(), lm_norm.size(), rvec, tvec, retry_seeking) == true);
+    REQUIRE(core.finish_landmarks_and_solve_pose(&data, adj_box, lm_norm.data(), lm_norm.size(), rvec, tvec, retry_seeking) == true);
 
-    // 1. capture_debug_outputs == false -> debug crop buffers untouched & has_debug_crops == false
-    data.capture_debug_outputs = false;
-    REQUIRE(core.prepare_eyes_and_gaze(&data, working, rvec, tvec) == true);
+    REQUIRE(core.prepare_eyes_and_gaze(&data, rvec, tvec) == true);
     CHECK(data.has_debug_crops == false);
     CHECK(left_buf[0] == 0x5A);
     CHECK(right_buf[0] == 0x5A);
     CHECK(full_buf[0] == 0x5A);
 
-    // 2. capture_debug_outputs == true -> debug crop buffers overwritten & has_debug_crops == true
+    // 2. capture_debug_outputs == true -> preview and crop buffers overwritten
     data.capture_debug_outputs = true;
-    REQUIRE(core.prepare_eyes_and_gaze(&data, working, rvec, tvec) == true);
+    REQUIRE(core.begin_frame(&data, needs_yunet) == true);
+    CHECK(data.has_debug_preview == true);
+    CHECK(data.debug_preview_width == 320);
+    CHECK(data.debug_preview_height == 240);
+    REQUIRE(data.debug_preview_rgb.size() == 320 * 240 * 3);
+    CHECK(data.debug_preview_rgb[0] == 180);
+
+    core.apply_yunet_result(&data, yres);
+    REQUIRE(core.prepare_landmarks(&data, adj_box) == true);
+    REQUIRE(core.finish_landmarks_and_solve_pose(&data, adj_box, lm_norm.data(), lm_norm.size(), rvec, tvec, retry_seeking) == true);
+    REQUIRE(core.prepare_eyes_and_gaze(&data, rvec, tvec) == true);
     CHECK(data.has_debug_crops == true);
     CHECK(left_buf[0] == 180);
     CHECK(right_buf[0] == 180);
@@ -287,10 +289,7 @@ TEST_CASE("GazeTrackingPipeline Integrated Sequential Multi-Frame Tracking Parit
 
     // Frame 1 (SEEKING)
     GazeFrameData d1;
-    d1.camera_raw_bgr = center_img.data;
-    d1.camera_width = center_img.width;
-    d1.camera_height = center_img.height;
-    d1.timestamp = 0.033;
+    d1.set_cpu_frame(center_img.data.data(), center_img.width, center_img.height, PixelFormat::BGR8, 0.033);
     pipeline.process_frame_synchronous(&d1);
     REQUIRE(d1.face_detected == true);
     REQUIRE(d1.gaze_success == true);
@@ -298,10 +297,7 @@ TEST_CASE("GazeTrackingPipeline Integrated Sequential Multi-Frame Tracking Parit
 
     // Frame 2 (TRACKING reuse)
     GazeFrameData d2;
-    d2.camera_raw_bgr = center_img.data;
-    d2.camera_width = center_img.width;
-    d2.camera_height = center_img.height;
-    d2.timestamp = 0.066;
+    d2.set_cpu_frame(center_img.data.data(), center_img.width, center_img.height, PixelFormat::BGR8, 0.066);
     pipeline.process_frame_synchronous(&d2);
     REQUIRE(d2.face_detected == true);
     REQUIRE(d2.gaze_success == true);

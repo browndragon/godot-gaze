@@ -85,7 +85,9 @@ static void _populate_gaze_frame(GazeFrame *p_frame, const Gaze::GazeFrameData *
         r_landmarks.clear();
     }
     p_frame->set_face_landmarks_2d(r_landmarks);
-    p_frame->post_process();
+    if (p_data->has_debug_crops) {
+        p_frame->post_process();
+    }
 }
 
 static GazeTrackingState::CompletedFrameSnapshot _build_completed_snapshot(
@@ -125,8 +127,10 @@ static GazeTrackingState::CompletedFrameSnapshot _build_completed_snapshot(
     snap.roll_hint_rad = p_data->roll_hint_rad;
     snap.left_eye_openness = p_data->left_eye_openness;
     snap.right_eye_openness = p_data->right_eye_openness;
-    snap.left_eye_crop = p_frame->get_left_eye_crop();
-    snap.right_eye_crop = p_frame->get_right_eye_crop();
+    if (p_data->has_debug_crops) {
+        snap.left_eye_crop = p_frame->get_left_eye_crop();
+        snap.right_eye_crop = p_frame->get_right_eye_crop();
+    }
     snap.gaze_origin = Vector3(p_data->gaze_origin.x, p_data->gaze_origin.y, p_data->gaze_origin.z);
     snap.gaze_direction = Vector3(p_data->gaze_direction.x, p_data->gaze_direction.y, p_data->gaze_direction.z);
     return snap;
@@ -196,13 +200,11 @@ void GazeServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_eye_openness", "left", "right"), &GazeServer::set_eye_openness);
     ClassDB::bind_method(D_METHOD("set_smoother", "smoother"), &GazeServer::set_smoother);
     ClassDB::bind_method(D_METHOD("get_smoother"), &GazeServer::get_smoother);
-    ClassDB::bind_method(D_METHOD("set_crop_requested", "requested"), &GazeServer::set_crop_requested);
-    ClassDB::bind_method(D_METHOD("is_crop_requested"), &GazeServer::is_crop_requested);
     ClassDB::bind_method(D_METHOD("get_eye_crops"), &GazeServer::get_eye_crops);
     ClassDB::bind_method(D_METHOD("set_eye_crops", "left_crop", "right_crop"), &GazeServer::set_eye_crops);
     ClassDB::bind_method(D_METHOD("get_camera_texture"), &GazeServer::get_camera_texture);
-    ClassDB::bind_method(D_METHOD("set_camera_preview_requested", "requested"), &GazeServer::set_camera_preview_requested);
-    ClassDB::bind_method(D_METHOD("is_camera_preview_requested"), &GazeServer::is_camera_preview_requested);
+    ClassDB::bind_method(D_METHOD("set_debug_outputs_requested", "requested"), &GazeServer::set_debug_outputs_requested);
+    ClassDB::bind_method(D_METHOD("is_debug_outputs_requested"), &GazeServer::is_debug_outputs_requested);
     ClassDB::bind_method(D_METHOD("emit_camera_frame_ready", "vision_camera_rid"), &GazeServer::emit_camera_frame_ready);
     ClassDB::bind_method(D_METHOD("get_pipeline_stage_timings"), &GazeServer::get_pipeline_stage_timings);
 
@@ -547,17 +549,6 @@ Ref<Smoother> GazeServer::get_smoother() const {
     return tracking_state->get_smoother();
 }
 
-void GazeServer::set_crop_requested(bool p_requested) {
-    tracking_state->set_crop_requested(p_requested);
-#ifdef WEB_ENABLED
-    pipeline_runner->set_web_crop_requested(p_requested);
-#endif
-}
-
-bool GazeServer::is_crop_requested() const {
-    return tracking_state->is_crop_requested();
-}
-
 Array GazeServer::get_eye_crops() {
     return tracking_state->get_eye_crops();
 }
@@ -575,25 +566,21 @@ Ref<Texture2D> GazeServer::get_camera_texture() {
     return vs->get_camera_current_texture(cam_rid);
 }
 
-void GazeServer::set_camera_preview_requested(bool p_requested) {
+void GazeServer::set_debug_outputs_requested(bool p_requested) {
     VisionServer *vs = VisionServer::get_singleton();
     RID cam_rid = tracking_state->get_camera_vision_rid();
     if (vs && cam_rid.is_valid()) {
-        vs->camera_set_preview_requested(cam_rid, p_requested);
+        vs->camera_set_debug_outputs_requested(cam_rid, p_requested);
     }
-    tracking_state->set_crop_requested(p_requested);
-#ifdef WEB_ENABLED
-    pipeline_runner->set_web_crop_requested(p_requested);
-#endif
 }
 
-bool GazeServer::is_camera_preview_requested() const {
+bool GazeServer::is_debug_outputs_requested() const {
     VisionServer *vs = VisionServer::get_singleton();
     RID cam_rid = tracking_state->get_camera_vision_rid();
     if (!vs || !cam_rid.is_valid()) {
         return false;
     }
-    return vs->camera_is_preview_requested(cam_rid);
+    return vs->camera_is_debug_outputs_requested(cam_rid);
 }
 
 void GazeServer::emit_camera_frame_ready(RID p_vision_camera) {

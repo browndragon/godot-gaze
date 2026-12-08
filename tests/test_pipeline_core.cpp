@@ -206,6 +206,68 @@ TEST_CASE("GazePipelineCore: Step State Machine SEEKING -> TRACKING -> Loss Reco
     CHECK(frame2.gaze_success == false);
 }
 
+TEST_CASE("GazePipelineCore: Gating Debug Eye and Face Crop Exports") {
+    GazePipelineCore core;
+    GazeFrameData data;
+    data.camera_width = 640;
+    data.camera_height = 480;
+    data.camera_raw_bgr.assign(640 * 480 * 3, 180);
+    data.timestamp = 0.033;
+    data.camera_focal_length_px = calculate_default_focal_length(640.0);
+
+    std::vector<uint8_t> left_buf(EYE_CROP_BYTES, 0x5A);
+    std::vector<uint8_t> right_buf(EYE_CROP_BYTES, 0x5A);
+    std::vector<uint8_t> full_buf(160 * 128 * 3, 0x5A);
+    data.left_eye_buffer = left_buf.data();
+    data.right_eye_buffer = right_buf.data();
+    data.full_crop_buffer = full_buf.data();
+    data.full_crop_bytes = full_buf.size();
+
+    Frame working;
+    bool needs_yunet = false;
+    REQUIRE(core.begin_frame(&data, working, needs_yunet) == true);
+
+    YuNetResult yres;
+    yres.face_detected = true;
+    yres.score = 0.92f;
+    yres.roi_x = 220.0f;
+    yres.roi_y = 140.0f;
+    yres.roi_w = 200.0f;
+    yres.roi_h = 200.0f;
+    core.apply_yunet_result(&data, yres);
+
+    GazeRect adj_box;
+    REQUIRE(core.prepare_landmarks(&data, working, adj_box) == true);
+    static const auto model_35 = FaceModelGeometry::get_canonical_35pt_model_points();
+    double fx = data.camera_focal_length_px;
+    std::vector<float> lm_norm(70, 0.0f);
+    for (size_t i = 0; i < 35; ++i) {
+        double u = fx * (model_35[i].x / (model_35[i].z + 550.0)) + 320.0;
+        double v = fx * (model_35[i].y / (model_35[i].z + 550.0)) + 240.0;
+        lm_norm[i * 2 + 0] = static_cast<float>((u - adj_box.x) / adj_box.width);
+        lm_norm[i * 2 + 1] = static_cast<float>((v - adj_box.y) / adj_box.height);
+    }
+    OpenCVCameraVector3 rvec, tvec;
+    bool retry_seeking = false;
+    REQUIRE(core.finish_landmarks_and_solve_pose(&data, working, adj_box, lm_norm.data(), lm_norm.size(), rvec, tvec, retry_seeking) == true);
+
+    // 1. capture_debug_outputs == false -> debug crop buffers untouched & has_debug_crops == false
+    data.capture_debug_outputs = false;
+    REQUIRE(core.prepare_eyes_and_gaze(&data, working, rvec, tvec) == true);
+    CHECK(data.has_debug_crops == false);
+    CHECK(left_buf[0] == 0x5A);
+    CHECK(right_buf[0] == 0x5A);
+    CHECK(full_buf[0] == 0x5A);
+
+    // 2. capture_debug_outputs == true -> debug crop buffers overwritten & has_debug_crops == true
+    data.capture_debug_outputs = true;
+    REQUIRE(core.prepare_eyes_and_gaze(&data, working, rvec, tvec) == true);
+    CHECK(data.has_debug_crops == true);
+    CHECK(left_buf[0] == 180);
+    CHECK(right_buf[0] == 180);
+    CHECK(full_buf[0] == 180);
+}
+
 TEST_CASE("GazeTrackingPipeline Integrated Sequential Multi-Frame Tracking Parity") {
     std::string yunet_path = find_core_model_path("project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort");
     std::string gaze_path = find_core_model_path("project/addons/godot-gaze/models/gaze-estimation-adas-0002.ort");

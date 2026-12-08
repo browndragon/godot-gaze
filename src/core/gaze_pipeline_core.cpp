@@ -448,20 +448,27 @@ void GazePipelineCore::extract_eye_crops(
             data->eye_crops.left_eye_data, 60, 60);
     }
 
-    if (data->left_eye_buffer)
+    data->has_debug_crops = false;
+    if (data->capture_debug_outputs)
     {
-        std::memcpy(data->left_eye_buffer, data->eye_crops.left_eye_data, EYE_CROP_SIZE * EYE_CROP_SIZE * 3);
-    }
-    if (data->right_eye_buffer)
-    {
-        std::memcpy(data->right_eye_buffer, data->eye_crops.right_eye_data, EYE_CROP_SIZE * EYE_CROP_SIZE * 3);
-    }
-    if (data->full_crop_buffer && data->full_crop_bytes >= 160 * 128 * 3)
-    {
-        crop_and_resize_bgr_to_rgb(
-            data->camera_raw_bgr.data(), data->camera_width, data->camera_height,
-            data->face_bbox.x, data->face_bbox.y, data->face_bbox.width, data->face_bbox.height,
-            data->full_crop_buffer, 160, 128);
+        if (data->left_eye_buffer)
+        {
+            std::memcpy(data->left_eye_buffer, data->eye_crops.left_eye_data, EYE_CROP_SIZE * EYE_CROP_SIZE * 3);
+            data->has_debug_crops = true;
+        }
+        if (data->right_eye_buffer)
+        {
+            std::memcpy(data->right_eye_buffer, data->eye_crops.right_eye_data, EYE_CROP_SIZE * EYE_CROP_SIZE * 3);
+            data->has_debug_crops = true;
+        }
+        if (data->full_crop_buffer && data->full_crop_bytes >= 160 * 128 * 3)
+        {
+            crop_and_resize_bgr_to_rgb(
+                data->camera_raw_bgr.data(), data->camera_width, data->camera_height,
+                data->face_bbox.x, data->face_bbox.y, data->face_bbox.width, data->face_bbox.height,
+                data->full_crop_buffer, 160, 128);
+            data->has_debug_crops = true;
+        }
     }
 }
 
@@ -609,6 +616,7 @@ void GazePipelineCore::finish_frame(
         data->face_detected = false;
         data->gaze_success = false;
         data->face_score = 0.0f;
+        data->has_debug_crops = false;
     }
 
     if (data->face_detected && data->has_landmarks_2d && data->internal_landmarks_working_px.size() == 35)
@@ -666,6 +674,7 @@ void GazePipelineCore::finish_no_face(GazeFrameData *data)
     data->gaze_success = false;
     data->face_score = 0.0f;
     data->has_landmarks_2d = false;
+    data->has_debug_crops = false;
     reset_face_tracking();
     roll_filter.update(false, 0.0f, 0.25f, data->timestamp);
 }

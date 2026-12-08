@@ -27,8 +27,8 @@
 namespace {
 
 constexpr int kPacketFloatCount = 128;
-constexpr int kPreviewWidth = 320;
-constexpr int kPreviewHeight = 240;
+constexpr int kDefaultPreviewWidth = 320;
+constexpr int kDefaultPreviewHeight = 240;
 
 struct WorkerContext {
     Gaze::GazePipelineCore core;
@@ -53,13 +53,15 @@ struct WorkerContext {
 
     std::vector<float> packet;
     std::vector<uint8_t> preview_rgb;
+    int preview_width = kDefaultPreviewWidth;
+    int preview_height = kDefaultPreviewHeight;
     std::vector<uint8_t> left_eye_crop;
     std::vector<uint8_t> right_eye_crop;
     bool has_preview = false;
     bool has_crops = false;
 
     WorkerContext() : packet(kPacketFloatCount, 0.0f) {
-        preview_rgb.resize(static_cast<size_t>(kPreviewWidth) * kPreviewHeight * 3, 0);
+        preview_rgb.resize(static_cast<size_t>(preview_width) * preview_height * 3, 0);
         left_eye_crop.resize(Gaze::EYE_CROP_BYTES, 0);
         right_eye_crop.resize(Gaze::EYE_CROP_BYTES, 0);
     }
@@ -169,8 +171,9 @@ GAZE_KEEPALIVE int gaze_core_begin_frame(
     double camera_roll_deg,
     int auto_roll_enabled,
     float roll_hint_rad,
-    int want_preview,
-    int want_crops) {
+    int want_debug_outputs,
+    int debug_preview_w,
+    int debug_preview_h) {
     auto *ctx = static_cast<WorkerContext *>(handle);
     if (!ctx || width <= 0 || height <= 0) return -1;
 
@@ -199,7 +202,10 @@ GAZE_KEEPALIVE int gaze_core_begin_frame(
     d.gaze_success = false;
     d.face_score = 0.0f;
 
-    ctx->has_crops = (want_crops != 0);
+    const bool debug_enabled = (want_debug_outputs != 0);
+    d.capture_debug_outputs = debug_enabled;
+    d.has_debug_crops = false;
+    ctx->has_crops = debug_enabled;
     if (ctx->has_crops) {
         d.left_eye_buffer = ctx->left_eye_crop.data();
         d.right_eye_buffer = ctx->right_eye_crop.data();
@@ -216,15 +222,21 @@ GAZE_KEEPALIVE int gaze_core_begin_frame(
         return -1;
     }
 
-    ctx->has_preview = (want_preview != 0);
+    ctx->has_preview = debug_enabled;
     if (ctx->has_preview) {
+        ctx->preview_width = debug_preview_w > 0 ? debug_preview_w : kDefaultPreviewWidth;
+        ctx->preview_height = debug_preview_h > 0 ? debug_preview_h : kDefaultPreviewHeight;
+        const size_t prev_bytes = static_cast<size_t>(ctx->preview_width) * static_cast<size_t>(ctx->preview_height) * 3;
+        if (ctx->preview_rgb.size() != prev_bytes) {
+            ctx->preview_rgb.resize(prev_bytes);
+        }
         Gaze::resize_bgr_to_rgb(
             d.camera_raw_bgr.data(),
             d.camera_width,
             d.camera_height,
             ctx->preview_rgb.data(),
-            kPreviewWidth,
-            kPreviewHeight);
+            ctx->preview_width,
+            ctx->preview_height);
     }
 
     return needs_yunet ? 1 : 0;
@@ -455,17 +467,19 @@ GAZE_KEEPALIVE const uint8_t *gaze_core_get_preview_rgb_ptr(void *handle) {
     return (ctx && ctx->has_preview) ? ctx->preview_rgb.data() : nullptr;
 }
 
-GAZE_KEEPALIVE int gaze_core_get_preview_width() {
-    return kPreviewWidth;
+GAZE_KEEPALIVE int gaze_core_get_preview_width(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->preview_width : kDefaultPreviewWidth;
 }
 
-GAZE_KEEPALIVE int gaze_core_get_preview_height() {
-    return kPreviewHeight;
+GAZE_KEEPALIVE int gaze_core_get_preview_height(void *handle) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    return ctx ? ctx->preview_height : kDefaultPreviewHeight;
 }
 
 GAZE_KEEPALIVE int gaze_core_has_crops(void *handle) {
     auto *ctx = static_cast<WorkerContext *>(handle);
-    return (ctx && ctx->has_crops && ctx->frame_data.eye_crops.face_detected) ? 1 : 0;
+    return (ctx && ctx->has_crops && ctx->frame_data.has_debug_crops && ctx->frame_data.eye_crops.face_detected) ? 1 : 0;
 }
 
 GAZE_KEEPALIVE const uint8_t *gaze_core_get_left_eye_crop_ptr(void *handle) {

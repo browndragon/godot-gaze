@@ -39,8 +39,8 @@ void VisionServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("camera_is_active", "camera_rid"), &VisionServer::camera_is_active);
     ClassDB::bind_method(D_METHOD("camera_get_current_image", "camera_rid"), &VisionServer::camera_get_current_image);
     ClassDB::bind_method(D_METHOD("camera_free", "camera_rid"), &VisionServer::camera_free);
-    ClassDB::bind_method(D_METHOD("camera_set_preview_requested", "camera_rid", "requested"), &VisionServer::camera_set_preview_requested);
-    ClassDB::bind_method(D_METHOD("camera_is_preview_requested", "camera_rid"), &VisionServer::camera_is_preview_requested);
+    ClassDB::bind_method(D_METHOD("camera_set_debug_outputs_requested", "camera_rid", "requested"), &VisionServer::camera_set_debug_outputs_requested);
+    ClassDB::bind_method(D_METHOD("camera_is_debug_outputs_requested", "camera_rid"), &VisionServer::camera_is_debug_outputs_requested);
     ClassDB::bind_method(D_METHOD("get_raw_acceleration"), &VisionServer::get_raw_acceleration);
     ClassDB::bind_method(D_METHOD("get_gravity_vector"), &VisionServer::get_gravity_vector);
 }
@@ -133,17 +133,17 @@ double VisionServer::camera_get_fov(RID p_camera) {
     return data->camera_fov;
 }
 
-void VisionServer::camera_set_preview_requested(RID p_camera, bool p_requested) {
+void VisionServer::camera_set_debug_outputs_requested(RID p_camera, bool p_requested) {
     CameraData *data = camera_owner.get_or_null(p_camera);
     ERR_FAIL_NULL(data);
     if (p_requested) {
-        data->preview_refcount++;
-    } else if (data->preview_refcount > 0) {
-        data->preview_refcount--;
+        data->debug_outputs_refcount++;
+    } else if (data->debug_outputs_refcount > 0) {
+        data->debug_outputs_refcount--;
     }
-    bool was_requested = data->preview_requested;
-    data->preview_requested = (data->preview_refcount > 0);
-    if (data->preview_requested != was_requested) {
+    bool was_requested = data->debug_outputs_requested;
+    data->debug_outputs_requested = (data->debug_outputs_refcount > 0);
+    if (data->debug_outputs_requested != was_requested) {
 #ifdef WEB_ENABLED
         JavaScriptBridge *js = JavaScriptBridge::get_singleton();
         if (js) {
@@ -151,7 +151,7 @@ void VisionServer::camera_set_preview_requested(RID p_camera, bool p_requested) 
             if (window.is_valid()) {
                 Ref<JavaScriptObject> godotGaze = window->get("godotGaze");
                 if (godotGaze.is_valid()) {
-                    godotGaze->set("previewRequested", data->preview_requested);
+                    godotGaze->set("debugOutputsRequested", data->debug_outputs_requested);
                 }
             }
         }
@@ -159,10 +159,10 @@ void VisionServer::camera_set_preview_requested(RID p_camera, bool p_requested) 
     }
 }
 
-bool VisionServer::camera_is_preview_requested(RID p_camera) {
+bool VisionServer::camera_is_debug_outputs_requested(RID p_camera) {
     CameraData *data = camera_owner.get_or_null(p_camera);
     ERR_FAIL_NULL_V(data, false);
-    return data->preview_requested;
+    return data->debug_outputs_requested;
 }
 
 double VisionServer::camera_get_last_readback_ms(RID p_camera) {

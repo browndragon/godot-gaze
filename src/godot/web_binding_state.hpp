@@ -54,8 +54,10 @@ public:
         double camera_roll_deg,
         bool auto_roll_enabled,
         float roll_hint_rad,
-        bool preview_requested,
-        bool crop_requested
+        bool debug_outputs_requested,
+        int debug_preview_width,
+        int debug_preview_height,
+        int debug_image_throttle_interval
     );
     bool submit_bgr_frame(const uint8_t *bgr, int width, int height, double timestamp_sec);
     void reset_worker();

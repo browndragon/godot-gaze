@@ -236,15 +236,6 @@
 			<return type="Ref&lt; Smoother &gt;"></return>
 			<description></description>
 		</method>
-		<method name="set_crop_requested">
-			<return type="void"></return>
-			<param index="0" name="p_requested" type="bool"></param>
-			<description></description>
-		</method>
-		<method name="is_crop_requested">
-			<return type="bool"></return>
-			<description></description>
-		</method>
 		<method name="get_eye_crops">
 			<return type="Array"></return>
 			<description></description>
@@ -259,12 +250,12 @@
 			<return type="Ref&lt; Texture2D &gt;"></return>
 			<description></description>
 		</method>
-		<method name="set_camera_preview_requested">
+		<method name="set_debug_outputs_requested">
 			<return type="void"></return>
 			<param index="0" name="p_requested" type="bool"></param>
 			<description></description>
 		</method>
-		<method name="is_camera_preview_requested">
+		<method name="is_debug_outputs_requested">
 			<return type="bool"></return>
 			<description></description>
 		</method>

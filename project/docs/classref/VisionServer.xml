@@ -93,13 +93,13 @@ True if started successfully, false otherwise.</description>
 			<param index="0" name="p_camera" type="RID"></param>
 			<description>Retrieve the latest captured CPU image resource.</description>
 		</method>
-		<method name="camera_set_preview_requested">
+		<method name="camera_set_debug_outputs_requested">
 			<return type="void"></return>
 			<param index="0" name="p_camera" type="RID"></param>
 			<param index="1" name="p_requested" type="bool"></param>
 			<description></description>
 		</method>
-		<method name="camera_is_preview_requested">
+		<method name="camera_is_debug_outputs_requested">
 			<return type="bool"></return>
 			<param index="0" name="p_camera" type="RID"></param>
 			<description></description>

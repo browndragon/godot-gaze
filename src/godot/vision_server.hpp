@@ -43,8 +43,8 @@ protected:
         Ref<ImageTexture> current_texture;
         Ref<Image> current_image;
         bool is_active = false;
-        bool preview_requested = false;
-        int preview_refcount = 0;
+        bool debug_outputs_requested = false;
+        int debug_outputs_refcount = 0;
         double last_readback_ms = 0.0;
         
         Gaze::Frame last_frame{};
@@ -134,8 +134,8 @@ public:
      */
     virtual Ref<Image> camera_get_current_image(RID p_camera);
 
-    virtual void camera_set_preview_requested(RID p_camera, bool p_requested);
-    virtual bool camera_is_preview_requested(RID p_camera);
+    virtual void camera_set_debug_outputs_requested(RID p_camera, bool p_requested);
+    virtual bool camera_is_debug_outputs_requested(RID p_camera);
     virtual double camera_get_last_readback_ms(RID p_camera);
 
     /**

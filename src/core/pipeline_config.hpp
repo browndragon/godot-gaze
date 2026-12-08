@@ -14,7 +14,11 @@ struct PipelineConfig {
     int desired_camera_width = 640;
     int desired_camera_height = 480;
 
-    // Throttling interval for sending debug image/crop data (currently utilized by the web sidecar)
+    // Debug camera preview dimensions (used when debug outputs are requested)
+    int debug_preview_width = 320;
+    int debug_preview_height = 240;
+
+    // Throttling interval (emit debug outputs every Nth frame on both Native and Web)
     int debug_image_throttle_interval = 1;
 };
 

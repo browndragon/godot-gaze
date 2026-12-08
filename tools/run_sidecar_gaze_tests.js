@@ -209,20 +209,43 @@ async function run() {
       "Right wink signal separation failed"
     );
 
-    // 3. On-demand preview & eye-crop buffers
-    console.log("\n--- 3. On-Demand Preview & Eye-Crop Buffers ---");
+    // 3. On-demand debug preview & eye-crop buffers (size + throttle interval)
+    console.log("\n--- 3. On-Demand Debug Outputs, Custom Preview Size & Throttle ---");
     const withMedia = await evalAsync(
       sendCommand,
-      `window.runFixture("self_center.jpg", { previewRequested: true, cropRequested: true })`
+      `window.runFixture("self_center.jpg", { debugOutputsRequested: true })`
     );
-    assert(withMedia.hasPreview && withMedia.previewLen === 320 * 240 * 3, "Expected 320x240 RGB preview buffer");
+    assert(withMedia.hasPreview && withMedia.previewW === 320 && withMedia.previewH === 240 && withMedia.previewLen === 320 * 240 * 3, "Expected default 320x240 RGB preview buffer");
     assert(withMedia.hasCrops && withMedia.leftCropLen === 10800 && withMedia.rightCropLen === 10800, "Expected 60x60 BGR eye crops");
+
+    const customMedia = await evalAsync(
+      sendCommand,
+      `window.runFixture("self_center.jpg", { debugOutputsRequested: true, debugPreviewWidth: 160, debugPreviewHeight: 120 })`
+    );
+    assert(customMedia.hasPreview && customMedia.previewW === 160 && customMedia.previewH === 120 && customMedia.previewLen === 160 * 120 * 3, "Expected custom 160x120 RGB preview buffer");
+    assert(customMedia.hasCrops && customMedia.leftCropLen === 10800 && customMedia.rightCropLen === 10800, "Expected 60x60 BGR eye crops with custom preview size");
 
     const withoutMedia = await evalAsync(
       sendCommand,
-      `window.runFixture("self_center.jpg", { previewRequested: false, cropRequested: false })`
+      `window.runFixture("self_center.jpg", { debugOutputsRequested: false })`
     );
-    assert(!withoutMedia.hasPreview && !withoutMedia.hasCrops, "Preview and crop buffers must be omitted when not requested");
+    assert(!withoutMedia.hasPreview && !withoutMedia.hasCrops, "Preview and crop buffers must be omitted when debugOutputsRequested is false");
+
+    const throttle1 = await evalAsync(
+      sendCommand,
+      `window.runFixture("self_center.jpg", { debugOutputsRequested: true, debugImageThrottleInterval: 2 })`
+    );
+    assert(throttle1.hasPreview && throttle1.hasCrops, "1st frame after enabling debug outputs with throttle=2 must emit");
+    const throttle2 = await evalAsync(
+      sendCommand,
+      `window.runFixture("self_center.jpg", { reset: false, debugOutputsRequested: true, debugImageThrottleInterval: 2 })`
+    );
+    assert(!throttle2.hasPreview && !throttle2.hasCrops, "2nd frame with throttle=2 must skip debug outputs");
+    const throttle3 = await evalAsync(
+      sendCommand,
+      `window.runFixture("self_center.jpg", { reset: false, debugOutputsRequested: true, debugImageThrottleInterval: 2 })`
+    );
+    assert(throttle3.hasPreview && throttle3.hasCrops, "3rd frame with throttle=2 must emit debug outputs");
 
     // 4. CSS Logical-Pixel (lpix) Geometry & Live Pointer Listeners
     console.log("\n--- 4. CSS Logical-Pixel Window Geometry, DPR Invariance & Pointer Listeners ---");

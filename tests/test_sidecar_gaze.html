@@ -129,8 +129,10 @@
         cameraRollDeg: opts.cameraRollDeg || 0.0,
         autoRollEnabled: opts.autoRollEnabled !== false,
         rollHintRad: opts.rollHintRad || 0.0,
-        previewRequested: !!opts.previewRequested,
-        cropRequested: !!opts.cropRequested,
+        debugOutputsRequested: !!opts.debugOutputsRequested,
+        debugPreviewWidth: opts.debugPreviewWidth !== undefined ? opts.debugPreviewWidth : 320,
+        debugPreviewHeight: opts.debugPreviewHeight !== undefined ? opts.debugPreviewHeight : 240,
+        debugImageThrottleInterval: opts.debugImageThrottleInterval !== undefined ? opts.debugImageThrottleInterval : 1,
       });
 
       simTimeSec += 0.033;

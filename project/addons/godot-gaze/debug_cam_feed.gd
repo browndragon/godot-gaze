@@ -14,7 +14,7 @@ const UPDATE_INTERVAL: float = 0.15
 
 var landmark_overlay: Control = null
 var active_canvas: CanvasItem = null
-var _active_preview_requested: bool = false
+var _active_debug_outputs_requested: bool = false
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,19 +44,19 @@ func _notification(what: int) -> void:
 
 func _update_preview_state() -> void:
 	if Engine.is_editor_hint(): return
-	var should_preview = is_visible_in_tree() if is_inside_tree() else visible
-	if should_preview != _active_preview_requested:
-		_active_preview_requested = should_preview
+	var should_request = is_visible_in_tree() if is_inside_tree() else visible
+	if should_request != _active_debug_outputs_requested:
+		_active_debug_outputs_requested = should_request
 		var gs = Engine.get_singleton("GazeServer")
-		if gs and gs.has_method("set_camera_preview_requested"):
-			gs.set_camera_preview_requested(should_preview)
+		if gs and gs.has_method("set_debug_outputs_requested"):
+			gs.set_debug_outputs_requested(should_request)
 
 func _release_preview_state() -> void:
-	if _active_preview_requested:
-		_active_preview_requested = false
+	if _active_debug_outputs_requested:
+		_active_debug_outputs_requested = false
 		var gs = Engine.get_singleton("GazeServer")
-		if gs and gs.has_method("set_camera_preview_requested"):
-			gs.set_camera_preview_requested(false)
+		if gs and gs.has_method("set_debug_outputs_requested"):
+			gs.set_debug_outputs_requested(false)
 
 func _exit_tree():
 	_release_preview_state()

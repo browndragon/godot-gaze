@@ -35,12 +35,12 @@ private:
     Gaze::Pool<Gaze::GazeFrameData, 3> web_frame_pool;
     std::deque<Gaze::GazeFrameData *> pending_web_results;
     bool web_models_initialized = false;
-    bool web_crop_requested = false;
 #endif
     Gaze::GazeFrameData *active_read_data = nullptr;
     Gaze::PipelineConfig active_config;
     Ref<GazePipelineConfig> pipeline_config_resource;
     int active_trackers = 0;
+    uint64_t debug_frame_counter = 0;
 
     bool start_processing_locked(RID p_camera_rid);
     void stop_processing_locked(RID p_camera_rid);
@@ -89,7 +89,6 @@ public:
         const uint8_t *p_left_eye_bgr,
         const uint8_t *p_right_eye_bgr
     );
-    void set_web_crop_requested(bool p_requested);
 #endif
 
     Dictionary get_pipeline_stage_timings(RID p_camera_rid) const;

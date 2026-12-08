@@ -230,8 +230,7 @@ func run_benchmark():
 
 	gs.set_camera_vision_rid(cam_rid)
 	gs.set_smoother(null)
-	gs.set_crop_requested(true)
-	gs.set_camera_preview_requested(true)
+	gs.set_debug_outputs_requested(true)
 	gs.set_default_clamping(false)
 
 	gs.start_processing()

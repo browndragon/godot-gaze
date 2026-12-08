@@ -69,7 +69,9 @@ struct GazeFrameData {
     bool has_landmarks_2d = false;
     float landmarks_2d_px[35 * 2] = {0.0f};
 
-    // Pointers to output crop image buffers
+    // Pointers to output crop image buffers (populated only when capture_debug_outputs is true)
+    bool capture_debug_outputs = false;
+    bool has_debug_crops = false;
     uint8_t* left_eye_buffer = nullptr;
     uint8_t* right_eye_buffer = nullptr;
     uint8_t* full_crop_buffer = nullptr;

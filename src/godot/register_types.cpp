@@ -200,6 +200,8 @@ static void register_gaze_project_settings() {
         };
 
         reg_int("gaze/config/debug_image_throttle_interval", 1);
+        reg_int("gaze/config/debug_preview_width", 320);
+        reg_int("gaze/config/debug_preview_height", 240);
         reg_int("gaze/config/desired_camera_width", 640);
         reg_int("gaze/config/desired_camera_height", 480);
 

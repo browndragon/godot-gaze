@@ -92,7 +92,7 @@ void VisionServer::update_web_preview_rgb(RID p_camera, const uint8_t *p_rgb, in
         return;
     }
     CameraData *data = camera_owner.get_or_null(p_camera);
-    if (!data || !data->is_active || !data->preview_requested) {
+    if (!data || !data->is_active || !data->debug_outputs_requested) {
         return;
     }
 

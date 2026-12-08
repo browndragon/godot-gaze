@@ -111,22 +111,25 @@ void WebBindingState::set_flags(
     double camera_roll_deg,
     bool auto_roll_enabled,
     float roll_hint_rad,
-    bool preview_requested,
-    bool crop_requested
+    bool debug_outputs_requested,
+    int debug_preview_width,
+    int debug_preview_height,
+    int debug_image_throttle_interval
 ) {
     EM_ASM(
         {
             window.godotGaze = window.godotGaze || {};
-            window.godotGaze.previewRequested = !!$4;
-            window.godotGaze.cropRequested = !!$5;
+            window.godotGaze.debugOutputsRequested = !!$4;
             if (window.gazeBridge && window.gazeBridge.setFlags) {
                 window.gazeBridge.setFlags({
                     focalLengthPx: $0,
                     cameraRollDeg: $1,
                     autoRollEnabled: !!$2,
                     rollHintRad: $3,
-                    previewRequested: !!$4,
-                    cropRequested: !!$5,
+                    debugOutputsRequested: !!$4,
+                    debugPreviewWidth: ($5 | 0),
+                    debugPreviewHeight: ($6 | 0),
+                    debugImageThrottleInterval: ($7 | 0),
                 });
             }
         },
@@ -134,8 +137,10 @@ void WebBindingState::set_flags(
         camera_roll_deg,
         auto_roll_enabled ? 1 : 0,
         static_cast<double>(roll_hint_rad),
-        preview_requested ? 1 : 0,
-        crop_requested ? 1 : 0
+        debug_outputs_requested ? 1 : 0,
+        debug_preview_width,
+        debug_preview_height,
+        debug_image_throttle_interval
     );
 }
 

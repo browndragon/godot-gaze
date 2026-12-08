@@ -22,28 +22,42 @@ func test_00_start_tracking_fails_fast_when_models_missing():
 		gs.stop_tracking(true)
 	ProjectSettings.set_setting("gaze/models/search_paths", orig_search_paths)
 
-func test_gaze_server_camera_preview_refcounting():
+func test_gaze_server_debug_outputs_refcounting():
 	var gs = Engine.get_singleton("GazeServer")
 	assert_not_null(gs, "GazeServer singleton must exist")
-	
-	# Initial state: preview should be inactive (refcount 0)
-	assert_false(gs.is_camera_preview_requested(), "Preview should be inactive initially")
 
-	# First consumer requests preview
-	gs.set_camera_preview_requested(true)
-	assert_true(gs.is_camera_preview_requested(), "Preview should be active after 1st request")
+	# Initial state: debug outputs should be inactive (refcount 0)
+	assert_false(gs.is_debug_outputs_requested(), "Debug outputs should be inactive initially")
 
-	# Second consumer requests preview
-	gs.set_camera_preview_requested(true)
-	assert_true(gs.is_camera_preview_requested(), "Preview should stay active after 2nd request")
+	# First consumer requests debug outputs
+	gs.set_debug_outputs_requested(true)
+	assert_true(gs.is_debug_outputs_requested(), "Debug outputs should be active after 1st request")
 
-	# First consumer releases preview -> still active because 1 consumer remains
-	gs.set_camera_preview_requested(false)
-	assert_true(gs.is_camera_preview_requested(), "Preview should stay active after 1 release")
+	# Second consumer requests debug outputs
+	gs.set_debug_outputs_requested(true)
+	assert_true(gs.is_debug_outputs_requested(), "Debug outputs should stay active after 2nd request")
 
-	# Second consumer releases preview -> inactive
-	gs.set_camera_preview_requested(false)
-	assert_false(gs.is_camera_preview_requested(), "Preview should be inactive after all consumers release")
+	# First consumer releases -> still active because 1 consumer remains
+	gs.set_debug_outputs_requested(false)
+	assert_true(gs.is_debug_outputs_requested(), "Debug outputs should stay active after 1 release")
+
+	# Second consumer releases -> inactive
+	gs.set_debug_outputs_requested(false)
+	assert_false(gs.is_debug_outputs_requested(), "Debug outputs should be inactive after all consumers release")
+
+func test_pipeline_config_debug_preview_size_and_settings():
+	assert_true(ProjectSettings.has_setting("gaze/config/debug_preview_width"), "gaze/config/debug_preview_width must be registered")
+	assert_true(ProjectSettings.has_setting("gaze/config/debug_preview_height"), "gaze/config/debug_preview_height must be registered")
+	assert_eq(int(ProjectSettings.get_setting("gaze/config/debug_preview_width")), 320, "Default debug_preview_width must be 320")
+	assert_eq(int(ProjectSettings.get_setting("gaze/config/debug_preview_height")), 240, "Default debug_preview_height must be 240")
+
+	var cfg = GazePipelineConfig.new()
+	assert_not_null(cfg, "GazePipelineConfig must be instantiable")
+	assert_eq(cfg.debug_preview_size, Vector2i(320, 240), "Default debug_preview_size must be (320, 240)")
+	cfg.debug_preview_size = Vector2i(160, 120)
+	assert_eq(cfg.debug_preview_size, Vector2i(160, 120), "Updated debug_preview_size must persist")
+	cfg.debug_preview_size = Vector2i(0, 120)
+	assert_eq(cfg.debug_preview_size, Vector2i(160, 120), "Invalid non-positive debug_preview_size must be rejected")
 
 func test_gaze_server_device_profile_injection():
 	var gs = Engine.get_singleton("GazeServer")
@@ -667,6 +681,10 @@ func test_5_3_zero_zombie_api_and_settings_audit():
 		"set_mouse_emulation_dwell_sec",
 		"get_mouse_emulation_dwell_sec",
 		"camera_set_preview_requested",
+		"set_camera_preview_requested",
+		"is_camera_preview_requested",
+		"set_crop_requested",
+		"is_crop_requested",
 		"get_head_pose_origin_mm",
 		"get_face_landmarks",
 		"get_debug_landmarks",
@@ -676,6 +694,18 @@ func test_5_3_zero_zombie_api_and_settings_audit():
 	]
 	for m in removed_gs_methods:
 		assert_false(ClassDB.class_has_method("GazeServer", m), "Legacy GazeServer method '%s' must be deleted" % m)
+
+	var removed_vs_methods = [
+		"camera_set_preview_requested",
+		"camera_is_preview_requested",
+	]
+	for m in removed_vs_methods:
+		assert_false(ClassDB.class_has_method("VisionServer", m), "Legacy VisionServer method '%s' must be deleted" % m)
+
+	assert_true(ClassDB.class_has_method("GazeServer", "set_debug_outputs_requested"), "GazeServer must expose set_debug_outputs_requested")
+	assert_true(ClassDB.class_has_method("GazeServer", "is_debug_outputs_requested"), "GazeServer must expose is_debug_outputs_requested")
+	assert_true(ClassDB.class_has_method("VisionServer", "camera_set_debug_outputs_requested"), "VisionServer must expose camera_set_debug_outputs_requested")
+	assert_true(ClassDB.class_has_method("VisionServer", "camera_is_debug_outputs_requested"), "VisionServer must expose camera_is_debug_outputs_requested")
 
 	var removed_settings = [
 		"gaze/general/autostart",

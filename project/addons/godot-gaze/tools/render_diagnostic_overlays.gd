@@ -157,8 +157,7 @@ func run_tool() -> void:
 	gs.set_device_profile(profile)
 
 	gs.set_camera_vision_rid(cam_rid)
-	gs.set_camera_preview_requested(true)
-	gs.set_crop_requested(true)
+	gs.set_debug_outputs_requested(true)
 
 	gs.start_processing()
 

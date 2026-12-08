@@ -159,14 +159,18 @@ void unpack_web_packet(
     slot->timings.unroll_ms = p[121];
     slot->timings.total_pipeline_ms = p[122];
 
+    const bool has_crops = (p_left_eye_bgr != nullptr && p_right_eye_bgr != nullptr);
+    slot->has_debug_crops = has_crops;
     GazeFrame *wrapper = static_cast<GazeFrame *>(slot->userdata);
     if (wrapper) {
         wrapper->set_camera_size(Vector2i(slot->camera_width, slot->camera_height));
-        if (p_left_eye_bgr && wrapper->get_left_eye_buffer_ptr()) {
-            std::memcpy(wrapper->get_left_eye_buffer_ptr(), p_left_eye_bgr, Gaze::EYE_CROP_BYTES);
-        }
-        if (p_right_eye_bgr && wrapper->get_right_eye_buffer_ptr()) {
-            std::memcpy(wrapper->get_right_eye_buffer_ptr(), p_right_eye_bgr, Gaze::EYE_CROP_BYTES);
+        if (has_crops) {
+            if (wrapper->get_left_eye_buffer_ptr()) {
+                std::memcpy(wrapper->get_left_eye_buffer_ptr(), p_left_eye_bgr, Gaze::EYE_CROP_BYTES);
+            }
+            if (wrapper->get_right_eye_buffer_ptr()) {
+                std::memcpy(wrapper->get_right_eye_buffer_ptr(), p_right_eye_bgr, Gaze::EYE_CROP_BYTES);
+            }
         }
     }
 }
@@ -185,13 +189,34 @@ void GazePipelineRunner::init_from_settings() {
     ProjectSettings *ps = ProjectSettings::get_singleton();
     if (ps) {
         if (ps->has_setting("gaze/config/debug_image_throttle_interval")) {
-            active_config.debug_image_throttle_interval = ps->get_setting("gaze/config/debug_image_throttle_interval");
+            int throttle = ps->get_setting("gaze/config/debug_image_throttle_interval");
+            if (throttle >= 1) {
+                active_config.debug_image_throttle_interval = throttle;
+            }
+        }
+        if (ps->has_setting("gaze/config/debug_preview_width")) {
+            int pw = ps->get_setting("gaze/config/debug_preview_width");
+            if (pw > 0) {
+                active_config.debug_preview_width = pw;
+            }
+        }
+        if (ps->has_setting("gaze/config/debug_preview_height")) {
+            int ph = ps->get_setting("gaze/config/debug_preview_height");
+            if (ph > 0) {
+                active_config.debug_preview_height = ph;
+            }
         }
         if (ps->has_setting("gaze/config/desired_camera_width")) {
-            active_config.desired_camera_width = ps->get_setting("gaze/config/desired_camera_width");
+            int cw = ps->get_setting("gaze/config/desired_camera_width");
+            if (cw > 0) {
+                active_config.desired_camera_width = cw;
+            }
         }
         if (ps->has_setting("gaze/config/desired_camera_height")) {
-            active_config.desired_camera_height = ps->get_setting("gaze/config/desired_camera_height");
+            int ch = ps->get_setting("gaze/config/desired_camera_height");
+            if (ch > 0) {
+                active_config.desired_camera_height = ch;
+            }
         }
     }
 
@@ -493,14 +518,32 @@ bool GazePipelineRunner::submit_camera_frame(
     write_data->auto_roll_enabled = p_auto_roll_enabled;
     write_data->roll_hint_rad = p_roll_hint_rad;
 
+    const bool debug_req = vs->camera_is_debug_outputs_requested(p_camera_rid);
+    const int throttle = active_config.debug_image_throttle_interval >= 1 ? active_config.debug_image_throttle_interval : 1;
+    bool capture_debug = false;
+    if (debug_req) {
+        capture_debug = ((debug_frame_counter++ % static_cast<uint64_t>(throttle)) == 0);
+    } else {
+        debug_frame_counter = 0;
+    }
+    write_data->capture_debug_outputs = capture_debug;
+    write_data->has_debug_crops = false;
+
     GazeFrame *wrapper = static_cast<GazeFrame *>(write_data->userdata);
     if (wrapper) {
         wrapper->set_camera_size(Vector2i(current_frame.width, current_frame.height));
-        write_data->left_eye_buffer = wrapper->get_left_eye_buffer_ptr();
-        write_data->right_eye_buffer = wrapper->get_right_eye_buffer_ptr();
-        wrapper->resize_full_crop(160, 128);
-        write_data->full_crop_buffer = wrapper->get_full_crop_buffer_ptr();
-        write_data->full_crop_bytes = wrapper->get_full_crop_bytes_size();
+        if (capture_debug) {
+            write_data->left_eye_buffer = wrapper->get_left_eye_buffer_ptr();
+            write_data->right_eye_buffer = wrapper->get_right_eye_buffer_ptr();
+            wrapper->resize_full_crop(160, 128);
+            write_data->full_crop_buffer = wrapper->get_full_crop_buffer_ptr();
+            write_data->full_crop_bytes = wrapper->get_full_crop_bytes_size();
+        } else {
+            write_data->left_eye_buffer = nullptr;
+            write_data->right_eye_buffer = nullptr;
+            write_data->full_crop_buffer = nullptr;
+            write_data->full_crop_bytes = 0;
+        }
     }
 
     pipeline->push_frame_request(write_data);
@@ -516,10 +559,18 @@ bool GazePipelineRunner::submit_camera_frame(
     const int frame_w = has_frame ? current_frame.width : active_config.desired_camera_width;
     const double focal_px = resolve_effective_focal_length(vs, p_camera_rid, p_profile, frame_w);
     const double roll_deg = p_profile.is_valid() ? p_profile->get_camera_roll_deg() : 0.0;
-    const bool preview_req = (vs && p_camera_rid.is_valid()) ? vs->camera_is_preview_requested(p_camera_rid) : false;
-    const bool crop_req = web_crop_requested || preview_req;
+    const bool debug_req = (vs && p_camera_rid.is_valid()) ? vs->camera_is_debug_outputs_requested(p_camera_rid) : false;
 
-    web_binding->set_flags(focal_px, roll_deg, p_auto_roll_enabled, p_roll_hint_rad, preview_req, crop_req);
+    web_binding->set_flags(
+        focal_px,
+        roll_deg,
+        p_auto_roll_enabled,
+        p_roll_hint_rad,
+        debug_req,
+        active_config.debug_preview_width,
+        active_config.debug_preview_height,
+        active_config.debug_image_throttle_interval
+    );
 
     if (!has_frame || !web_binding->is_worker_ready() || web_binding->is_worker_busy()) {
         return false;
@@ -550,11 +601,6 @@ bool GazePipelineRunner::enqueue_web_result(
     unpack_web_packet(p_timestamp, p_packet_128, p_left_eye_bgr, p_right_eye_bgr, slot);
     pending_web_results.push_back(slot);
     return true;
-}
-
-void GazePipelineRunner::set_web_crop_requested(bool p_requested) {
-    std::lock_guard<std::mutex> lock(lifecycle_mutex);
-    web_crop_requested = p_requested;
 }
 #endif
 

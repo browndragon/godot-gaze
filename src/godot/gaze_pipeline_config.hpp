@@ -24,6 +24,9 @@ public:
     void set_desired_camera_size(Vector2i size);
     Vector2i get_desired_camera_size() const;
 
+    void set_debug_preview_size(Vector2i size);
+    Vector2i get_debug_preview_size() const;
+
     void set_debug_image_throttle_interval(int val);
     int get_debug_image_throttle_interval() const;
 

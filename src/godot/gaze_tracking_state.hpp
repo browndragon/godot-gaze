@@ -77,7 +77,6 @@ private:
     float right_eye_openness = 1.0f;
     Ref<Image> left_eye_crop;
     Ref<Image> right_eye_crop;
-    bool crop_requested = false;
 
     uint64_t current_frame_id = 0;
     uint64_t last_event_time_usec = 0;
@@ -150,8 +149,6 @@ public:
     void set_smoother(const Ref<Smoother> &p_smoother);
     Ref<Smoother> get_smoother() const;
 
-    void set_crop_requested(bool p_requested);
-    bool is_crop_requested() const;
     Array get_eye_crops() const;
     void set_eye_crops(const Ref<Image> &p_left_crop, const Ref<Image> &p_right_crop);
 

@@ -22,11 +22,11 @@ func _init():
 	# Loop toggles 15 times
 	for i in range(15):
 		print("Iteration ", i)
-		vs.camera_set_preview_requested(cam_rid, true)
+		vs.camera_set_debug_outputs_requested(cam_rid, true)
 		await create_timer(0.05).timeout
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		await create_timer(0.05).timeout
-		vs.camera_set_preview_requested(cam_rid, false)
+		vs.camera_set_debug_outputs_requested(cam_rid, false)
 		await create_timer(0.05).timeout
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		await create_timer(0.05).timeout

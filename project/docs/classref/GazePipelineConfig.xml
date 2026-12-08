@@ -13,6 +13,15 @@
 			<return type="Vector2i"></return>
 			<description></description>
 		</method>
+		<method name="set_debug_preview_size">
+			<return type="void"></return>
+			<param index="0" name="size" type="Vector2i"></param>
+			<description></description>
+		</method>
+		<method name="get_debug_preview_size">
+			<return type="Vector2i"></return>
+			<description></description>
+		</method>
 		<method name="set_debug_image_throttle_interval">
 			<return type="void"></return>
 			<param index="0" name="val" type="int"></param>
@@ -27,6 +36,10 @@
 			<description></description>
 		</method>
 	</methods>
-	<members></members>
+	<members>
+		<member name="desired_camera_size" type="Vector2i" setter="set_desired_camera_size" getter="get_desired_camera_size" default="Vector2i(640, 480)"></member>
+		<member name="debug_preview_size" type="Vector2i" setter="set_debug_preview_size" getter="get_debug_preview_size" default="Vector2i(320, 240)"></member>
+		<member name="debug_image_throttle_interval" type="int" setter="set_debug_image_throttle_interval" getter="get_debug_image_throttle_interval" default="1"></member>
+	</members>
 	<signals></signals>
 </class>

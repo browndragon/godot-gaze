@@ -201,6 +201,9 @@ async function handleFrame(msg) {
   coreModule.HEAPU8.set(rgba, rgbaPtr);
 
   const tBeginStart = performance.now();
+  const debugOutputs = msg.debugOutputsRequested ? 1 : 0;
+  const previewReqW = (msg.debugPreviewWidth | 0) > 0 ? (msg.debugPreviewWidth | 0) : 320;
+  const previewReqH = (msg.debugPreviewHeight | 0) > 0 ? (msg.debugPreviewHeight | 0) : 240;
   const beginStatus = coreModule._gaze_core_begin_frame(
     coreCtx,
     width,
@@ -210,8 +213,9 @@ async function handleFrame(msg) {
     msg.cameraRollDeg,
     msg.autoRollEnabled ? 1 : 0,
     msg.rollHintRad,
-    msg.previewRequested ? 1 : 0,
-    msg.cropRequested ? 1 : 0
+    debugOutputs,
+    previewReqW,
+    previewReqH
   );
   const rollPrewarpMs = performance.now() - tBeginStart;
 
@@ -326,11 +330,11 @@ async function handleFrame(msg) {
   let previewRgb = null;
   let previewW = 0;
   let previewH = 0;
-  if (msg.previewRequested) {
+  if (debugOutputs !== 0) {
     const prevPtr = coreModule._gaze_core_get_preview_rgb_ptr(coreCtx);
     if (prevPtr) {
-      previewW = coreModule._gaze_core_get_preview_width();
-      previewH = coreModule._gaze_core_get_preview_height();
+      previewW = coreModule._gaze_core_get_preview_width(coreCtx);
+      previewH = coreModule._gaze_core_get_preview_height(coreCtx);
       const prevBytes = previewW * previewH * 3;
       previewRgb = new Uint8Array(coreModule.HEAPU8.subarray(prevPtr, prevPtr + prevBytes));
       transferList.push(previewRgb.buffer);
@@ -339,7 +343,7 @@ async function handleFrame(msg) {
 
   let leftEyeBgr = null;
   let rightEyeBgr = null;
-  if (msg.cropRequested && coreModule._gaze_core_has_crops(coreCtx) !== 0) {
+  if (debugOutputs !== 0 && coreModule._gaze_core_has_crops(coreCtx) !== 0) {
     const lPtr = coreModule._gaze_core_get_left_eye_crop_ptr(coreCtx);
     const rPtr = coreModule._gaze_core_get_right_eye_crop_ptr(coreCtx);
     if (lPtr && rPtr) {

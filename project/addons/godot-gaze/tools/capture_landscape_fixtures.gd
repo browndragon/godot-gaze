@@ -102,7 +102,7 @@ func _ready() -> void:
 
 	cam_rid = vs.camera_create()
 	vs.camera_set_device_id(cam_rid, 0)
-	vs.camera_set_preview_requested(cam_rid, true)
+	vs.camera_set_debug_outputs_requested(cam_rid, true)
 	var started = vs.camera_start(cam_rid)
 	print("Camera started: ", started)
 

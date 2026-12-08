@@ -116,14 +116,12 @@ public:
     void set_smoother(const Ref<Smoother> &p_smoother);
     Ref<Smoother> get_smoother() const;
 
-    void set_crop_requested(bool p_requested);
-    bool is_crop_requested() const;
     Array get_eye_crops();
     void set_eye_crops(const Ref<Image> &p_left_crop, const Ref<Image> &p_right_crop);
 
     Ref<Texture2D> get_camera_texture();
-    void set_camera_preview_requested(bool p_requested);
-    bool is_camera_preview_requested() const;
+    void set_debug_outputs_requested(bool p_requested);
+    bool is_debug_outputs_requested() const;
     void emit_camera_frame_ready(RID p_vision_camera);
 
     // --- Telemetry & Diagnostics ---

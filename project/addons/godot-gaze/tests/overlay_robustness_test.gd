@@ -54,14 +54,14 @@ func _init():
 	overlay2.visible = true
 	overlay2._update_preview_state()
 	var gs = Engine.get_singleton("GazeServer")
-	if gs and not gs.is_camera_preview_requested():
-		printerr("FAIL: Preview requested was not set to true when overlay is visible")
+	if gs and not gs.is_debug_outputs_requested():
+		printerr("FAIL: Debug outputs requested was not set to true when overlay is visible")
 		quit(1)
 		return
 	overlay2.visible = false
 	overlay2._update_preview_state()
-	if gs and gs.is_camera_preview_requested():
-		printerr("FAIL: Preview requested was not set to false when overlay is hidden")
+	if gs and gs.is_debug_outputs_requested():
+		printerr("FAIL: Debug outputs requested was not set to false when overlay is hidden")
 		quit(1)
 		return
 	root.remove_child(overlay2)

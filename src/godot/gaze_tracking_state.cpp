@@ -431,16 +431,6 @@ Ref<Smoother> GazeTrackingState::get_smoother() const {
     return screen_smoother;
 }
 
-void GazeTrackingState::set_crop_requested(bool p_requested) {
-    std::lock_guard<std::mutex> lock(mutex);
-    crop_requested = p_requested;
-}
-
-bool GazeTrackingState::is_crop_requested() const {
-    std::lock_guard<std::mutex> lock(mutex);
-    return crop_requested;
-}
-
 Array GazeTrackingState::get_eye_crops() const {
     std::lock_guard<std::mutex> lock(mutex);
     Array crops;

@@ -88,7 +88,7 @@ bool VisionServer::get_camera_current_frame(RID p_camera, Gaze::Frame &r_frame) 
             data->last_readback_ms = gcam->get_latest_readback_ms();
         }
 #endif
-        if (data->preview_requested) {
+        if (data->debug_outputs_requested) {
             // Convert captured BGR frame to RGB Image for Godot preview
             int width = raw_frame.width;
             int height = raw_frame.height;

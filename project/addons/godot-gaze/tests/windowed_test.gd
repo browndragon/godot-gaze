@@ -350,7 +350,7 @@ func _init():
 			for f in feeds:
 				if f:
 					print(" -> Feed ID: ", f.get_id(), " Name: ", f.get_name(), " Active: ", f.is_active(), " Datatype: ", f.get_datatype(), " Position: ", f.get_position())
-		gs.set_camera_preview_requested(true)
+		gs.set_debug_outputs_requested(true)
 		
 		# Poll frames for 1 second
 		for i in range(20):

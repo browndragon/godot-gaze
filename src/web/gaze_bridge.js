@@ -101,13 +101,16 @@
     frameSeq: 0,
 
     flags: {
-      previewRequested: false,
-      cropRequested: false,
+      debugOutputsRequested: false,
+      debugPreviewWidth: 320,
+      debugPreviewHeight: 240,
+      debugImageThrottleInterval: 1,
       cameraRollDeg: 0.0,
       autoRollEnabled: true,
       rollHintRad: 0.0,
       focalLengthPx: -1.0,
     },
+    debugFrameSeq: 0,
 
     _pendingInitResolve: null,
     _pendingInitReject: null,
@@ -285,11 +288,24 @@
 
     setFlags: function (partialFlags) {
       if (!partialFlags || typeof partialFlags !== "object") return;
-      if (partialFlags.previewRequested !== undefined) {
-        this.flags.previewRequested = !!partialFlags.previewRequested;
+      if (partialFlags.debugOutputsRequested !== undefined) {
+        const nextReq = !!partialFlags.debugOutputsRequested;
+        if (!nextReq) {
+          this.debugFrameSeq = 0;
+        }
+        this.flags.debugOutputsRequested = nextReq;
       }
-      if (partialFlags.cropRequested !== undefined) {
-        this.flags.cropRequested = !!partialFlags.cropRequested;
+      if (partialFlags.debugPreviewWidth !== undefined) {
+        const w = Number(partialFlags.debugPreviewWidth) | 0;
+        if (w > 0) this.flags.debugPreviewWidth = w;
+      }
+      if (partialFlags.debugPreviewHeight !== undefined) {
+        const h = Number(partialFlags.debugPreviewHeight) | 0;
+        if (h > 0) this.flags.debugPreviewHeight = h;
+      }
+      if (partialFlags.debugImageThrottleInterval !== undefined) {
+        const t = Number(partialFlags.debugImageThrottleInterval) | 0;
+        if (t >= 1) this.flags.debugImageThrottleInterval = t;
       }
       if (partialFlags.cameraRollDeg !== undefined) {
         this.flags.cameraRollDeg = Number(partialFlags.cameraRollDeg) || 0.0;
@@ -319,6 +335,18 @@
       const rgbaCopy = new Uint8Array(rgbaU8);
       const ts = Number.isFinite(timestampSec) ? timestampSec : performance.now() / 1000.0;
 
+      const debugRequested =
+        this.flags.debugOutputsRequested ||
+        !!(window.godotGaze && window.godotGaze.debugOutputsRequested);
+      const throttle = this.flags.debugImageThrottleInterval >= 1 ? this.flags.debugImageThrottleInterval : 1;
+      let emitDebugOutputs = false;
+      if (debugRequested) {
+        emitDebugOutputs = (this.debugFrameSeq % throttle) === 0;
+        this.debugFrameSeq++;
+      } else {
+        this.debugFrameSeq = 0;
+      }
+
       const self = this;
       const promise = new Promise(function (resolve, reject) {
         self._frameWaiters.set(token, { resolve, reject });
@@ -336,12 +364,9 @@
           cameraRollDeg: this.flags.cameraRollDeg,
           autoRollEnabled: this.flags.autoRollEnabled,
           rollHintRad: this.flags.rollHintRad,
-          previewRequested:
-            this.flags.previewRequested ||
-            !!(window.godotGaze && window.godotGaze.previewRequested),
-          cropRequested:
-            this.flags.cropRequested ||
-            !!(window.godotGaze && window.godotGaze.cropRequested),
+          debugOutputsRequested: emitDebugOutputs,
+          debugPreviewWidth: this.flags.debugPreviewWidth | 0,
+          debugPreviewHeight: this.flags.debugPreviewHeight | 0,
         },
         [rgbaCopy.buffer]
       );

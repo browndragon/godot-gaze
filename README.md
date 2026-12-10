@@ -281,7 +281,7 @@ When exporting a project to **Web (HTML5 / WebAssembly)**:
      ```
    - If your static host does not let you configure custom HTTP headers, **disable Thread Support** in the Web export preset so Godot uses the single-threaded `.wasm` GDExtension binary.
 5. **Web Model Assets**: Web exports resolve all 4 `.ort` models from `ProjectSettings` (`gaze/models/*_prefix`) via `GazePipelineRunner` and stream their bytes directly into the Web Worker (`onnxruntime-web` WASM EP). Ensure `*.ort` is included in your Web export preset's non-resource file filter (`include_filter="*.ort"`).
-6. **Automated Web Tests**: Run `scons tests/web` (`tests/web/sidecar` real 4-model Worker parity + `tests/web/godot` exported `WebTest` preset in headless Chrome). Use `./scripts/export_web_test.sh` to build/update `project/exports/web/`.
+6. **Automated Web Tests**: Run `scons tests/web` (`tests/web/sidecar` real 4-model Worker parity + `tests/web/godot` auto-building `platform=web`, exporting `WebTest`, and running headless Chrome E2E).
 
 ---
 

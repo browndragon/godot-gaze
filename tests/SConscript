@@ -12,8 +12,8 @@ import sys
 import atexit
 
 # Ensure output directories exist
-os.makedirs("build/tests/logs", exist_ok=True)
-os.makedirs("build/tests/artifacts", exist_ok=True)
+os.makedirs(Dir("#build/tests/logs").abspath, exist_ok=True)
+os.makedirs(Dir("#build/tests/artifacts").abspath, exist_ok=True)
 
 # Track executed tests for the final summary printout
 executed_tests = []
@@ -35,8 +35,13 @@ def exit_summary():
         
         # e.g., build/tests/logs/tests.native.log -> tests/native
         base = os.path.basename(log_path)
-        parts = base.replace("tests.", "").replace(".log", "").split(".")
-        alias_name = "tests/" + "/".join(parts)
+        stem = base[:-4] if base.endswith(".log") else base
+        if stem.startswith("tests."):
+            alias_name = "tests/" + "/".join(stem[len("tests."):].split("."))
+        elif stem.startswith("tools."):
+            alias_name = "tools/" + "/".join(stem[len("tools."):].split("."))
+        else:
+            alias_name = stem
         
         status_str = "PENDING"
         if os.path.exists(status_path):
@@ -204,7 +209,7 @@ def run_command_and_log(target, source, env):
     return 0
 
 # Setup test variant directory
-VariantDir(gaze_variant_dir + "/tests", "tests", duplicate=0)
+VariantDir("#" + gaze_variant_dir + "/tests", "#tests", duplicate=0)
 
 # Add doctest and stb include path to core_env
 core_env.Append(CPPPATH=["#src/macos", "#src/ios", "#src/windows", "#src/linux", "#src/android", "#thirdparty/doctest", "#thirdparty/stb", "#thirdparty/godot-cpp/include", "#thirdparty/godot-cpp/gen/include"])
@@ -307,7 +312,7 @@ if env["platform"] != "web":
 
     # Native test runner target
     native_run = env.Command(
-        "build/tests/logs/tests.native.log",
+        "#build/tests/logs/tests.native.log",
         [test_program],
         Action(run_command_and_log, varlist=["TEST_CMD"]),
         TEST_CMD=[test_program[0].abspath]
@@ -317,18 +322,18 @@ if env["platform"] != "web":
 
     # Benchmark test runner target (runs via Godot Headless through production GazeServer)
     benchmark_run = env.Command(
-        "build/tests/logs/tests.benchmark.log",
+        "#build/tests/logs/tests.benchmark.log",
         [library],
         Action(run_command_and_log, varlist=["TEST_CMD"]),
         TEST_CMD=["./scripts/godot.sh", "--headless", "--timeout", "90", "-s", "addons/godot-gaze/tests/headless_benchmark.gd"]
     )
-    env.SideEffect("build/tests/.godot_serial.lock", benchmark_run)
+    env.SideEffect("#build/tests/.godot_serial.lock", benchmark_run)
     env.AlwaysBuild(benchmark_run)
     env.Alias("tests/benchmark", benchmark_run)
 
 # Python unit test target
 python_run = env.Command(
-    "build/tests/logs/tests.python.log",
+    "#build/tests/logs/tests.python.log",
     [],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["pytest", "tests", "-s", "--junitxml=build/tests/artifacts/python_report.xml"]
@@ -338,12 +343,12 @@ env.Alias("tests/python", python_run)
 
 # Godot headless E2E test target
 godot_headless_run = env.Command(
-    "build/tests/logs/tests.godot.headless.log",
+    "#build/tests/logs/tests.godot.headless.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--headless", "--notest", "addons/godot-gaze/tests/headless_test.tscn"]
 )
-env.SideEffect("build/tests/.godot_serial.lock", godot_headless_run)
+env.SideEffect("#build/tests/.godot_serial.lock", godot_headless_run)
 env.AlwaysBuild(godot_headless_run)
 env.Alias("tests/godot/headless", godot_headless_run)
 
@@ -359,29 +364,29 @@ for gf in sorted(Glob("#project/addons/godot-gaze/tests/test_*.gd"), key=lambda 
         pass
 if gut_test_scripts:
     godot_gut_run = env.Command(
-        "build/tests/logs/tests.godot.gut.log",
+        "#build/tests/logs/tests.godot.gut.log",
         [library],
         Action(run_command_and_log, varlist=["TEST_CMD"]),
         TEST_CMD=["./scripts/godot.sh", "--headless", "-gconfig=", f"-gtest={','.join(gut_test_scripts)}", "-gexit"]
     )
-    env.SideEffect("build/tests/.godot_serial.lock", godot_gut_run)
+    env.SideEffect("#build/tests/.godot_serial.lock", godot_gut_run)
     env.AlwaysBuild(godot_gut_run)
     env.Alias("tests/godot/gut", godot_gut_run)
 
 # Godot debug overlay robustness test target
 godot_overlay_run = env.Command(
-    "build/tests/logs/tests.godot.overlay.log",
+    "#build/tests/logs/tests.godot.overlay.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--headless", "-s", "addons/godot-gaze/tests/overlay_robustness_test.gd"]
 )
-env.SideEffect("build/tests/.godot_serial.lock", godot_overlay_run)
+env.SideEffect("#build/tests/.godot_serial.lock", godot_overlay_run)
 env.AlwaysBuild(godot_overlay_run)
 env.Alias("tests/godot/overlay", godot_overlay_run)
 
 # Godot diagnostic visual overlays generation tool target
 godot_render_overlays_run = env.Command(
-    "build/tests/logs/tools.render_overlays.log",
+    "#build/tests/logs/tools.render_overlays.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--headless", "--timeout", "120", "-s", "addons/godot-gaze/tools/render_diagnostic_overlays.gd"]
@@ -391,7 +396,7 @@ env.Alias("tools/render_overlays", godot_render_overlays_run)
 
 # Godot landscape fixture evaluation tool target
 godot_eval_landscape_run = env.Command(
-    "build/tests/logs/tools.eval_landscape.log",
+    "#build/tests/logs/tools.eval_landscape.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--headless", "--no-timeout", "-s", "addons/godot-gaze/tools/eval_landscape_fixtures.gd"]
@@ -401,7 +406,7 @@ env.Alias("tools/eval_landscape", godot_eval_landscape_run)
 
 # Gaze model comparison & benchmark tool target
 benchmark_models_run = env.Command(
-    "build/tests/logs/tools.benchmark_models.log",
+    "#build/tests/logs/tools.benchmark_models.log",
     [],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["python3", "tools/benchmark_gaze_models.py"]
@@ -416,94 +421,140 @@ for f in Glob("#project/addons/godot-gaze/tests/windowed/*.gd"):
     test_basename = os.path.splitext(os.path.basename(str(f)))[0]
     rel_path = f"addons/godot-gaze/tests/windowed/{os.path.basename(str(f))}"
     w_run = env.Command(
-        f"build/tests/logs/tests.godot.windowed.{test_basename}.log",
+        f"#build/tests/logs/tests.godot.windowed.{test_basename}.log",
         [library],
         Action(run_command_and_log, varlist=["TEST_CMD"]),
         TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-method", "mobile", "-s", rel_path]
     )
-    env.SideEffect("build/tests/.godot_serial.lock", w_run)
+    env.SideEffect("#build/tests/.godot_serial.lock", w_run)
     env.AlwaysBuild(w_run)
     env.Alias(f"tests/godot/windowed/{test_basename}", w_run)
     windowed_test_nodes.append(w_run)
 
 # Top-level windowed_test.gd
 godot_windowed_run = env.Command(
-    "build/tests/logs/tests.godot.windowed.log",
+    "#build/tests/logs/tests.godot.windowed.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-method", "mobile", "-s", "addons/godot-gaze/tests/windowed_test.gd", "--mock-camera"]
 )
-env.SideEffect("build/tests/.godot_serial.lock", godot_windowed_run)
+env.SideEffect("#build/tests/.godot_serial.lock", godot_windowed_run)
 env.AlwaysBuild(godot_windowed_run)
 windowed_test_nodes.append(godot_windowed_run)
 env.Alias("tests/godot/windowed", windowed_test_nodes)
 
-# Godot camera exit E2E test target
+# Godot camera exit E2E test target (opt-in hardware webcam test)
 godot_camera_exit_run = env.Command(
-    "build/tests/logs/tests.godot.camera_exit.log",
+    "#build/tests/logs/tests.godot.camera_exit.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-method", "mobile", "-s", "addons/godot-gaze/tests/camera_exit_test.gd"]
 )
-env.SideEffect("build/tests/.godot_serial.lock", godot_camera_exit_run)
+env.SideEffect("#build/tests/.godot_serial.lock", godot_camera_exit_run)
 env.AlwaysBuild(godot_camera_exit_run)
 env.Alias("tests/godot/camera_exit", godot_camera_exit_run)
 
-# Godot scene exit E2E test target
+# Godot scene exit E2E test target (opt-in hardware webcam test)
 godot_scene_exit_run = env.Command(
-    "build/tests/logs/tests.godot.scene_exit.log",
+    "#build/tests/logs/tests.godot.scene_exit.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--no-headless", "--notest", "--rendering-method", "mobile", "addons/godot-gaze/tests/test.tscn", "--run-automated-toggles"]
 )
-env.SideEffect("build/tests/.godot_serial.lock", godot_scene_exit_run)
+env.SideEffect("#build/tests/.godot_serial.lock", godot_scene_exit_run)
 env.AlwaysBuild(godot_scene_exit_run)
 env.Alias("tests/godot/scene_exit", godot_scene_exit_run)
 
-# Web E2E test target
-web_godot_run = env.Command(
-    "build/tests/logs/tests.web.godot.log",
-    web_worker_bundle,
-    Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["node", "tools/run_web_tests.js"]
-)
-env.AlwaysBuild(web_godot_run)
-
+# Web test targets (sidecar WASM worker + auto-built/exported Godot WebTest E2E)
 web_sidecar_run = env.Command(
-    "build/tests/logs/tests.web.sidecar.log",
+    "#build/tests/logs/tests.web.sidecar.log",
     web_worker_bundle,
     Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["node", "tools/run_sidecar_gaze_tests.js"]
+    TEST_CMD=[sys.executable, "-m", "tools.testing.web", "sidecar"]
 )
 env.AlwaysBuild(web_sidecar_run)
-
-env.Alias("tests/web/godot", web_godot_run)
 env.Alias("tests/web/sidecar", web_sidecar_run)
-env.Alias("tests/web", [web_godot_run, web_sidecar_run])
 
-# Android E2E test target
-android_run = env.Command(
-    "build/tests/logs/tests.android.log",
+web_godot_run = env.Command(
+    "#build/tests/logs/tests.web.godot.log",
     [],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["/usr/bin/env", "bash", "scripts/run_android_tests.sh"]
+    TEST_CMD=[sys.executable, "-m", "tools.testing.web", "godot"]
 )
-env.AlwaysBuild(android_run)
-env.Alias("tests/android", android_run)
+env.SideEffect("#build/tests/.godot_serial.lock", web_godot_run)
+env.AlwaysBuild(web_godot_run)
+env.Alias("tests/web/godot", web_godot_run)
+env.Alias("tests/web", [web_sidecar_run, web_godot_run])
 
-# Managed Android E2E test target
-android_managed_run = env.Command(
-    "build/tests/logs/tests.android_managed.log",
+# Android E2E test target (auto-builds arm64, exports APK, manages headless AVD)
+android_godot_run = env.Command(
+    "#build/tests/logs/tests.android.godot.log",
     [],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["/usr/bin/env", "bash", "scripts/run_android_tests_managed.sh"]
+    TEST_CMD=[sys.executable, "-m", "tools.testing.android", "godot"]
 )
-env.AlwaysBuild(android_managed_run)
-env.Alias("tests/android_managed", android_managed_run)
+env.SideEffect("#build/tests/.godot_serial.lock", android_godot_run)
+env.AlwaysBuild(android_godot_run)
+env.Alias("tests/android/godot", android_godot_run)
+env.Alias("tests/android", [android_godot_run])
+
+# iOS Simulator test targets (native doctests, Xcode project export, and E2E app run)
+ios_native_run = env.Command(
+    "#build/tests/logs/tests.ios.native.log",
+    [],
+    Action(run_command_and_log, varlist=["TEST_CMD"]),
+    TEST_CMD=[sys.executable, "-m", "tools.testing.ios", "native"]
+)
+env.SideEffect("#build/tests/.godot_serial.lock", ios_native_run)
+env.AlwaysBuild(ios_native_run)
+env.Alias("tests/ios/native", ios_native_run)
+
+ios_export_run = env.Command(
+    "#build/tests/logs/tests.ios.export.log",
+    [],
+    Action(run_command_and_log, varlist=["TEST_CMD"]),
+    TEST_CMD=[sys.executable, "-m", "tools.testing.ios", "export"]
+)
+env.SideEffect("#build/tests/.godot_serial.lock", ios_export_run)
+env.AlwaysBuild(ios_export_run)
+env.Alias("tests/ios/export", ios_export_run)
+
+ios_godot_run = env.Command(
+    "#build/tests/logs/tests.ios.godot.log",
+    [],
+    Action(run_command_and_log, varlist=["TEST_CMD"]),
+    TEST_CMD=[sys.executable, "-m", "tools.testing.ios", "godot"]
+)
+env.SideEffect("#build/tests/.godot_serial.lock", ios_godot_run)
+env.AlwaysBuild(ios_godot_run)
+env.Alias("tests/ios/godot", ios_godot_run)
+env.Alias("tests/ios", [ios_native_run, ios_export_run])
+
+# Linux test targets (native doctests + Xvfb E2E, via Docker on non-Linux hosts)
+linux_native_run = env.Command(
+    "#build/tests/logs/tests.linux.native.log",
+    [],
+    Action(run_command_and_log, varlist=["TEST_CMD"]),
+    TEST_CMD=[sys.executable, "-m", "tools.testing.linux", "native"]
+)
+env.SideEffect("#build/tests/.godot_serial.lock", linux_native_run)
+env.AlwaysBuild(linux_native_run)
+env.Alias("tests/linux/native", linux_native_run)
+
+linux_godot_run = env.Command(
+    "#build/tests/logs/tests.linux.godot.log",
+    [],
+    Action(run_command_and_log, varlist=["TEST_CMD"]),
+    TEST_CMD=[sys.executable, "-m", "tools.testing.linux", "godot"]
+)
+env.SideEffect("#build/tests/.godot_serial.lock", linux_godot_run)
+env.AlwaysBuild(linux_godot_run)
+env.Alias("tests/linux/godot", linux_godot_run)
+env.Alias("tests/linux", [linux_native_run, linux_godot_run])
 
 # Style compliance check target
 style_run = env.Command(
-    "build/tests/logs/tests.style.log",
+    "#build/tests/logs/tests.style.log",
     [],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=[sys.executable, "tests/test_style.py"]
@@ -513,30 +564,41 @@ env.Alias("tests/style", style_run)
 
 # Godot movies dynamic regression test target
 godot_movies_run = env.Command(
-    "build/tests/logs/tests.godot_movies.log",
+    "#build/tests/logs/tests.godot.movies.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
     TEST_CMD=["./scripts/godot.sh", "--headless", "-s", "addons/godot-gaze/tests/test_godot_movies.gd"]
 )
-env.SideEffect("build/tests/.godot_serial.lock", godot_movies_run)
+env.SideEffect("#build/tests/.godot_serial.lock", godot_movies_run)
 env.AlwaysBuild(godot_movies_run)
-env.Alias("tests/godot_movies", godot_movies_run)
+env.Alias("tests/godot/movies", godot_movies_run)
 
-# Standard local quick tests run (native + python + headless + movies + style)
+# Standard local quick tests run (python + style + native + benchmark + movies + headless + overlay + GUT)
 local_tests = ["tests/python", "tests/style"]
 if env["platform"] != "web":
-    local_tests.extend(["tests/native", "tests/benchmark", "tests/godot_movies", "tests/godot/headless"])
+    local_tests.extend([
+        "tests/native",
+        "tests/benchmark",
+        "tests/godot/movies",
+        "tests/godot/headless",
+        "tests/godot/overlay",
+    ])
     if gut_test_scripts:
         local_tests.append("tests/godot/gut")
 
 env.Alias("tests", local_tests)
 env.Alias("test", local_tests)
 
-# Run all E2E targets
-all_tests = ["tests/python", "tests/style", "tests/godot/headless", "tests/godot_movies", "tests/godot/windowed", "tests/web", "tests/android_managed"]
-if gut_test_scripts:
-    all_tests.append("tests/godot/gut")
+# Cross-platform automated test targets
+cross_tests = ["tests/web", "tests/android", "tests/linux"]
+if sys.platform == "darwin":
+    cross_tests.insert(2, "tests/ios")
+env.Alias("tests/cross", cross_tests)
+
+# Full local release gate (host headless + host windowed + cross-platform)
+all_tests = list(local_tests)
 if env["platform"] != "web":
-    all_tests.extend(["tests/native", "tests/benchmark"])
+    all_tests.append("tests/godot/windowed")
+all_tests.append("tests/cross")
 env.Alias("tests/all", all_tests)
 

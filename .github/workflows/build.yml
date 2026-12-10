@@ -235,7 +235,7 @@ jobs:
           scons platform=web target=template_debug threads=yes
 
       - name: Run Chrome Web Worker 4-Model Parity Tests
-        run: scons tests/web/sidecar
+        run: scons platform=web tests/web/sidecar
 
   # ============================================================================
   # Full Multiplatform Release Builds (Tag pushes v* & workflow_dispatch)

@@ -205,3 +205,149 @@ def test_models_directory_pruned_to_canonical_assets():
         "required_operators.config",
     }
     assert actual == expected
+
+
+def test_sconsign_path_isolated_per_variant():
+    from tools.scons import platform_config
+
+    mac_dbg = platform_config.sconsign_path("macos", "template_debug", "arm64")
+    mac_rel = platform_config.sconsign_path("macos", "template_release", "arm64")
+    linux_arm = platform_config.sconsign_path("linux", "template_debug", "arm64")
+    ios_dev = platform_config.sconsign_path("ios", "template_debug", "arm64", ios_simulator=False)
+    ios_sim = platform_config.sconsign_path("ios", "template_debug", "arm64", ios_simulator=True)
+    web_no = platform_config.sconsign_path("web", "template_debug", "wasm32", threads=False)
+    web_yes = platform_config.sconsign_path("web", "template_debug", "wasm32", threads=True)
+
+    paths = [mac_dbg, mac_rel, linux_arm, ios_dev, ios_sim, web_no, web_yes]
+    assert len(set(paths)) == len(paths)
+    for p in paths:
+        assert p.startswith("build/sconsign/") or p.startswith("build\\sconsign\\")
+
+
+def test_testing_common_e2e_log_assertions():
+    import pytest
+    from tools.testing import common
+
+    valid_log = "\n".join([
+        "[DisplayRuntime] driver=Android screen_px=(2400, 1080)",
+        "PASS: Non-headless GazeDisplayServer runtime metrics verified on driver Android.",
+        "ALL Headless Integration & E2E tests have passed successfully!",
+    ])
+    common.assert_e2e_log(
+        valid_log,
+        expected_driver="Android",
+        require_display_runtime=True,
+        forbidden_markers=("GazeDisplayServerAndroid_RuntimeMissing",),
+    )
+
+    with pytest.raises(ValueError):
+        common.assert_e2e_log("PASS: something", expected_driver="Android")
+
+    with pytest.raises(ValueError):
+        common.assert_e2e_log(
+            valid_log + "\nFAIL: assertion failed",
+            expected_driver="Android",
+        )
+
+    with pytest.raises(ValueError):
+        common.assert_e2e_log(
+            valid_log + "\nFATAL: crash",
+            expected_driver="Android",
+        )
+
+    with pytest.raises(ValueError):
+        common.assert_e2e_log(
+            valid_log + "\nGazeDisplayServerAndroid_RuntimeMissing",
+            expected_driver="Android",
+            forbidden_markers=("GazeDisplayServerAndroid_RuntimeMissing",),
+        )
+
+    with pytest.raises(ValueError):
+        common.assert_e2e_log(
+            "ALL Headless Integration & E2E tests have passed successfully!",
+            expected_driver="Android",
+            require_display_runtime=True,
+        )
+
+
+def test_testing_common_stage_test_resources(tmp_path):
+    from tools.testing import common
+
+    resources_dir = tmp_path / "tests" / "resources"
+    resources_dir.mkdir(parents=True)
+    (resources_dir / "face_a.jpg").write_bytes(b"jpg-a")
+    (resources_dir / "face_b.jpg").write_bytes(b"jpg-b")
+    (resources_dir / "ignore.txt").write_text("not-a-jpg", encoding="utf-8")
+
+    staged_dir = tmp_path / "project" / "test_resources"
+    staged_dir.mkdir(parents=True)
+    (staged_dir / "stale_old.jpg").write_bytes(b"stale")
+
+    staged = common.stage_test_resources(repo_root=tmp_path)
+    staged_names = sorted(p.name for p in staged)
+    assert staged_names == ["face_a.jpg", "face_b.jpg"]
+    assert sorted(p.name for p in staged_dir.iterdir()) == ["face_a.jpg", "face_b.jpg"]
+    assert (staged_dir / "face_a.jpg").read_bytes() == b"jpg-a"
+
+
+def test_scons_test_target_hierarchy_and_log_paths():
+    canonical_targets = [
+        "tests",
+        "tests/godot/overlay",
+        "tests/godot/movies",
+        "tests/godot/windowed",
+        "tests/web",
+        "tests/web/sidecar",
+        "tests/web/godot",
+        "tests/android",
+        "tests/android/godot",
+        "tests/ios",
+        "tests/ios/native",
+        "tests/ios/export",
+        "tests/ios/godot",
+        "tests/linux",
+        "tests/linux/native",
+        "tests/linux/godot",
+        "tests/cross",
+        "tests/all",
+    ]
+    for target in canonical_targets:
+        proc = subprocess.run(
+            [_scons_bin(), "-n", target],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+        )
+        assert proc.returncode == 0, f"scons -n {target} failed:\n{proc.stderr}\n{proc.stdout}"
+        assert "tests/build/tests/logs/" not in proc.stdout, (
+            f"Misplaced tests/build/tests/logs/ path found for {target}:\n{proc.stdout}"
+        )
+        assert "build/tests/logs/" in proc.stdout, (
+            f"Expected build/tests/logs/ path missing for {target}:\n{proc.stdout}"
+        )
+
+    for legacy_target in ("tests/android_managed", "tests/godot_movies"):
+        proc = subprocess.run(
+            [_scons_bin(), "-n", legacy_target],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+        )
+        assert proc.returncode != 0, f"Removed legacy target {legacy_target} unexpectedly succeeded"
+
+
+def test_no_legacy_platform_test_shell_scripts():
+    retired = (
+        "export_web_test.sh",
+        "export_android_test.sh",
+        "export_ios_test.sh",
+        "run_android.sh",
+        "run_android_tests.sh",
+        "run_android_tests_managed.sh",
+        "run_ios.sh",
+        "run_linux_container_tests.sh",
+    )
+    scripts_dir = REPO_ROOT / "scripts"
+    for name in retired:
+        assert not (scripts_dir / name).exists(), f"Retired script still exists: {scripts_dir / name}"
+

@@ -60,7 +60,6 @@ opts.Add(BoolVariable("use_llvm", "Use LLVM/Clang compiler", False))
 opts.Add(BoolVariable("threads", "Enable threading support", False))
 opts.Add("arch", "Target architecture", "")
 opts.Add(BoolVariable("ios_simulator", "Build for iOS simulator", False))
-opts.Add(BoolVariable("build_tests", "Build native unit test suite", False))
 opts.Add("args", "Extra arguments to pass to test executables", "")
 opts.Add("IOS_SDK_PATH", "Path to the iOS SDK", "")
 opts.Add("IOS_TOOLCHAIN_PATH", "Path to iOS toolchain", "")
@@ -137,9 +136,20 @@ sim_suffix = "_simulator" if (env["platform"] == "ios" and env.get("ios_simulato
 threads_suffix = "_threads" if env.get("threads", False) else "_nothreads"
 variant_path = f"build/godot-cpp/{env['platform']}_{env['target']}_{env['arch']}{sim_suffix}{threads_suffix}"
 
-for custom_arg in ("build_tests", "args"):
-    if custom_arg in ARGUMENTS:
-        del ARGUMENTS[custom_arg]
+sconsign_base = os.path.abspath(
+    platform_config.sconsign_path(
+        env["platform"],
+        env["target"],
+        env["arch"],
+        threads=bool(env.get("threads", False)),
+        ios_simulator=bool(env.get("ios_simulator", False)),
+    )
+)
+os.makedirs(os.path.dirname(sconsign_base), exist_ok=True)
+SConsignFile(sconsign_base)
+
+if "args" in ARGUMENTS:
+    del ARGUMENTS["args"]
 
 Export("env")
 SConscript(godot_cpp_dir + "/SConstruct", variant_dir=variant_path, duplicate=0)

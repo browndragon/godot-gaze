@@ -70,7 +70,7 @@ See [`docs/platform_matrix.md`](docs/platform_matrix.md) for the per-platform ru
 
 - **macOS (`src/macos/`)**: **Primary dev platform & hardware verified** (`scons tests` 7/7 suites + multi-monitor Retina windowed suites).
 - **Web (`src/web/`)**: **Verified in headless Chrome** (Dedicated Web Worker running `GazePipelineCore` WASM + self-hosted `onnxruntime-web@1.31.1`; CSS `win_px` adapter; `scons tests/web`).
-- **Android (`src/android/`)**: **Emulator verified (`arm64-v8a` API 36)** (`AndroidRuntime` `DisplayMetrics` `xdpi`/`ydpi` + `DisplayServerAndroid` delegation; `scons tests/android_managed` passing).
+- **Android (`src/android/`)**: **Emulator verified (`arm64-v8a` API 36)** (`AndroidRuntime` `DisplayMetrics` `xdpi`/`ydpi` + `DisplayServerAndroid` delegation; `scons tests/android` passing).
 - **iOS (`src/ios/`)**: **Native Simulator verified (`arm64-simulator`), full `.app` blocked upstream** (iOS 15+ `UIWindowScene` backing pixels; `test_native.ios.simulator.arm64` passing `165/165` + `.xcframework` `.xcodeproj` export; full simulator link blocked on Godot `4.8.rc1` `ios.zip` `x86_64`/`arm64` slice mismatch).
 - **Linux (`src/linux/`)**: **Container `Xvfb` verified (`arm64`)** (`DisplayServerX11`/`DisplayServerWayland` EDID DPI + client `win_px`; Colima Ubuntu 24.04 `165/165` native + `LinuxTest` under `Xvfb` passing).
 - **Windows (`src/windows/`)**: **Implemented & pure-C++ unit-tested** (`EnumDisplayMonitors` + `Shcore` Per-Monitor DPI + `HWND` client rect + async strided `WMFCamera`; CI `tests/native` automated in Phase 5.6, live Windows PC webcam verification remains a manual hardware QA gate).

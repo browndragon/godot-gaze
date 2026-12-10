@@ -131,27 +131,37 @@ If you want to test and run your compiled binary changes directly inside another
 
 ## 3. Running Automated Tests via SCons
 
-All tests are integrated into SCons and should be run using the following targets:
+All host and cross-platform tests are integrated into SCons under a single canonical hierarchy (`scons tests/...`), backed by modular Python runners in `tools/testing/` and isolated per-variant `.dblite` files under `build/sconsign/`:
 
 ```bash
-# Run the default local suite (python + style + native + benchmark + movies + headless + GUT)
+# Run the default local suite (python + style + native + benchmark + movies + headless + overlay + GUT)
 scons tests
 
-# Run specific test suites:
+# Run specific host suites:
 scons tests/native           # Native C++ doctest unit tests
 scons tests/style            # Static architectural/coordinate-space rules
 scons tests/python           # Pytest unit tests
 scons tests/godot/headless   # Headless GDScript integration tests
 scons tests/godot/gut        # GUT unit test suite
-scons tests/godot_movies     # Recorded trajectory regression tests
+scons tests/godot/overlay    # DebugCamFeed overlay robustness & leak tests
+scons tests/godot/movies     # Recorded trajectory regression tests
 scons tests/benchmark        # Accuracy benchmark vs. golden baseline
-scons tests/godot/windowed   # Windowed GPU/coordinate GDScript tests (run sequentially)
-scons tests/web              # Web Worker + exported Godot Chrome E2E tests
-scons tests/android          # Android device/emulator tests
-scons tests/android_managed  # Managed Android emulator E2E harness
+scons tests/godot/windowed   # Windowed GPU/coordinate GDScript tests (serialized)
+
+# Run cross-platform suites (each auto-builds its target binary, stages fixtures, exports, and executes):
+scons tests/web              # tests/web/sidecar (4-model Worker) + tests/web/godot (WebTest Chrome E2E)
+scons tests/android          # tests/android/godot (arm64 build + APK export + headless AVD E2E)
+scons tests/ios              # tests/ios/native (iOS Simulator doctest) + tests/ios/export (.xcodeproj)
+                             # (tests/ios/godot is opt-in until Godot 4.8 ships matching simulator slices)
+scons tests/linux            # tests/linux/native + tests/linux/godot (Docker + Xvfb on non-Linux hosts)
+
+# Aggregate suites:
+scons tests/cross            # All cross-platform suites supported on the host OS
+scons tests/all              # Full local release gate (tests + tests/godot/windowed + tests/cross)
 ```
 
-- Running a test target redirects its output to `build/tests/logs/tests.<target>.log` and mirrors it to the terminal.
+- When adding a new platform test suite, add a runner module under `tools/testing/<platform>.py` using `tools/testing/common.py` (`stage_test_resources`, `run_scons_subbuild`, `export_godot_preset`, `assert_e2e_log`) and register `tests/<platform>/*` aliases in `tests/SConscript` rather than adding standalone shell scripts in `scripts/`.
+- Running any test target redirects its output to `build/tests/logs/tests.<target>.log` and mirrors it to the terminal.
 - Benchmark reports comparing execution to checked-in baselines are written to `build/tests/artifacts/gaze_benchmark_report.md`.
 - SCons fails the build if error tolerances shift beyond established limits.
 

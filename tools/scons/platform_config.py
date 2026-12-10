@@ -72,6 +72,13 @@ def ort_lib_suffix(platform):
     }.get(platform, ".so")
 
 
+def sconsign_path(platform, target, arch, threads=False, ios_simulator=False):
+    """Return a variant-scoped SConsignFile base path under build/sconsign/."""
+    sim_suffix = "_simulator" if (platform == "ios" and ios_simulator) else ""
+    threads_suffix = "_threads" if threads else "_nothreads"
+    return os.path.join("build", "sconsign", f"{platform}_{target}_{arch}{sim_suffix}{threads_suffix}")
+
+
 def target_library_path(platform, target, arch, threads=False, ios_simulator=False):
     """Return the SCons target path passed to SharedLibrary/StaticLibrary."""
     suffix = shared_lib_suffix(platform)

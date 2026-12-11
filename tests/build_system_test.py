@@ -464,6 +464,8 @@ def test_ci_workflow_is_tag_only_release_gate():
     mac_match = re.search(r"(?ms)^  release-macos:\n(.*?)(?=^  \S|\Z)", text)
     assert mac_match is not None, "Workflow missing 'release-macos' job"
     mac_block = mac_match.group(1)
+    assert "macos.universal.zip" not in mac_block, "release-macos must not fetch removed macos.universal.zip"
+    assert "macos.arm64.zip" in mac_block, "release-macos must fetch macos.arm64.zip"
     debug_idx = mac_block.find("target=template_debug")
     release_idx = mac_block.find("target=template_release")
     assert debug_idx != -1 and release_idx != -1, "release-macos must build both debug and release targets"
@@ -471,9 +473,23 @@ def test_ci_workflow_is_tag_only_release_gate():
         "release-macos must build template_release last so stripped libonnxruntime.dylib is not overwritten"
     )
 
+    ios_match = re.search(r"(?ms)^  release-ios:\n(.*?)(?=^  \S|\Z)", text)
+    assert ios_match is not None, "Workflow missing 'release-ios' job"
+    ios_block = ios_match.group(1)
+    ios_debug_idx = ios_block.find("target=template_debug")
+    ios_release_idx = ios_block.find("target=template_release")
+    assert ios_debug_idx != -1 and ios_release_idx != -1, "release-ios must build both debug and release targets"
+    assert ios_debug_idx < ios_release_idx, "release-ios must build template_release last for stripped onnxruntime.xcframework"
+    assert "platform=ios target=template_debug ios_simulator=yes arch=arm64 tests/ios/native" in ios_block, (
+        "release-ios must invoke tests/ios/native with platform=ios so SCons does not build macOS ORT"
+    )
+
     web_match = re.search(r"(?ms)^  release-web:\n(.*?)(?=^  \S|\Z)", text)
     assert web_match is not None and "threads=yes" not in web_match.group(1), (
         "release-web must omit threads=yes builds from release artifacts"
+    )
+    assert re.search(r"(?ms)^\s+needs:\n(?:\s+-\s+\S+\n)*\s+-\s+release-linux\b", web_match.group(1)), (
+        "release-web must depend on release-linux for host export library"
     )
     android_match = re.search(r"(?ms)^  release-android:\n(.*?)(?=^  \S|\Z)", text)
     assert android_match is not None and "x86_64" not in android_match.group(1), (

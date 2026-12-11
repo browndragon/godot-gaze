@@ -280,4 +280,4 @@ env.Alias("web/worker", web_worker_bundle)
 if env["platform"] == "web":
     env.Default(web_worker_bundle)
 
-SConscript("tests/SConscript", exports="core_env env library target_lib gaze_variant_dir web_worker_bundle")
+SConscript("tests/SConscript", exports="core_env env library target_lib gaze_variant_dir web_worker_bundle variant_path")

@@ -134,7 +134,11 @@ FINAL_ARGS=()
 
 # 1. Project path
 if [[ -d "$PROJECT_PATH" ]]; then
-    PROJECT_PATH="$(cd "$PROJECT_PATH" && pwd)"
+    if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+        PROJECT_PATH="$(cd "$PROJECT_PATH" && pwd -W)"
+    else
+        PROJECT_PATH="$(cd "$PROJECT_PATH" && pwd)"
+    fi
 fi
 FINAL_ARGS+=("--path" "$PROJECT_PATH")
 

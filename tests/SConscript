@@ -1,7 +1,7 @@
 # tests/SConscript
 # Child SConscript defining all test compilation and execution targets.
 
-Import("core_env env library target_lib gaze_variant_dir web_worker_bundle")
+Import("core_env env library target_lib gaze_variant_dir web_worker_bundle variant_path")
 
 platform_str = env["platform"]
 if env["platform"] == "ios" and env.get("ios_simulator", False):
@@ -121,7 +121,22 @@ def run_command_and_log(target, source, env):
     from tools.testing.common import find_binary
 
     resolved_cmd = list(cmd)
-    if resolved_cmd and not os.path.isabs(resolved_cmd[0]) and os.path.sep not in resolved_cmd[0]:
+    if sys.platform == "win32" and resolved_cmd and resolved_cmd[0].endswith(".sh"):
+        bash_bin = None
+        for git_bash in (
+            "C:/Program Files/Git/bin/bash.exe",
+            "C:/Program Files/Git/usr/bin/bash.exe",
+        ):
+            if os.path.isfile(git_bash):
+                bash_bin = git_bash
+                break
+        if bash_bin is None:
+            try:
+                bash_bin = find_binary("bash", env=run_env)
+            except FileNotFoundError:
+                bash_bin = "bash"
+        resolved_cmd = [bash_bin] + resolved_cmd
+    elif resolved_cmd and not os.path.isabs(resolved_cmd[0]) and os.path.sep not in resolved_cmd[0]:
         try:
             resolved_cmd[0] = find_binary(resolved_cmd[0], env=run_env)
         except FileNotFoundError:
@@ -192,7 +207,17 @@ VariantDir("#" + gaze_variant_dir + "/tests", "#tests", duplicate=0)
 
 # Clone core_env into test_env so test-only include paths never leak back into core_objs/native_objs
 test_env = core_env.Clone()
-test_env.Append(CPPPATH=["#src/macos", "#src/windows", "#thirdparty/doctest", "#thirdparty/stb", "#thirdparty/godot-cpp/include", "#thirdparty/godot-cpp/gen/include"])
+test_env.Append(
+    CPPPATH=[
+        "#src/macos",
+        "#src/windows",
+        "#thirdparty/doctest",
+        "#thirdparty/stb",
+        "#thirdparty/godot-cpp/include",
+        "#" + variant_path + "/gen/include",
+        "#thirdparty/godot-cpp/gdextension",
+    ]
+)
 
 # Configure native test target binaries (only on non-web platforms)
 if env["platform"] != "web":
@@ -219,12 +244,15 @@ if env["platform"] != "web":
     test_objs.extend(_compile_test_layer(sources.native_sources(env["platform"], repo_root)))
     test_objs.extend(_compile_test_layer(sources.platform_core_sources(env["platform"], repo_root)))
 
+    gdext_iface_hdr = File("#" + variant_path + "/gen/include/gdextension_interface.h")
     for f in Glob("#tests/test_*.cpp"):
         if os.path.basename(str(f)) == "test_main.cpp":
             continue
         rel_path = os.path.relpath(f.abspath, Dir("#tests").abspath)
         obj_file = "#" + os.path.join(gaze_variant_dir, "tests", rel_path.replace(".cpp", test_env["OBJSUFFIX"]))
-        test_objs.append(test_env.Object(target=obj_file, source=f))
+        obj = test_env.Object(target=obj_file, source=f)
+        test_env.Depends(obj, gdext_iface_hdr)
+        test_objs.append(obj)
 
     exe_suffix = ".exe" if env["platform"] == "windows" else ""
     target_test_bin = "#" + f"build/tests/test_native.{platform_str}.{env['arch']}{exe_suffix}"

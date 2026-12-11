@@ -351,3 +351,115 @@ def test_no_legacy_platform_test_shell_scripts():
     for name in retired:
         assert not (scripts_dir / name).exists(), f"Retired script still exists: {scripts_dir / name}"
 
+
+def test_classref_contains_only_registered_gdclasses():
+    import re
+
+    gdclasses: set[str] = set()
+    for header_dir in (REPO_ROOT / "src" / "godot", REPO_ROOT / "src" / "web"):
+        for header in header_dir.glob("*.hpp"):
+            text = header.read_text(encoding="utf-8")
+            for m in re.finditer(r"GDCLASS\(\s*([A-Za-z0-9_]+)\s*,", text):
+                gdclasses.add(m.group(1))
+
+    classref_dir = REPO_ROOT / "project" / "docs" / "classref"
+    xml_names = {p.stem for p in classref_dir.glob("*.xml")}
+    assert xml_names, "Expected generated classref XML files"
+    leaked = sorted(xml_names - gdclasses)
+    assert not leaked, f"Internal non-GDCLASS XML files leaked into classref: {leaked}"
+
+
+def test_sources_ssot_isolates_platforms():
+    from tools.scons import sources
+
+    for plat in ("macos", "ios", "linux", "windows", "android", "web"):
+        cpp_with_godot = sources.cpppath_for_platform(plat, include_godot=True)
+        cpp_core = sources.cpppath_for_platform(plat, include_godot=False)
+        assert "#src/godot" in cpp_with_godot
+        assert "#src/godot" not in cpp_core
+        for other_plat, other_dirs in sources.PLATFORM_INCLUDE_DIRS.items():
+            if other_plat == plat:
+                for d in other_dirs:
+                    assert d in cpp_with_godot
+            else:
+                for d in other_dirs:
+                    if d not in sources.PLATFORM_INCLUDE_DIRS[plat]:
+                        assert d not in cpp_with_godot, f"{d} leaked into {plat} CPPPATH"
+
+    assert "src/apple/avf_camera.mm" in sources.platform_core_sources("macos", REPO_ROOT)
+    assert "src/macos/avf_device_macos.mm" in sources.platform_core_sources("macos", REPO_ROOT)
+    assert "src/ios/avf_device_ios.mm" not in sources.platform_core_sources("macos", REPO_ROOT)
+    assert "src/ios/avf_device_ios.mm" in sources.platform_core_sources("ios", REPO_ROOT)
+    assert "src/macos/avf_device_macos.mm" not in sources.platform_core_sources("ios", REPO_ROOT)
+
+    assert "src/native/platform_ort_default.cpp" in sources.native_sources("macos", REPO_ROOT)
+    assert "src/native/platform_ort_default.cpp" not in sources.native_sources("android", REPO_ROOT)
+    assert "src/native/platform_ort_default.cpp" not in sources.native_sources("windows", REPO_ROOT)
+    assert "src/android/platform_ort.cpp" in sources.platform_core_sources("android", REPO_ROOT)
+
+    web_godot = sources.godot_sources("web", REPO_ROOT)
+    assert "src/web/gaze_worker_core.cpp" not in web_godot
+    assert "src/web/web_binding_state.cpp" in web_godot
+    assert "src/web/gaze_pipeline_runner_web.cpp" in web_godot
+    assert all(not p.endswith("_native.cpp") for p in web_godot)
+
+    mac_godot = sources.godot_sources("macos", REPO_ROOT)
+    assert "src/godot/gaze_pipeline_runner_native.cpp" in mac_godot
+    assert "src/godot/register_platform_native.cpp" in mac_godot
+    assert "src/macos/gaze_display_server_macos.cpp" in mac_godot
+    assert all("/web/" not in p for p in mac_godot)
+
+
+def test_canonical_models_and_dev_assets_exist():
+    model_dir = REPO_ROOT / "project" / "addons" / "godot-gaze" / "models"
+    assert model_dir.is_dir(), f"Model directory not found: {model_dir}"
+    for filename in (
+        "face_detection_yunet_2023mar.ort",
+        "facial-landmarks-35-adas-0002.ort",
+        "open_closed_eye.ort",
+        "gaze-estimation-adas-0002.ort",
+    ):
+        model_path = model_dir / filename
+        assert model_path.is_file() and model_path.stat().st_size > 0, f"Missing or empty ORT model: {model_path}"
+
+    dev_model_dir = REPO_ROOT / "test_assets" / "models"
+    assert dev_model_dir.is_dir(), f"Dev model directory not found: {dev_model_dir}"
+    for filename in ("gaze-estimation-adas-0002.xml", "gaze-estimation-adas-0002.bin"):
+        dev_path = dev_model_dir / filename
+        assert dev_path.is_file() and dev_path.stat().st_size > 0, f"Missing or empty dev model asset: {dev_path}"
+
+
+def test_ci_workflow_is_tag_only_release_gate():
+    import re
+
+    workflow_path = REPO_ROOT / ".github" / "workflows" / "build.yml"
+    text = workflow_path.read_text(encoding="utf-8")
+
+    # Extract top-level `on:` block up to `env:` / `jobs:`
+    m = re.search(r"(?ms)^on:\n(.*?)(?=^\S)", text)
+    assert m is not None, "Workflow missing top-level 'on:' trigger block"
+    on_block = m.group(1)
+
+    assert "pull_request" not in on_block, "Release workflow must not run on pull_request"
+    assert "branches:" not in on_block, "Release workflow must not run on branch pushes"
+    assert "tags:" in on_block and "'v*'" in on_block, "Release workflow must trigger on v* tag pushes"
+    assert "workflow_dispatch:" in on_block, "Release workflow must support workflow_dispatch"
+
+    # Extract `package:` block and verify it gates on all platform release jobs
+    pm = re.search(r"(?ms)^  package:\n(.*?)(?=^  \S|\Z)", text)
+    assert pm is not None, "Workflow missing 'package' job"
+    pkg_block = pm.group(1)
+    for required_job in (
+        "release-macos",
+        "release-linux",
+        "release-windows",
+        "release-web",
+        "release-ios",
+        "release-android",
+    ):
+        assert re.search(rf"(?m)^\s+-\s+{re.escape(required_job)}\s*$", pkg_block), (
+            f"'package' job must depend on '{required_job}'"
+        )
+
+
+

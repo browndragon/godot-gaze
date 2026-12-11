@@ -26,7 +26,7 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
   - Persist and reload `GazeDeviceProfile` using standard Godot `ResourceSaver` and `ResourceLoader` `.tres` serialization at one canonical `user://` path configured by a single `ProjectSettings` key (retiring legacy `.cfg` paths).
   - Automatically load the saved `GazeDeviceProfile` into `GazeServer` on application launch when present (otherwise falling back to `GazeDeviceProfile::create_system_guess()`), and allow hot-swapping updated profiles via `GazeServer.set_device_profile(...)`.
 - **Explicit Scope Boundaries**:
-  - **Biomechanical Gaze Calibration Excluded**: Per [`docs/rejected_designs.md`](docs/rejected_designs.md) and repeated empirical evaluations (see [`docs/gaze_model_evaluation.md`](docs/gaze_model_evaluation.md)), multi-point corner gaze/OLS bias calibration (`BioCalibration`, `corner_gaze_step.gd`) is out of scope and should be retired — webcam/model signal limits cannot be reliably corrected by per-user angular offsets.
+  - **Biomechanical Gaze Calibration Excluded**: Per [`docs/rejected_designs.md`](docs/rejected_designs.md) and repeated empirical evaluations (see [`docs/gaze_model_evaluation.md`](docs/gaze_model_evaluation.md)), multi-point corner gaze/OLS bias calibration (`BioCalibration`, `corner_gaze_step.gd`) is out of scope and should be retired -- webcam/model signal limits cannot be reliably corrected by per-user angular offsets.
   - **Camera FOV Geometry Wizard (Optional Future Backlog)**: Estimating camera HFOV physically may be explored later if needed, but is not currently required.
 
 ## 4. Native Dependency Isolation & OpenCV Removal [DONE]
@@ -46,8 +46,8 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 
 ## 7. CI/CD Cross-Platform Compilation, Testing & Release Pipeline [DONE]
 
-- **Objective**: Keep one unified GitHub Actions workflow (`.github/workflows/build.yml`) running tight/cheap CI tests on PRs/`main` and full multiplatform release builds (`template_debug`/`template_release`) + per-platform and combined zip packaging on `v*` tags.
-- **Status**: Completed. Automated tests run across macOS (`scons tests`), Linux (`tests/native`, `tests/python`, `tests/style`), Windows (`tests/native`), and Web (`tests/web/sidecar`), while `v*` tags build all six targets (including multi-slice iOS `.xcframework`s) and validate outputs via `scripts/package_release.py`.
+- **Objective**: Keep one unified GitHub Actions workflow (`.github/workflows/build.yml`) triggered solely on `v*` tag pushes and `workflow_dispatch` (never PRs or regular branch pushes) to build `template_debug`/`template_release` binaries and gate release packaging on the local + platform test superset.
+- **Status**: Completed. Automated release jobs run `scons tests`, portable `--rendering-driver opengl3` `scons tests/godot/windowed` (including `Xvfb` + `openbox` on Linux), `template_release tests/native`, `scons platform=web tests/web`, and `scons tests/ios/native` across all target architectures (plus Android `arm64`/`x86_64` builds), gating `scripts/package_release.py` packaging.
 
 ## 8. Zero-Copy Native Capture & Sparse Lazy Sampling [DONE]
 
@@ -75,10 +75,10 @@ See [`docs/platform_matrix.md`](docs/platform_matrix.md) for the per-platform ru
 - **Linux (`src/linux/`)**: **Container `Xvfb` verified (`arm64`)** (`DisplayServerX11`/`DisplayServerWayland` EDID DPI + client `win_px`; Colima Ubuntu 24.04 `165/165` native + `LinuxTest` under `Xvfb` passing).
 - **Windows (`src/windows/`)**: **Implemented & pure-C++ unit-tested** (`EnumDisplayMonitors` + `Shcore` Per-Monitor DPI + `HWND` client rect + async strided `WMFCamera`; CI `tests/native` automated in Phase 5.6, live Windows PC webcam verification remains a manual hardware QA gate).
 
-## 9. Simplify Backend Directory Layouts
+## 9. Simplify Backend Directory Layouts [DONE / SUPERSEDED]
 
-- **Objective**: Consolidate target-specific platform backends (e.g. moving target-specific backends out of custom sub-folders and putting them directly in the native source folder with platform suffixes, e.g. `*.windows.cpp`, `*.macos.cpp`).
-- **Status**: Backlog. Tracked for future platform organization refactors.
+- **Objective**: Isolate platform-specific implementations cleanly without inline `#ifdef`/`#if` conditionals.
+- **Status**: Completed via `tools/scons/sources.py` (Single Source of Truth for SCons source & include selection) pairing dedicated per-platform directories (`src/apple/`, `src/macos/`, `src/ios/`, `src/linux/`, `src/windows/`, `src/android/`, `src/web/`) with `tests/test_style.py` Rule 4 banning inline preprocessor conditionals across `src/` outside allowlisted macros.
 
 ## 10. Audience-Specific Documentation & Testing Roadmap
 

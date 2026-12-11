@@ -34,6 +34,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \\
     patchelf \\
     pkg-config \\
     xvfb \\
+    openbox \\
     x11-utils \\
     libx11-dev \\
     libxrandr-dev \\
@@ -175,6 +176,10 @@ scons platform=linux target=template_debug arch={arch}
                 "-a",
                 "-s",
                 "-screen 0 1920x1080x24 -dpi 96",
+                "bash",
+                "-c",
+                'openbox & wm_pid=$!; trap "kill $wm_pid 2>/dev/null || true" EXIT; sleep 0.3; "$@"',
+                "_",
                 str(exported_bin),
                 "--rendering-driver",
                 "opengl3",
@@ -200,7 +205,7 @@ set -euo pipefail
 cd /workspace/project/exports/linux
 chmod +x "./godot-gaze.{arch}"
 export LD_LIBRARY_PATH="/workspace/project/exports/linux:/workspace/project/addons/godot-gaze/bin/linux/{arch}:/workspace/project/addons/godot-gaze/bin:${{LD_LIBRARY_PATH:-}}"
-xvfb-run -a -s "-screen 0 1920x1080x24 -dpi 96" "./godot-gaze.{arch}" --rendering-driver opengl3 --audio-driver Dummy --mock-camera | tee "/workspace/build/tests/logs/linux_{arch}_xvfb.log"
+xvfb-run -a -s "-screen 0 1920x1080x24 -dpi 96" bash -c 'openbox & wm_pid=$!; trap "kill $wm_pid 2>/dev/null || true" EXIT; sleep 0.3; "./godot-gaze.{arch}" --rendering-driver opengl3 --audio-driver Dummy --mock-camera' | tee "/workspace/build/tests/logs/linux_{arch}_xvfb.log"
 """
         _run_in_docker(docker_bin, image_tag, arch, xvfb_cmd)
         log_text = log_path.read_text(encoding="utf-8")

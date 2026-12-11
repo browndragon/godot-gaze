@@ -134,32 +134,34 @@ If you want to test and run your compiled binary changes directly inside another
 All host and cross-platform tests are integrated into SCons under a single canonical hierarchy (`scons tests/...`), backed by modular Python runners in `tools/testing/` and isolated per-variant `.dblite` files under `build/sconsign/`:
 
 ```bash
-# Run the default local suite (python + style + native + benchmark + movies + headless + overlay + GUT)
+# Run the default local suite (fast, headless, non-focus-stealing: python + style + native + benchmark + movies + headless + overlay + GUT)
 scons tests
 
 # Run specific host suites:
 scons tests/native           # Native C++ doctest unit tests
-scons tests/style            # Static architectural/coordinate-space rules
+scons tests/style            # Static architectural/coordinate-space rules (incl. platform isolation)
 scons tests/python           # Pytest unit tests
 scons tests/godot/headless   # Headless GDScript integration tests
 scons tests/godot/gut        # GUT unit test suite
 scons tests/godot/overlay    # DebugCamFeed overlay robustness & leak tests
 scons tests/godot/movies     # Recorded trajectory regression tests
 scons tests/benchmark        # Accuracy benchmark vs. golden baseline
-scons tests/godot/windowed   # Windowed GPU/coordinate GDScript tests (serialized)
+scons tests/godot/windowed   # Portable windowed GPU/coordinate GDScript tests (--rendering-driver opengl3, serialized)
+scons tests/godot/hardware   # Opt-in physical webcam tests (camera_exit, scene_exit; excluded from tests & tests/all)
 
 # Run cross-platform suites (each auto-builds its target binary, stages fixtures, exports, and executes):
 scons tests/web              # tests/web/sidecar (4-model Worker) + tests/web/godot (WebTest Chrome E2E)
 scons tests/android          # tests/android/godot (arm64 build + APK export + headless AVD E2E)
 scons tests/ios              # tests/ios/native (iOS Simulator doctest) + tests/ios/export (.xcodeproj)
                              # (tests/ios/godot is opt-in until Godot 4.8 ships matching simulator slices)
-scons tests/linux            # tests/linux/native + tests/linux/godot (Docker + Xvfb on non-Linux hosts)
+scons tests/linux            # tests/linux/native + tests/linux/godot (Docker + Xvfb + openbox on non-Linux hosts)
 
 # Aggregate suites:
 scons tests/cross            # All cross-platform suites supported on the host OS
 scons tests/all              # Full local release gate (tests + tests/godot/windowed + tests/cross)
 ```
 
+- Keep all platform-specific native code in dedicated per-platform directories wired via `tools/scons/sources.py` (`src/apple/`, `src/macos/`, `src/ios/`, `src/linux/`, `src/windows/`, `src/android/`, `src/web/`) rather than inline `#ifdef`/`#if` switches; `tests/test_style.py` Rule 4 enforces zero inline preprocessor conditionals across `src/` outside the narrow allowlist.
 - When adding a new platform test suite, add a runner module under `tools/testing/<platform>.py` using `tools/testing/common.py` (`stage_test_resources`, `run_scons_subbuild`, `export_godot_preset`, `assert_e2e_log`) and register `tests/<platform>/*` aliases in `tests/SConscript` rather than adding standalone shell scripts in `scripts/`.
 - Running any test target redirects its output to `build/tests/logs/tests.<target>.log` and mirrors it to the terminal.
 - Benchmark reports comparing execution to checked-in baselines are written to `build/tests/artifacts/gaze_benchmark_report.md`.
@@ -181,15 +183,13 @@ The documentation will be generated in `docs/doxygen/html/index.html`.
 
 ## 5. Release Guidelines & GitHub Workflows
 
-Releases are fully automated via GitHub Actions to ensure consistent multiplatform builds.
+Releases are automated via GitHub Actions on release tags only to keep workflow spend focused on release verification.
 
 ### Triggering a Pre-compiled Release
-- **Tag-based Release (Production)**: When you push a git tag starting with `v` (e.g. `v1.0.0`), the compile and package workflow `.github/workflows/build.yml` is automatically triggered.
-- **Workflow Dispatch (Manual)**: You can also run the build workflow manually from the **Actions** tab of the GitHub repository.
+- **Tag-based Release (Production)**: When you push a git tag starting with `v` (e.g. `v1.0.0`), `.github/workflows/build.yml` runs automatically.
+- **Workflow Dispatch (Manual)**: You can also trigger `.github/workflows/build.yml` manually from the **Actions** tab of the GitHub repository.
 
 ### Release Artifact Packaging
-On `v*` tag pushes and `workflow_dispatch`, `.github/workflows/build.yml` compiles `template_debug` and `template_release` binaries for macOS, Windows, Linux (`x86_64` and `arm64`), Android (`arm64` and `x86_64`), iOS (multi-slice `.xcframework`s), and Web, downloads and converts the 4 canonical `.ort` models, validates everything with `scripts/package_release.py`, and publishes per-platform zips (`godot-gaze-<platform>.zip`) plus `godot-gaze-all.zip`.
-
-On pull requests and `main` pushes, the same workflow runs tight CI test jobs across macOS (`scons tests`), Linux (`tests/native`, `tests/python`, `tests/style`), Windows (`tests/native`), and Web (`tests/web/sidecar`).
+On `v*` tag pushes and `workflow_dispatch` only (never on PRs or regular branch pushes), `.github/workflows/build.yml` compiles `template_debug` and `template_release` binaries and runs the local + platform test superset across macOS (`tests`, `tests/godot/windowed`, `template_release tests/native`), Linux `x86_64`/`arm64` (`tests`, `Xvfb` + `openbox` `tests/godot/windowed`, `template_release tests/native`), Windows (`tests`, `tests/godot/windowed`, `template_release tests/native`), Web (4 WASM variants + `tests/web`), iOS (dual-slice `.xcframework`s + `tests/ios/native`), and Android (`arm64` and `x86_64`). Passing all platform jobs gates the `package` job, which downloads and prunes the 4 canonical `.ort` models, validates everything with `scripts/package_release.py`, and publishes per-platform zips (`godot-gaze-<platform>.zip`) plus `godot-gaze-all.zip`.
 
 To update or swap neural models locally cleanly, edit `scripts/download_models.sh` / `scripts/convert_model.py` and re-run `./scripts/download_models.sh` so only the canonical `.ort` models and `required_operators.config` remain in `project/addons/godot-gaze/models/`.

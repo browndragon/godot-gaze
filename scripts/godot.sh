@@ -5,8 +5,8 @@
 set -euo pipefail
 
 # 1. Locate Godot executable
-GODOT_BIN=""
-if [[ "$OSTYPE" == "darwin"* ]]; then
+GODOT_BIN="${GODOT_BIN:-}"
+if [[ -z "$GODOT_BIN" && "$OSTYPE" == "darwin"* ]]; then
     MACOS_GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
     if [[ -f "$MACOS_GODOT" ]]; then
         GODOT_BIN="$MACOS_GODOT"
@@ -153,6 +153,11 @@ fi
 if [[ "$OSTYPE" == "darwin"* && ! -w "$HOME/Library/Application Support" ]]; then
     export HOME="${TMPDIR:-/tmp}/godot_test_home"
     mkdir -p "$HOME"
+fi
+
+if [[ -f "$PROJECT_PATH/addons/godot-gaze/gaze.gdextension" && ! -f "$PROJECT_PATH/.godot/extension_list.cfg" && ! " ${GODOT_ARGS[*]:-} " =~ " --import " ]]; then
+    echo "Bootstrapping Godot project cache via --import..."
+    "$GODOT_BIN" --headless --path "$PROJECT_PATH" --import
 fi
 
 # 3. Script flag precedence (-s arg, --notest, or default to GUT)

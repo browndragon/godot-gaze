@@ -38,15 +38,32 @@ def _ensure_ort_submodule_and_ops_config(model_dir="project/addons/godot-gaze/mo
     return config_dst
 
 
-def _safe_copy_file(src, dst):
-    if os.path.exists(dst):
-        try:
-            if os.path.getsize(src) == os.path.getsize(dst):
-                return
-            os.remove(dst)
-        except Exception:
-            pass
-    shutil.copy2(src, dst)
+def _atomic_stage_file(src, dst, post_hook=None):
+    dst_dir = os.path.dirname(dst)
+    if dst_dir:
+        os.makedirs(dst_dir, exist_ok=True)
+    tmp_path = f"{dst}.tmp.{os.getpid()}"
+    try:
+        shutil.copy2(src, tmp_path)
+        if post_hook is not None:
+            post_hook(tmp_path)
+        os.replace(tmp_path, dst)
+    except Exception:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+        raise
+
+
+def _needs_stage(src, dst, force=False):
+    if force or not os.path.exists(dst):
+        return True
+    try:
+        return os.path.getmtime(src) > os.path.getmtime(dst)
+    except OSError:
+        return True
 
 
 def _assemble_ios_ort_xcframework(expected_lib_path, ios_flavor, arch, target):
@@ -80,7 +97,11 @@ def setup_onnxruntime(env):
     ort_lib_name = "onnxruntime"
     ort_config = "MinSizeRel"
 
-    config_dst = _ensure_ort_submodule_and_ops_config()
+    no_exec = bool(getattr(env, "GetOption", lambda _k: False)("no_exec"))
+    if not no_exec:
+        config_dst = _ensure_ort_submodule_and_ops_config()
+    else:
+        config_dst = os.path.join("project", "addons", "godot-gaze", "models", "required_operators.config")
     ios_sim = platform == "ios" and bool(env.get("ios_simulator", False))
     ort_sim_suffix = "_simulator" if ios_sim else ""
     ort_build_dir = ensure_ort_build_dir(f"build/ort/{platform}_{arch}{ort_sim_suffix}")
@@ -117,16 +138,15 @@ def setup_onnxruntime(env):
         out_dir = "project/addons/godot-gaze/bin"
 
     staged_lib_path = os.path.join(out_dir, f"{prefix}{ort_lib_name}{suffix}")
-    if os.path.exists(staged_lib_path) and not os.path.exists(expected_lib_path):
+    if os.path.exists(staged_lib_path) and not os.path.exists(expected_lib_path) and not no_exec:
         print(f"[SCons] Restoring {expected_lib_path} from {staged_lib_path} to avoid redundant build...")
-        os.makedirs(os.path.dirname(expected_lib_path), exist_ok=True)
-        shutil.copy2(staged_lib_path, expected_lib_path)
+        _atomic_stage_file(staged_lib_path, expected_lib_path)
         if platform == "windows":
             target_imp = os.path.join(out_dir, f"{ort_lib_name}.lib")
             if os.path.exists(target_imp):
-                shutil.copy2(target_imp, expected_import_lib_path)
+                _atomic_stage_file(target_imp, expected_import_lib_path)
 
-    if not os.path.exists(expected_lib_path):
+    if not os.path.exists(expected_lib_path) and not no_exec:
         print(f"[SCons] {expected_lib_path} not found. Starting ONNX Runtime custom build...")
         ep_flags = ["--use_xnnpack"]
         if platform == "android":
@@ -217,7 +237,10 @@ def setup_onnxruntime(env):
     if platform == "windows" and expected_import_lib_path == nested_imp:
         env.Append(LIBPATH=["#" + os.path.join(ort_build_dir, ort_config, ort_config)])
     elif platform == "ios":
-        staged_dir = _assemble_ios_ort_xcframework(expected_lib_path, ios_flavor, arch, env["target"])
+        if no_exec:
+            staged_dir = os.path.join("build", "ios", ios_flavor, arch)
+        else:
+            staged_dir = _assemble_ios_ort_xcframework(expected_lib_path, ios_flavor, arch, env["target"])
         env.Append(LIBPATH=["#" + staged_dir])
     else:
         env.Append(LIBPATH=["#" + os.path.join(ort_build_dir, ort_config)])
@@ -225,22 +248,48 @@ def setup_onnxruntime(env):
 
     if platform == "macos":
         env.Append(LINKFLAGS=["-Wl,-rpath,@loader_path"])
+    elif platform == "linux":
+        rpaths = ["-Wl,-rpath,$ORIGIN"]
+        if arch != "x86_64":
+            rpaths.append(f"-Wl,-rpath,$ORIGIN/linux/{arch}")
+        env.Append(LINKFLAGS=rpaths)
+
+    if no_exec:
+        return
+
+    if platform == "macos":
         os.makedirs(out_dir, exist_ok=True)
         dylib_path = os.path.join(out_dir, f"{prefix}{ort_lib_name}{suffix}")
+        is_release = env["target"] == "template_release"
 
         subprocess.run(["install_name_tool", "-id", "@rpath/libonnxruntime.dylib", expected_lib_path], check=False)
-        _safe_copy_file(expected_lib_path, dylib_path)
-        print(f"[SCons] Copied {expected_lib_path} to {out_dir}")
-        subprocess.run(["install_name_tool", "-id", "@rpath/libonnxruntime.dylib", dylib_path], check=False)
-        subprocess.run(["codesign", "-s", "-", "--force", dylib_path], check=False)
+
+        def _post_macos_ort(tmp_path, strip_local=False):
+            subprocess.run(["install_name_tool", "-id", "@rpath/libonnxruntime.dylib", tmp_path], check=False)
+            if strip_local:
+                subprocess.run(["strip", "-x", tmp_path], check=False)
+            subprocess.run(["codesign", "-s", "-", "--force", tmp_path], check=False)
+
+        if _needs_stage(expected_lib_path, dylib_path, force=is_release):
+            _atomic_stage_file(
+                expected_lib_path,
+                dylib_path,
+                post_hook=lambda tmp: _post_macos_ort(tmp, strip_local=is_release),
+            )
+            print(f"[SCons] Copied {expected_lib_path} to {out_dir}")
+            if is_release:
+                print(f"[SCons] Stripped local symbols from {dylib_path}.")
 
         test_dir = "build/tests"
         os.makedirs(test_dir, exist_ok=True)
         test_dylib = os.path.join(test_dir, f"{prefix}{ort_lib_name}{suffix}")
-        _safe_copy_file(expected_lib_path, test_dylib)
-        subprocess.run(["install_name_tool", "-id", "@rpath/libonnxruntime.dylib", test_dylib], check=False)
-        subprocess.run(["codesign", "-s", "-", "--force", test_dylib], check=False)
-        print(f"[SCons] Copied and signed {expected_lib_path} in {test_dir} for macOS SIP compliance")
+        if _needs_stage(expected_lib_path, test_dylib):
+            _atomic_stage_file(
+                expected_lib_path,
+                test_dylib,
+                post_hook=lambda tmp: _post_macos_ort(tmp, strip_local=False),
+            )
+            print(f"[SCons] Copied and signed {expected_lib_path} in {test_dir} for macOS SIP compliance")
 
         # Remove any stale versioned symlink in addon bin/ so release packages stay clean
         stale_v1 = os.path.join(out_dir, "libonnxruntime.1.dylib")
@@ -249,26 +298,26 @@ def setup_onnxruntime(env):
                 os.remove(stale_v1)
             except Exception:
                 pass
-
-        if env["target"] == "template_release":
-            print(f"[SCons] Stripping local symbols from {dylib_path}...")
-            subprocess.run(["strip", "-x", dylib_path], check=False)
-            subprocess.run(["codesign", "-s", "-", "--force", dylib_path], check=False)
     elif platform in ("linux", "android"):
-        if platform == "linux":
-            rpaths = ["-Wl,-rpath,$ORIGIN"]
-            if arch != "x86_64":
-                rpaths.append(f"-Wl,-rpath,$ORIGIN/linux/{arch}")
-            env.Append(LINKFLAGS=rpaths)
         os.makedirs(out_dir, exist_ok=True)
         dst_ort = os.path.join(out_dir, f"{prefix}{ort_lib_name}{suffix}")
-        if platform == "linux" and shutil.which("patchelf"):
-            subprocess.run(["patchelf", "--set-soname", "libonnxruntime.so", expected_lib_path], check=False)
-        shutil.copy2(expected_lib_path, dst_ort)
-        if platform == "linux" and shutil.which("patchelf"):
-            subprocess.run(["patchelf", "--set-soname", "libonnxruntime.so", dst_ort], check=False)
+
+        def _post_linux_ort(tmp_path):
+            if platform == "linux" and shutil.which("patchelf"):
+                subprocess.run(["patchelf", "--set-soname", "libonnxruntime.so", tmp_path], check=False)
+
+        if _needs_stage(expected_lib_path, dst_ort):
+            _atomic_stage_file(expected_lib_path, dst_ort, post_hook=_post_linux_ort)
     elif platform == "windows":
         os.makedirs(out_dir, exist_ok=True)
-        shutil.copy2(expected_lib_path, os.path.join(out_dir, f"{prefix}{ort_lib_name}{suffix}"))
-        if os.path.exists(expected_import_lib_path):
-            shutil.copy2(expected_import_lib_path, os.path.join(out_dir, f"{ort_lib_name}.lib"))
+        dst_dll = os.path.join(out_dir, f"{prefix}{ort_lib_name}{suffix}")
+        if _needs_stage(expected_lib_path, dst_dll):
+            _atomic_stage_file(expected_lib_path, dst_dll)
+
+        test_dll = os.path.join("build", "tests", f"{prefix}{ort_lib_name}{suffix}")
+        if _needs_stage(expected_lib_path, test_dll):
+            _atomic_stage_file(expected_lib_path, test_dll)
+
+        dst_imp = os.path.join(out_dir, f"{ort_lib_name}.lib")
+        if os.path.exists(expected_import_lib_path) and _needs_stage(expected_import_lib_path, dst_imp):
+            _atomic_stage_file(expected_import_lib_path, dst_imp)

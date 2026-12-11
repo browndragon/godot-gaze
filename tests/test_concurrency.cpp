@@ -179,7 +179,7 @@ TEST_CASE("Pool multi-threaded checkout and release stress") {
                 FrameBuffer* frame = pool.take();
                 if (frame) {
                     frame->sequence = ++seq;
-                    std::this_thread::sleep_for(std::chrono::microseconds(50));
+                    std::this_thread::yield();
                     pool.release(frame);
                     successful_passes.fetch_add(1, std::memory_order_relaxed);
                 } else {

@@ -89,6 +89,51 @@ def test_onnxruntime_non_macos_preserves_macos_dylib(tmp_path):
     assert macos_dylib.read_bytes() == b"fake-macos-ort"
 
 
+def test_atomic_stage_file_preserves_existing_inode_on_replacement(tmp_path):
+    from tools.scons import onnxruntime
+
+    src = tmp_path / "src.so"
+    dst = tmp_path / "dst.so"
+    src.write_bytes(b"new-ort-payload")
+    dst.write_bytes(b"old-ort-payload")
+
+    with open(dst, "rb") as open_handle:
+        onnxruntime._atomic_stage_file(str(src), str(dst), post_hook=lambda p: Path(p).write_bytes(b"patched-ort"))
+        assert open_handle.read() == b"old-ort-payload"
+
+    assert dst.read_bytes() == b"patched-ort"
+    assert not any(tmp_path.glob("dst.so.tmp.*"))
+
+
+def test_setup_onnxruntime_no_exec_does_not_touch_files(tmp_path, monkeypatch):
+    from tools.scons import onnxruntime
+
+    monkeypatch.chdir(tmp_path)
+    ort_dir = tmp_path / "build" / "ort" / "linux_x86_64" / "MinSizeRel"
+    ort_dir.mkdir(parents=True)
+    src_ort = ort_dir / "libonnxruntime.so"
+    src_ort.write_bytes(b"fresh-ort")
+
+    bin_dir = tmp_path / "project" / "addons" / "godot-gaze" / "bin"
+    bin_dir.mkdir(parents=True)
+    dst_ort = bin_dir / "libonnxruntime.so"
+    dst_ort.write_bytes(b"staged-ort")
+
+    class _MockEnv(dict):
+        def Append(self, **kwargs):
+            for k, v in kwargs.items():
+                self.setdefault(k, []).extend(v)
+
+        def GetOption(self, name):
+            return name == "no_exec"
+
+    env = _MockEnv(platform="linux", arch="x86_64", target="template_debug", ENV={"PATH": ""})
+    onnxruntime.setup_onnxruntime(env)
+
+    assert dst_ort.read_bytes() == b"staged-ort"
+    assert any("rpath" in flag for flag in env.get("LINKFLAGS", []))
+
+
 def _create_mock_addon(tmp_path: Path) -> Path:
     addon_dir = tmp_path / "project" / "addons" / "godot-gaze"
     bin_dir = addon_dir / "bin"
@@ -319,10 +364,11 @@ def test_scons_test_target_hierarchy_and_log_paths():
             text=True,
         )
         assert proc.returncode == 0, f"scons -n {target} failed:\n{proc.stderr}\n{proc.stdout}"
-        assert "tests/build/tests/logs/" not in proc.stdout, (
+        stdout_norm = proc.stdout.replace("\\", "/")
+        assert "tests/build/tests/logs/" not in stdout_norm, (
             f"Misplaced tests/build/tests/logs/ path found for {target}:\n{proc.stdout}"
         )
-        assert "build/tests/logs/" in proc.stdout, (
+        assert "build/tests/logs/" in stdout_norm, (
             f"Expected build/tests/logs/ path missing for {target}:\n{proc.stdout}"
         )
 

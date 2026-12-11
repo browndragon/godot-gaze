@@ -1814,13 +1814,13 @@ TEST_CASE("Platform Native Display Metrics Hardware Sanity")
     CHECK(metrics.scale_factor >= 0.5);
     CHECK(metrics.scale_factor <= 4.0);
 
-    // Pixel pitch must be realistic (0.05 mm/pt to 0.50 mm/pt)
+    // Pixel pitch must be realistic (0.05 mm/pt to 1.00 mm/pt, covering HiDPI laptops up to large TVs and CI virtual displays)
     double pitch_x = metrics.width_mm / metrics.pixel_width;
     double pitch_y = metrics.height_mm / metrics.pixel_height;
     CHECK(pitch_x >= 0.05);
-    CHECK(pitch_x <= 0.50);
+    CHECK(pitch_x <= 1.00);
     CHECK(pitch_y >= 0.05);
-    CHECK(pitch_y <= 0.50);
+    CHECK(pitch_y <= 1.00);
 }
 
 TEST_CASE("Platform Native Window Rect Sanity")

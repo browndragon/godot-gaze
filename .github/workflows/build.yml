@@ -296,11 +296,12 @@ jobs:
           curl -fsSL -o godot_win.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_win64.exe.zip"
           python -m zipfile -e godot_win.zip .
           rm -f godot_win.zip
-          cp "Godot_v${GODOT_VERSION}_win64_console.exe" godot.exe
 
       - name: Put Godot on PATH
         shell: bash
-        run: echo 'C:\godot-ci' >> "$GITHUB_PATH"
+        run: |
+          echo 'C:\godot-ci' >> "$GITHUB_PATH"
+          echo "GODOT_BIN=C:/godot-ci/Godot_v${GODOT_VERSION}_win64_console.exe" >> "$GITHUB_ENV"
 
       - name: Clean Pre-Existing Binaries
         shell: bash

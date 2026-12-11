@@ -97,9 +97,12 @@ def test_atomic_stage_file_preserves_existing_inode_on_replacement(tmp_path):
     src.write_bytes(b"new-ort-payload")
     dst.write_bytes(b"old-ort-payload")
 
-    with open(dst, "rb") as open_handle:
+    if sys.platform == "win32":
         onnxruntime._atomic_stage_file(str(src), str(dst), post_hook=lambda p: Path(p).write_bytes(b"patched-ort"))
-        assert open_handle.read() == b"old-ort-payload"
+    else:
+        with open(dst, "rb") as open_handle:
+            onnxruntime._atomic_stage_file(str(src), str(dst), post_hook=lambda p: Path(p).write_bytes(b"patched-ort"))
+            assert open_handle.read() == b"old-ort-payload"
 
     assert dst.read_bytes() == b"patched-ort"
     assert not any(tmp_path.glob("dst.so.tmp.*"))

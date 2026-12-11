@@ -548,9 +548,9 @@ TEST_CASE("Testing Edge Conditions and Stress Scenarios")
         std::string detector_path = "project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort";
         ORTYuNetDetector detector(detector_path);
         // Do NOT call initialize()
-        unsigned char dummy_data[640 * 480 * 3] = {0};
+        std::vector<unsigned char> dummy_data(640 * 480 * 3, 0);
         YuNetResult res;
-        CHECK(GazeTest::run_yunet_bgr(detector, dummy_data, 640, 480, res, 0.0f) == false);
+        CHECK(GazeTest::run_yunet_bgr(detector, dummy_data.data(), 640, 480, res, 0.0f) == false);
 
         std::string gaze_path = "project/addons/godot-gaze/models/gaze-estimation-adas-0002.ort";
         ORTGazeModel model(gaze_path);

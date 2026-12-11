@@ -413,7 +413,7 @@ func test_emulated_mouse_nan_resilience_velocity_and_dpi_invariance():
 		assert_true(gs.start_tracking(), "Fresh tracking start must succeed for DPI invariance run")
 		mock_gds.clear_emitted_mouse_events()
 
-		_drive_pipeline_frame(gs, vs, cam_rid, tex_center, 30, 1)
+		_drive_pipeline_frame(gs, vs, cam_rid, tex_center, 50, 2)
 		var center_pos := Vector2.ZERO
 		for ev in mock_gds.get_emitted_mouse_events():
 			if ev is InputEventMouseMotion:
@@ -426,7 +426,7 @@ func test_emulated_mouse_nan_resilience_velocity_and_dpi_invariance():
 		var prev_ev = gs.get_most_recent_event()
 		if prev_ev:
 			prev_id = prev_ev.get_frame_id()
-		OS.delay_msec(30)
+		OS.delay_msec(60)
 		for _poll in range(80):
 			gs.trigger_process()
 			var cur_ev = gs.get_most_recent_event()
@@ -435,9 +435,9 @@ func test_emulated_mouse_nan_resilience_velocity_and_dpi_invariance():
 				break
 			OS.delay_msec(5)
 
-		# Sample tex_left after a uniform 60ms delay (> ~6ms worker inference) so both DPIs filter with matching dt.
+		# Sample tex_left after a uniform 120ms delay (> ~50ms VM inference) so both DPIs filter with matching dt.
 		mock_gds.clear_emitted_mouse_events()
-		OS.delay_msec(60)
+		OS.delay_msec(120)
 		for _poll in range(80):
 			gs.trigger_process()
 			var cur_ev = gs.get_most_recent_event()

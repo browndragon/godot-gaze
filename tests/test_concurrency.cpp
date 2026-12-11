@@ -189,7 +189,17 @@ TEST_CASE("Pool multi-threaded checkout and release stress") {
         });
     }
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    const auto start = std::chrono::steady_clock::now();
+    while (true) {
+        const auto elapsed = std::chrono::steady_clock::now() - start;
+        if (elapsed >= std::chrono::milliseconds(20) && successful_passes.load(std::memory_order_relaxed) >= 100) {
+            break;
+        }
+        if (elapsed >= std::chrono::seconds(2)) {
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
     stop_flag.store(true, std::memory_order_relaxed);
 
     for (auto& w : workers) {

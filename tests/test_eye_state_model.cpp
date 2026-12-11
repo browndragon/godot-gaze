@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "ort_eye_state_model.hpp"
+#include "test_ort_helpers.hpp"
 #include <fstream>
 #include <vector>
 #include <cmath>
@@ -20,10 +21,7 @@ TEST_CASE("ORT Eye State Classifier Boundary Invariants and Signal Separation")
         model_path = "../project/addons/godot-gaze/models/open_closed_eye.ort";
     }
 
-    if (!eye_state_file_exists(model_path)) {
-        MESSAGE("Skipping ORT Eye State Classifier test: Model file not found");
-        return;
-    }
+    REQUIRE_MESSAGE(eye_state_file_exists(model_path), "Required eye state model file missing: ", model_path);
 
     Gaze::ORTEyeStateModel model(model_path);
     REQUIRE(model.initialize() == true);
@@ -66,10 +64,10 @@ TEST_CASE("ORT Eye State Classifier Boundary Invariants and Signal Separation")
     float r_wink_score = 0.0f;
     float l_wink_score = 0.0f;
 
-    bool ok1 = model.estimate_openness(open_crop.data(), open_score);
-    bool ok2 = model.estimate_openness(closed_crop.data(), closed_score);
-    bool ok3 = model.estimate_openness(r_wink_crop.data(), r_wink_score);
-    bool ok4 = model.estimate_openness(l_wink_crop.data(), l_wink_score);
+    bool ok1 = GazeTest::run_eye_state_60_bgr(model, open_crop.data(), open_score);
+    bool ok2 = GazeTest::run_eye_state_60_bgr(model, closed_crop.data(), closed_score);
+    bool ok3 = GazeTest::run_eye_state_60_bgr(model, r_wink_crop.data(), r_wink_score);
+    bool ok4 = GazeTest::run_eye_state_60_bgr(model, l_wink_crop.data(), l_wink_score);
 
     REQUIRE(ok1 == true);
     REQUIRE(ok2 == true);
@@ -96,5 +94,5 @@ TEST_CASE("ORT Eye State Classifier Fails Fast on Invalid Buffer")
 
     float openness = -1.0f;
     std::vector<uint8_t> dummy_crop(60 * 60 * 3, 128);
-    CHECK(bad_model.estimate_openness(dummy_crop.data(), openness) == false);
+    CHECK(GazeTest::run_eye_state_60_bgr(bad_model, dummy_crop.data(), openness) == false);
 }

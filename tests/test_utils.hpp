@@ -1,6 +1,7 @@
 #pragma once
 
 #include "math_defs.hpp"
+#include "test_bgr_helpers.hpp"
 #include "stb_image.h"
 
 #include <fstream>

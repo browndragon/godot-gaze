@@ -185,6 +185,42 @@ async function run() {
     assert(seqFrame.faceDetected && seqFrame.isTemporalTracking, "Sequential frame must transition to TRACKING mode");
     console.log("  Sequential TRACKING frame verified.");
 
+    // Verify landmarkAdasMs and pnpSolveMs are independently measured (not hardcoded 0.85/0.15)
+    const lmTotal = dirResults["self_center.jpg"].landmarkAdasMs + dirResults["self_center.jpg"].pnpSolveMs;
+    assert(lmTotal > 0, "Expected positive landmark + PnP timing");
+    const lmRatio = dirResults["self_center.jpg"].landmarkAdasMs / lmTotal;
+    assert(
+      Math.abs(lmRatio - 0.85) > 1e-4,
+      `landmarkAdasMs/lmTotal ratio (${lmRatio}) appears hardcoded at 0.85/0.15`
+    );
+
+    // Verify invalid frame submission does not permanently deadlock workerBusy
+    const invalidRecover = await evalAsync(
+      sendCommand,
+      `(async function() {
+        var settled = false;
+        var errMsg = "";
+        var p = window.gazeBridge.submitFrame(new Uint8Array(4), 0, 0, 1.5, { pixelFormat: 4, transfer: true })
+          .then(function(res) { settled = true; return res; })
+          .catch(function(err) { settled = true; errMsg = err && err.message ? err.message : String(err); return null; });
+        var timeout = new Promise(function(resolve) { setTimeout(function() { resolve("TIMEOUT"); }, 2000); });
+        var race = await Promise.race([p, timeout]);
+        return {
+          settled: settled,
+          timedOut: race === "TIMEOUT",
+          workerBusy: window.gazeBridge.workerBusy,
+          errMsg: errMsg
+        };
+      })()`
+    );
+    assert(
+      !invalidRecover.timedOut && invalidRecover.settled && !invalidRecover.workerBusy,
+      `Invalid frame submission deadlocked workerBusy: ${JSON.stringify(invalidRecover)}`
+    );
+    const postErrorValid = await evalAsync(sendCommand, `window.runFixture("self_center.jpg")`);
+    assert(postErrorValid && postErrorValid.faceDetected && postErrorValid.gazeSuccess, "Valid frame must succeed after invalid frame error");
+
+
     // 2. Eye Openness Signal Separation (Strict TDD bounds)
     console.log("\n--- 2. Eye Openness Signal Separation ---");
     const openBoth = await evalAsync(sendCommand, `window.runFixture("eyes_both_open.jpg")`);

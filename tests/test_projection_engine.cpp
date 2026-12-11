@@ -1,6 +1,5 @@
 #include "doctest.h"
 #include "projection_engine.hpp"
-#include "screen_projector.hpp"
 #include "camera_placement.hpp"
 #include <cmath>
 
@@ -91,7 +90,7 @@ TEST_CASE("Direct Camera Plane Projection Invariants")
     CHECK(pt_parallel.is_finite() == false);
 
     // Invariant 5: Focal length calculation with standard 65 deg FOV
-    double f1440 = Gaze::calculate_default_focal_length(1440.0, 65.0);
+    double f1440 = Gaze::get_focal_length_px(1440.0, 65.0);
     CHECK(f1440 == doctest::Approx(1130.16).epsilon(0.01));
 }
 
@@ -362,46 +361,6 @@ TEST_CASE("Projection Engine Hardware Invariance and Display Orientation Transfo
     REQUIRE(engine.project_gaze(origin, dir_bottom, px_out) == true);
     CHECK(std::abs(px_out.x - 1964.0) < 1.0);
     CHECK(std::abs(px_out.y - 1512.0) < 1.0);
-}
-
-TEST_CASE("Projection Engine Window Translation Offset (T_window)")
-{
-    Gaze::ProjectionEngine engine;
-    engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(3024.0, 1964.0));
-    engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(301.5, 188.5));
-    engine.set_camera_placement(Gaze::CameraPlacement(Gaze::GodotCameraVector3(0.0, 0.0, 0.0)));
-
-    // Set Godot game window offset: top-left at (200, 150) px
-    engine.set_window_offset_pixels(Gaze::GodotDisplayVector2(200.0, 150.0));
-
-    Gaze::GodotCameraVector3 origin(0.0, 0.0, -500.0);
-    Gaze::GodotCameraVector3 dir_center = Gaze::GodotCameraVector3(0.0, 0.0, 1.0);
-
-    Gaze::GodotDisplayVector2 px_out;
-    REQUIRE(engine.project_gaze(origin, dir_center, px_out) == true);
-
-    // Without window offset, screen center is (1512, 982).
-    // With window offset (200, 150), viewport position MUST be (1312, 832).
-    CHECK(std::abs(px_out.x - 1312.0) < 1.0);
-    CHECK(std::abs(px_out.y - 832.0) < 1.0);
-}
-
-TEST_CASE("Projection Engine Gravity Adaptation Invariants")
-{
-    Gaze::ProjectionEngine engine;
-    engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(3024.0, 1964.0));
-    engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(301.5, 188.5));
-
-    // Default upright gravity vector points in -Y_cam (gravity pulls down)
-    CHECK(engine.get_gravity_vector().x == doctest::Approx(0.0).epsilon(0.01));
-    CHECK(engine.get_gravity_vector().y == doctest::Approx(-1.0).epsilon(0.01));
-    CHECK(engine.get_gravity_vector().z == doctest::Approx(0.0).epsilon(0.01));
-
-    // When rotated 90 deg clockwise, gravity in camera space pulls in -X_cam
-    engine.set_gravity_vector(Gaze::GodotCameraVector3(-1.0, 0.0, 0.0));
-    CHECK(engine.get_gravity_vector().x == doctest::Approx(-1.0).epsilon(0.01));
-    CHECK(engine.get_gravity_vector().y == doctest::Approx(0.0).epsilon(0.01));
-    CHECK(engine.get_gravity_vector().z == doctest::Approx(0.0).epsilon(0.01));
 }
 
 TEST_CASE("Projection Engine 3D Offset Continuity, Bezel Extremes, and Exact Inverse Round-Trip")

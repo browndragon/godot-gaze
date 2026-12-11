@@ -173,16 +173,15 @@ TEST_CASE("MouseStillnessArbitration: Cold Boot and Tailing Off Settling") {
     CHECK(arb.has_user_interacted == false);
 
     // On cold boot, physical mouse MUST NOT steal gaze control under ANY circumstance:
-    CHECK(arb.get_target_blend(true, true) == doctest::Approx(0.0f));  // Camera active
-    CHECK(arb.get_target_blend(false, true) == doctest::Approx(0.0f)); // Camera inactive (offline dev)
-    CHECK(arb.get_target_blend(true, false) == doctest::Approx(0.0f)); // Emulation off
+    CHECK(arb.get_target_blend(true) == doctest::Approx(0.0f));  // Cold boot (emulation on)
+    CHECK(arb.get_target_blend(false) == doctest::Approx(0.0f)); // Emulation off
 
     // 2. User moves physical mouse by 20px (nontrivial event breakout)
     t += 16667;
     arb.update(0.016667, t, Point2D(1420, 50), false);
     CHECK(arb.is_mouse_active() == true);
     CHECK(arb.has_user_interacted == true);
-    CHECK(arb.get_target_blend(true, true) == doctest::Approx(1.0f));  // G <- M takes over
+    CHECK(arb.get_target_blend(true) == doctest::Approx(1.0f));  // G <- M takes over
 
     // 3. User stops moving physical mouse (sliding window flushes moving sample over 200ms)
     for (int i = 0; i < 15; ++i) {
@@ -199,7 +198,7 @@ TEST_CASE("MouseStillnessArbitration: Cold Boot and Tailing Off Settling") {
     CHECK(arb.state == MouseStillnessArbitrator::STATE_SETTLING);
     CHECK(arb.is_mouse_active() == true); // Active or settling suppresses gaze-to-mouse
     // Mouse has stopped moving: target_blend MUST be 0.0f (still mouse does not override gaze)
-    CHECK(arb.get_target_blend(true, true) == doctest::Approx(0.0f));
+    CHECK(arb.get_target_blend(true) == doctest::Approx(0.0f));
 
     // 4. Tailing off period expires (stillness duration >= 1.5s)
     for (int i = 0; i < 70; ++i) {
@@ -210,8 +209,7 @@ TEST_CASE("MouseStillnessArbitration: Cold Boot and Tailing Off Settling") {
     CHECK(arb.is_mouse_still() == true);
 
     // When still: mouse does not override gaze
-    CHECK(arb.get_target_blend(true, true) == doctest::Approx(0.0f));
-    CHECK(arb.get_target_blend(false, true) == doctest::Approx(0.0f));
+    CHECK(arb.get_target_blend(true) == doctest::Approx(0.0f));
 }
 
 TEST_CASE("BlinkStateMachine: Cold Boot and Tracking Loss Never Click") {

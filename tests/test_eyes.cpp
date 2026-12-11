@@ -13,6 +13,7 @@
 using namespace Gaze;
 
 #include "test_utils.hpp"
+#include "test_ort_helpers.hpp"
 
 using GazeTest::file_exists;
 using GazeTest::load_test_image;
@@ -42,25 +43,24 @@ TEST_CASE("Phase 4: Dynamic Eye Cropping & Eye State Classification on Baseline"
     ImageBuffer img = load_test_bgr("tests/resources/self_center.jpg");
     REQUIRE(img.data.empty() == false);
 
-    Frame frame{img.width, img.height, img.data.data(), 0};
     YuNetResult det_res;
-    bool det_ok = detector.process_frame(frame, det_res, 0.0f);
+    bool det_ok = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, det_res, 0.0f);
     REQUIRE(det_ok);
     REQUIRE(det_res.face_detected);
 
     GazeRect bbox(det_res.roi_x, det_res.roi_y, det_res.roi_w, det_res.roi_h);
     std::vector<GodotCameraImageVector2> landmarks;
-    bool lm_ok = lm_model.extract_landmarks(frame.data, frame.width, frame.height, bbox, landmarks, 0.0f);
+    bool lm_ok = GazeTest::run_landmark_bgr(lm_model, img.data.data(), img.width, img.height, bbox, landmarks);
     REQUIRE(lm_ok);
     REQUIRE(landmarks.size() == 35);
 
     uint8_t r_crop[60 * 60 * 3];
     uint8_t l_crop[60 * 60 * 3];
-    extract_dense_eye_crops_60x60(frame.data, frame.width, frame.height, landmarks, r_crop, l_crop, 1.8f);
+    extract_dense_eye_crops_60x60(img.data.data(), img.width, img.height, landmarks, r_crop, l_crop, 1.8f);
 
     float r_open = 0.0f, l_open = 0.0f;
-    bool ok_r = eye_state.estimate_openness(r_crop, r_open);
-    bool ok_l = eye_state.estimate_openness(l_crop, l_open);
+    bool ok_r = GazeTest::run_eye_state_60_bgr(eye_state, r_crop, r_open);
+    bool ok_l = GazeTest::run_eye_state_60_bgr(eye_state, l_crop, l_open);
 
     REQUIRE(ok_r);
     REQUIRE(ok_l);
@@ -92,23 +92,22 @@ TEST_CASE("Phase 4: Dynamic Eye Cropping Secondary Baseline (self_center2.jpg)")
     ImageBuffer img = load_test_bgr("tests/resources/self_center2.jpg");
     REQUIRE(img.data.empty() == false);
 
-    Frame frame{img.width, img.height, img.data.data(), 0};
     YuNetResult det_res;
-    bool det_ok = detector.process_frame(frame, det_res, 0.0f);
+    bool det_ok = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, det_res, 0.0f);
     REQUIRE(det_ok);
 
     GazeRect bbox(det_res.roi_x, det_res.roi_y, det_res.roi_w, det_res.roi_h);
     std::vector<GodotCameraImageVector2> landmarks;
-    bool lm_ok = lm_model.extract_landmarks(frame.data, frame.width, frame.height, bbox, landmarks, 0.0f);
+    bool lm_ok = GazeTest::run_landmark_bgr(lm_model, img.data.data(), img.width, img.height, bbox, landmarks);
     REQUIRE(lm_ok);
 
     uint8_t r_crop[60 * 60 * 3];
     uint8_t l_crop[60 * 60 * 3];
-    extract_dense_eye_crops_60x60(frame.data, frame.width, frame.height, landmarks, r_crop, l_crop, 1.8f);
+    extract_dense_eye_crops_60x60(img.data.data(), img.width, img.height, landmarks, r_crop, l_crop, 1.8f);
 
     float r_open = 0.0f, l_open = 0.0f;
-    eye_state.estimate_openness(r_crop, r_open);
-    eye_state.estimate_openness(l_crop, l_open);
+    GazeTest::run_eye_state_60_bgr(eye_state, r_crop, r_open);
+    GazeTest::run_eye_state_60_bgr(eye_state, l_crop, l_open);
 
     std::cout << "[Phase 4 Test] self_center2.jpg -> Right Openness: " << r_open << " | Left Openness: " << l_open << "\n";
 
@@ -128,17 +127,16 @@ TEST_CASE("Phase 4: Eye Crop Feature Intensity Contrast & Pupil Content")
     REQUIRE(lm_model.initialize() == true);
 
     ImageBuffer img = load_test_bgr("tests/resources/self_center.jpg");
-    Frame frame{img.width, img.height, img.data.data(), 0};
     YuNetResult det_res;
-    detector.process_frame(frame, det_res, 0.0f);
+    GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, det_res, 0.0f);
 
     GazeRect bbox(det_res.roi_x, det_res.roi_y, det_res.roi_w, det_res.roi_h);
     std::vector<GodotCameraImageVector2> landmarks;
-    lm_model.extract_landmarks(frame.data, frame.width, frame.height, bbox, landmarks, 0.0f);
+    GazeTest::run_landmark_bgr(lm_model, img.data.data(), img.width, img.height, bbox, landmarks);
 
     uint8_t r_crop[60 * 60 * 3];
     uint8_t l_crop[60 * 60 * 3];
-    extract_dense_eye_crops_60x60(frame.data, frame.width, frame.height, landmarks, r_crop, l_crop, 1.5f);
+    extract_dense_eye_crops_60x60(img.data.data(), img.width, img.height, landmarks, r_crop, l_crop, 1.5f);
 
     auto calc_crop_stats = [](const uint8_t* crop, double& out_mean, double& out_stddev, double& out_center_lum, double& out_outer_lum) {
         double sum = 0.0, sum_sq = 0.0;
@@ -200,24 +198,23 @@ TEST_CASE("Phase 4: Wink and Blink Strict Signal Separation Fixtures")
         ImageBuffer img = load_test_bgr("tests/resources/" + filename);
         REQUIRE(img.data.empty() == false);
 
-        Frame frame{img.width, img.height, img.data.data(), 0};
         YuNetResult det_res;
-        bool det_ok = detector.process_frame(frame, det_res, 0.0f);
+        bool det_ok = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, det_res, 0.0f);
         REQUIRE(det_ok);
         REQUIRE(det_res.face_detected);
 
         GazeRect bbox(det_res.roi_x, det_res.roi_y, det_res.roi_w, det_res.roi_h);
         std::vector<GodotCameraImageVector2> landmarks;
-        bool lm_ok = lm_model.extract_landmarks(frame.data, frame.width, frame.height, bbox, landmarks, 0.0f);
+        bool lm_ok = GazeTest::run_landmark_bgr(lm_model, img.data.data(), img.width, img.height, bbox, landmarks);
         REQUIRE(lm_ok);
         REQUIRE(landmarks.size() == 35);
 
         uint8_t r_crop[60 * 60 * 3];
         uint8_t l_crop[60 * 60 * 3];
-        extract_dense_eye_crops_60x60(frame.data, frame.width, frame.height, landmarks, r_crop, l_crop, 2.2f);
+        extract_dense_eye_crops_60x60(img.data.data(), img.width, img.height, landmarks, r_crop, l_crop, 2.2f);
 
-        eye_state.estimate_openness(r_crop, out_r);
-        eye_state.estimate_openness(l_crop, out_l);
+        GazeTest::run_eye_state_60_bgr(eye_state, r_crop, out_r);
+        GazeTest::run_eye_state_60_bgr(eye_state, l_crop, out_l);
     };
 
     float r_both_open = 0.0f, l_both_open = 0.0f;

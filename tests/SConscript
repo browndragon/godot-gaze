@@ -118,35 +118,14 @@ def run_command_and_log(target, source, env):
             linux_lib_paths.append(existing_ld)
         run_env["LD_LIBRARY_PATH"] = os.pathsep.join(linux_lib_paths)
         
-    import shutil
+    from tools.testing.common import find_binary
+
     resolved_cmd = list(cmd)
-    if resolved_cmd and not os.path.isabs(resolved_cmd[0]):
-        home = os.path.expanduser("~")
-        known_dirs = [
-            "/opt/homebrew/bin",
-            "/usr/local/bin",
-            os.path.join(home, ".pyenv/versions/3.14.4/bin"),
-            os.path.join(home, ".asdf/installs/nodejs/18.12.1/bin")
-        ]
-        found_bin = None
-        for p in known_dirs:
-            cand = os.path.join(p, resolved_cmd[0])
-            if os.path.isfile(cand) and os.access(cand, os.X_OK):
-                found_bin = cand
-                break
-        if not found_bin:
-            path_dirs = run_env.get("PATH", "").split(os.pathsep)
-            for p in path_dirs:
-                if "shims" in p:
-                    continue
-                cand = os.path.join(p, resolved_cmd[0])
-                if os.path.isfile(cand) and os.access(cand, os.X_OK):
-                    found_bin = cand
-                    break
-        if not found_bin:
-            found_bin = shutil.which(resolved_cmd[0], path=run_env.get("PATH"))
-        if found_bin:
-            resolved_cmd[0] = found_bin
+    if resolved_cmd and not os.path.isabs(resolved_cmd[0]) and os.path.sep not in resolved_cmd[0]:
+        try:
+            resolved_cmd[0] = find_binary(resolved_cmd[0], env=run_env)
+        except FileNotFoundError:
+            pass
 
 
     try:
@@ -211,104 +190,50 @@ def run_command_and_log(target, source, env):
 # Setup test variant directory
 VariantDir("#" + gaze_variant_dir + "/tests", "#tests", duplicate=0)
 
-# Add doctest and stb include path to core_env
-core_env.Append(CPPPATH=["#src/macos", "#src/ios", "#src/windows", "#src/linux", "#src/android", "#thirdparty/doctest", "#thirdparty/stb", "#thirdparty/godot-cpp/include", "#thirdparty/godot-cpp/gen/include"])
+# Clone core_env into test_env so test-only include paths never leak back into core_objs/native_objs
+test_env = core_env.Clone()
+test_env.Append(CPPPATH=["#src/macos", "#src/windows", "#thirdparty/doctest", "#thirdparty/stb", "#thirdparty/godot-cpp/include", "#thirdparty/godot-cpp/gen/include"])
 
 # Configure native test target binaries (only on non-web platforms)
 if env["platform"] != "web":
+    from tools.scons import sources
+
+    def _compile_test_layer(rel_paths):
+        objs = []
+        for rel_path in rel_paths:
+            src_subpath = rel_path[len("src/"):] if rel_path.startswith("src/") else rel_path
+            stem, _ = os.path.splitext(src_subpath)
+            obj_file = "#" + os.path.join(gaze_variant_dir, stem + test_env["OBJSUFFIX"])
+            objs.append(test_env.Object(target=obj_file, source="#" + rel_path))
+        return objs
+
+    repo_root = Dir("#").abspath
     test_objs = []
-    
-    # 1. Compile core sources using core_env
-    for f in Glob("#src/core/*.cpp"):
-        rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
-        obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
-        test_objs.append(core_env.Object(target=obj_file, source=f))
-        
-    # 2. Compile tests/test_main.cpp using core_env
-    test_main_obj = core_env.Object(
-        target="#" + os.path.join(gaze_variant_dir, "tests/test_main" + core_env["OBJSUFFIX"]),
-        source="#tests/test_main.cpp"
+    test_objs.extend(_compile_test_layer(sources.core_sources(repo_root)))
+    test_objs.append(
+        test_env.Object(
+            target="#" + os.path.join(gaze_variant_dir, "tests/test_main" + test_env["OBJSUFFIX"]),
+            source="#tests/test_main.cpp",
+        )
     )
-    test_objs.append(test_main_obj)
-    
-    # 3. Include native tests on non-web platforms
-    native_excludes = [
-        "gaze_processors.cpp",
-        "gaze_tracker_native.cpp",
-        "vision_server.cpp",
-        "wmf_camera.cpp"
-    ]
-    if env["platform"] in ["android", "windows"]:
-        native_excludes.append("platform_ort.fallback.cpp")
-    for f in Glob("#src/native/*.cpp"):
-        filename = os.path.basename(str(f))
-        if filename in native_excludes:
-            continue
-        rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
-        obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
-        test_objs.append(core_env.Object(target=obj_file, source=f))
+    test_objs.extend(_compile_test_layer(sources.native_sources(env["platform"], repo_root)))
+    test_objs.extend(_compile_test_layer(sources.platform_core_sources(env["platform"], repo_root)))
 
-    if env["platform"] == "windows":
-        for f in Glob("#src/windows/*.cpp"):
-            if os.path.basename(str(f)).startswith("gaze_display_server_"):
-                continue
-            rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
-            obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
-            test_objs.append(core_env.Object(target=obj_file, source=f))
-
-    if env["platform"] == "linux":
-        for f in Glob("#src/linux/*.cpp"):
-            if os.path.basename(str(f)).startswith("gaze_display_server_"):
-                continue
-            rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
-            obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
-            test_objs.append(core_env.Object(target=obj_file, source=f))
-
-    if env["platform"] == "android":
-        for f in Glob("#src/android/*.cpp"):
-            if os.path.basename(str(f)).startswith("gaze_display_server_"):
-                continue
-            rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
-            obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
-            test_objs.append(core_env.Object(target=obj_file, source=f))
-
-    if env["platform"] == "macos":
-        for f in Glob("#src/macos/*.mm"):
-            rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
-            obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".mm", core_env["OBJSUFFIX"]))
-            test_objs.append(core_env.Object(target=obj_file, source=f))
-
-    if env["platform"] == "ios":
-        for f in Glob("#src/ios/*.mm"):
-            rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
-            obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".mm", core_env["OBJSUFFIX"]))
-            test_objs.append(core_env.Object(target=obj_file, source=f))
-            
-    if env["platform"] in ["macos", "ios"]:
-        for f in Glob("#src/native/*.mm"):
-            rel_path = os.path.relpath(f.abspath, Dir("#src").abspath)
-            obj_file = "#" + os.path.join(gaze_variant_dir, rel_path.replace(".mm", core_env["OBJSUFFIX"]))
-            test_objs.append(core_env.Object(target=obj_file, source=f))
-            
-        test_objs.append(core_env.Object(source="#" + os.path.join(gaze_variant_dir, "thirdparty_objc/ort_value.mm")))
-        test_objs.append(core_env.Object(source="#" + os.path.join(gaze_variant_dir, "thirdparty_objc/ort_enums.mm")))
-        test_objs.append(core_env.Object(source="#" + os.path.join(gaze_variant_dir, "thirdparty_objc/error_utils.mm")))
-        
     for f in Glob("#tests/test_*.cpp"):
         if os.path.basename(str(f)) == "test_main.cpp":
             continue
         rel_path = os.path.relpath(f.abspath, Dir("#tests").abspath)
-        obj_file = "#" + os.path.join(gaze_variant_dir, "tests", rel_path.replace(".cpp", core_env["OBJSUFFIX"]))
-        test_objs.append(core_env.Object(target=obj_file, source=f))
+        obj_file = "#" + os.path.join(gaze_variant_dir, "tests", rel_path.replace(".cpp", test_env["OBJSUFFIX"]))
+        test_objs.append(test_env.Object(target=obj_file, source=f))
 
     exe_suffix = ".exe" if env["platform"] == "windows" else ""
     target_test_bin = "#" + f"build/tests/test_native.{platform_str}.{env['arch']}{exe_suffix}"
-    test_program = core_env.Program(target=target_test_bin, source=test_objs)
+    test_program = test_env.Program(target=target_test_bin, source=test_objs)
     
     # Codesigning and unversioned ONNX Runtime linkage on macOS
     if env["platform"] == "macos":
-        core_env.AddPostAction(test_program, "install_name_tool -change @rpath/libonnxruntime.1.dylib @rpath/libonnxruntime.dylib $TARGET")
-        core_env.AddPostAction(test_program, "codesign -s - --force $TARGET")
+        test_env.AddPostAction(test_program, "install_name_tool -change @rpath/libonnxruntime.1.dylib @rpath/libonnxruntime.dylib $TARGET")
+        test_env.AddPostAction(test_program, "codesign -s - --force $TARGET")
 
     # Native test runner target
     native_run = env.Command(
@@ -384,16 +309,6 @@ env.SideEffect("#build/tests/.godot_serial.lock", godot_overlay_run)
 env.AlwaysBuild(godot_overlay_run)
 env.Alias("tests/godot/overlay", godot_overlay_run)
 
-# Godot diagnostic visual overlays generation tool target
-godot_render_overlays_run = env.Command(
-    "#build/tests/logs/tools.render_overlays.log",
-    [library],
-    Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["./scripts/godot.sh", "--headless", "--timeout", "120", "-s", "addons/godot-gaze/tools/render_diagnostic_overlays.gd"]
-)
-env.AlwaysBuild(godot_render_overlays_run)
-env.Alias("tools/render_overlays", godot_render_overlays_run)
-
 # Godot landscape fixture evaluation tool target
 godot_eval_landscape_run = env.Command(
     "#build/tests/logs/tools.eval_landscape.log",
@@ -403,16 +318,6 @@ godot_eval_landscape_run = env.Command(
 )
 env.AlwaysBuild(godot_eval_landscape_run)
 env.Alias("tools/eval_landscape", godot_eval_landscape_run)
-
-# Gaze model comparison & benchmark tool target
-benchmark_models_run = env.Command(
-    "#build/tests/logs/tools.benchmark_models.log",
-    [],
-    Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["python3", "tools/benchmark_gaze_models.py"]
-)
-env.AlwaysBuild(benchmark_models_run)
-env.Alias("tools/benchmark_models", benchmark_models_run)
 
 
 # Godot windowed test targets (serialized via SideEffect so -j > 1 never launches parallel GUI instances)
@@ -424,7 +329,7 @@ for f in Glob("#project/addons/godot-gaze/tests/windowed/*.gd"):
         f"#build/tests/logs/tests.godot.windowed.{test_basename}.log",
         [library],
         Action(run_command_and_log, varlist=["TEST_CMD"]),
-        TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-method", "mobile", "-s", rel_path]
+        TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-driver", "opengl3", "-s", rel_path]
     )
     env.SideEffect("#build/tests/.godot_serial.lock", w_run)
     env.AlwaysBuild(w_run)
@@ -436,7 +341,7 @@ godot_windowed_run = env.Command(
     "#build/tests/logs/tests.godot.windowed.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-method", "mobile", "-s", "addons/godot-gaze/tests/windowed_test.gd", "--mock-camera"]
+    TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-driver", "opengl3", "-s", "addons/godot-gaze/tests/windowed_test.gd", "--mock-camera"]
 )
 env.SideEffect("#build/tests/.godot_serial.lock", godot_windowed_run)
 env.AlwaysBuild(godot_windowed_run)
@@ -464,6 +369,7 @@ godot_scene_exit_run = env.Command(
 env.SideEffect("#build/tests/.godot_serial.lock", godot_scene_exit_run)
 env.AlwaysBuild(godot_scene_exit_run)
 env.Alias("tests/godot/scene_exit", godot_scene_exit_run)
+env.Alias("tests/godot/hardware", [godot_camera_exit_run, godot_scene_exit_run])
 
 # Web test targets (sidecar WASM worker + auto-built/exported Godot WebTest E2E)
 web_sidecar_run = env.Command(
@@ -567,7 +473,7 @@ godot_movies_run = env.Command(
     "#build/tests/logs/tests.godot.movies.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["./scripts/godot.sh", "--headless", "-s", "addons/godot-gaze/tests/test_godot_movies.gd"]
+    TEST_CMD=["./scripts/godot.sh", "--headless", "-s", "addons/godot-gaze/tests/godot_movies_test.gd"]
 )
 env.SideEffect("#build/tests/.godot_serial.lock", godot_movies_run)
 env.AlwaysBuild(godot_movies_run)

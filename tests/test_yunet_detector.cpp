@@ -1,5 +1,8 @@
 #include "doctest.h"
 #include "ort_yunet_detector.hpp"
+#include "face_model_geometry.hpp"
+#include "test_bgr_helpers.hpp"
+#include "test_ort_helpers.hpp"
 #include <fstream>
 #include <vector>
 #include <cmath>
@@ -53,10 +56,7 @@ TEST_CASE("ORT YuNet Detector Boundary Invariants and Head Local Space Model Poi
         model_path = "../project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort";
     }
 
-    if (!yunet_file_exists(model_path)) {
-        MESSAGE("Skipping ORT YuNet Detector test: Model file not found");
-        return;
-    }
+    REQUIRE_MESSAGE(yunet_file_exists(model_path), "Required YuNet model file missing: ", model_path);
 
     Gaze::ORTYuNetDetector detector(model_path);
     REQUIRE(detector.initialize() == true);
@@ -65,8 +65,12 @@ TEST_CASE("ORT YuNet Detector Boundary Invariants and Head Local Space Model Poi
     // Origin (0,0,0) = Nose Tip
     // +X = Subject's Anatomical Right (+31.5mm)
     // -X = Subject's Anatomical Left (-31.5mm)
-    auto godot_pts = detector.get_canonical_godot_model_points();
-    REQUIRE(godot_pts.size() == 5);
+    auto cv_pts = Gaze::FaceModelGeometry::get_5pt_model_points();
+    REQUIRE(cv_pts.size() == 5);
+    std::vector<Gaze::GodotFaceVector3> godot_pts(cv_pts.size());
+    for (size_t i = 0; i < cv_pts.size(); ++i) {
+        godot_pts[i] = Gaze::CoordinateConversions::to_godot_face(cv_pts[i]);
+    }
 
     // Nose tip (0) is at origin in local space
     CHECK(godot_pts[0].x == doctest::Approx(0.0));
@@ -88,10 +92,7 @@ TEST_CASE("ORT YuNet 5-Keypoint Extraction on Real Image self_center.jpg")
         model_path = "../project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort";
     }
 
-    if (!yunet_file_exists(model_path)) {
-        MESSAGE("Skipping test: Model file not found");
-        return;
-    }
+    REQUIRE_MESSAGE(yunet_file_exists(model_path), "Required YuNet model file missing: ", model_path);
 
     std::string img_path = "tests/resources/self_center.jpg";
     if (!yunet_file_exists(img_path)) {
@@ -104,13 +105,8 @@ TEST_CASE("ORT YuNet 5-Keypoint Extraction on Real Image self_center.jpg")
     Gaze::ORTYuNetDetector detector(model_path);
     REQUIRE(detector.initialize() == true);
 
-    Gaze::Frame frame;
-    frame.width = img.width;
-    frame.height = img.height;
-    frame.data = img.data.data();
-
     Gaze::YuNetResult res;
-    bool ok = detector.process_frame(frame, res);
+    bool ok = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, res);
     REQUIRE(ok == true);
     REQUIRE(res.face_detected == true);
 
@@ -138,10 +134,7 @@ TEST_CASE("ORT YuNet Full Benchmark Image Suite Keypoint Invariants")
         model_path = "../project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort";
     }
 
-    if (!yunet_file_exists(model_path)) {
-        MESSAGE("Skipping test: Model file not found");
-        return;
-    }
+    REQUIRE_MESSAGE(yunet_file_exists(model_path), "Required YuNet model file missing: ", model_path);
 
     Gaze::ORTYuNetDetector detector(model_path);
     REQUIRE(detector.initialize() == true);
@@ -176,13 +169,8 @@ TEST_CASE("ORT YuNet Full Benchmark Image Suite Keypoint Invariants")
         TestImage img = load_yunet_test_image(img_path);
         if (img.data.empty()) continue;
 
-        Gaze::Frame frame;
-        frame.width = img.width;
-        frame.height = img.height;
-        frame.data = img.data.data();
-
         Gaze::YuNetResult res;
-        bool ok = detector.process_frame(frame, res, item.roll_hint_rad);
+        bool ok = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, res, item.roll_hint_rad);
         CHECK_MESSAGE(ok == true, "Failed on image: ", item.filename);
         CHECK_MESSAGE(res.face_detected == true, "No face detected in: ", item.filename);
 
@@ -201,10 +189,7 @@ TEST_CASE("ORT YuNet Detection Robustness on Chin-Clipped Frames")
     if (!yunet_file_exists(model_path)) {
         model_path = "../project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort";
     }
-    if (!yunet_file_exists(model_path)) {
-        MESSAGE("Skipping test: Model file not found");
-        return;
-    }
+    REQUIRE_MESSAGE(yunet_file_exists(model_path), "Required YuNet model file missing: ", model_path);
 
     Gaze::ORTYuNetDetector detector(model_path);
     REQUIRE(detector.initialize() == true);
@@ -221,13 +206,8 @@ TEST_CASE("ORT YuNet Detection Robustness on Chin-Clipped Frames")
     // self_center.jpg baseline chin apex is at y ~ 679px
     std::vector<int> test_heights = {650, 620, 590};
     for (int h : test_heights) {
-        Gaze::Frame clipped_frame;
-        clipped_frame.width = base_img.width;
-        clipped_frame.height = h;
-        clipped_frame.data = base_img.data.data();
-
         Gaze::YuNetResult res;
-        bool ok = detector.process_frame(clipped_frame, res, 0.0f);
+        bool ok = GazeTest::run_yunet_bgr(detector, base_img.data.data(), base_img.width, h, res, 0.0f);
         CHECK_MESSAGE(ok == true, "Processing failed on clipped height: ", h);
         CHECK_MESSAGE(res.face_detected == true, "Face detection lost on chin-clipped height: ", h);
         CHECK_MESSAGE(res.score >= 0.30f, "Detection score too low on chin-clipped height: ", h);
@@ -261,13 +241,8 @@ TEST_CASE("Empirical Test: YuNet Face Detection Across Roll Angles with Roll Hin
         std::vector<unsigned char> rot_data(w * h * 3);
         Gaze::rotate_image(base_img.data.data(), w, h, rot_data.data(), rad);
 
-        Gaze::Frame frame;
-        frame.width = w;
-        frame.height = h;
-        frame.data = rot_data.data();
-
         Gaze::YuNetResult res_withhint;
-        bool ok = detector.process_frame(frame, res_withhint, rad);
+        bool ok = GazeTest::run_yunet_bgr(detector, rot_data.data(), w, h, res_withhint, rad);
         CHECK_MESSAGE(ok == true, "Processing failed for angle: ", deg);
         CHECK_MESSAGE(res_withhint.face_detected == true, "Face detection lost with hint at angle: ", deg);
         CHECK_MESSAGE(res_withhint.score >= 0.70f, "Detection score degraded at angle: ", deg);

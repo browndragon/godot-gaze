@@ -7,7 +7,7 @@
 #include "../src/linux/v4l2_camera_layout.hpp"
 
 #if defined(__APPLE__)
-#include "../src/native/avf_camera.hpp"
+#include "../src/apple/avf_camera.hpp"
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreVideo/CoreVideo.h>
 #endif
@@ -257,6 +257,33 @@ TEST_CASE("NDKCamera YUV_420_888 Layout Mapping (NV12, NV21, I420) and Sampling"
     CHECK_FALSE(build_android_yuv420_view(w, h, nullptr, y_stride, u_p.data(), p_uv_stride, v_p.data(), p_uv_stride, 1).is_valid());
     CHECK_FALSE(build_android_yuv420_view(w, h, y_plane.data(), w - 1, u_p.data(), p_uv_stride, v_p.data(), p_uv_stride, 1).is_valid());
     CHECK_FALSE(build_android_yuv420_view(w, h, y_plane.data(), y_stride, u_p.data(), p_uv_stride, v_p.data(), p_uv_stride, 5).is_valid());
+}
+
+TEST_CASE("NDKCamera choose_closest_yuv_size_from_entries selects closest to target")
+{
+    const int32_t entries[] = {
+        ANDROID_YUV_420_888_FORMAT, 320, 240, ANDROID_STREAM_OUTPUT,
+        ANDROID_YUV_420_888_FORMAT, 1280, 720, ANDROID_STREAM_OUTPUT,
+        ANDROID_YUV_420_888_FORMAT, 640, 480, ANDROID_STREAM_OUTPUT,
+        ANDROID_YUV_420_888_FORMAT, 1920, 1080, 1, // input stream should be ignored
+    };
+    int out_w = 0;
+    int out_h = 0;
+    // Target 640x480: exact match is index 2, after 320x240 and 1280x720.
+    // Buggy comparison against mutated out_w/out_h previously stuck on 320x240.
+    choose_closest_yuv_size_from_entries(entries, 16, 640, 480, out_w, out_h);
+    CHECK(out_w == 640);
+    CHECK(out_h == 480);
+
+    // Closest match when exact target does not exist (target 700x500 -> 640x480)
+    choose_closest_yuv_size_from_entries(entries, 16, 700, 500, out_w, out_h);
+    CHECK(out_w == 640);
+    CHECK(out_h == 480);
+
+    // Empty fallback preserves sanitized target
+    choose_closest_yuv_size_from_entries(nullptr, 0, 800, 600, out_w, out_h);
+    CHECK(out_w == 800);
+    CHECK(out_h == 600);
 }
 
 TEST_CASE("WMFCamera Native Format Layout Mapping (NV12, YUY2, Signed RGB24)")

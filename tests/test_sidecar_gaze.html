@@ -50,6 +50,8 @@
         hasCrops: !!(msg.leftEyeRgb && msg.rightEyeRgb),
         leftCropLen: msg.leftEyeRgb ? msg.leftEyeRgb.length : 0,
         rightCropLen: msg.rightEyeRgb ? msg.rightEyeRgb.length : 0,
+        landmarkAdasMs: p[116],
+        pnpSolveMs: p[117],
         totalMs: p[122],
       };
     }

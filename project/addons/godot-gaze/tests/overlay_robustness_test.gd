@@ -1,17 +1,6 @@
 # res://addons/godot-gaze/tests/overlay_robustness_test.gd
 extends SceneTree
 
-static func project_point_math(p_face: Vector3, xform: Transform3D, focal_len: float, cx: float, cy: float, drawn_rect: Rect2, img_w: float, img_h: float, control_origin: Vector2) -> Vector2:
-	var p_cam = xform * p_face
-	var depth = -p_cam.z
-	if depth <= 0.01:
-		return Vector2.INF
-	else:
-		var px = (p_cam.x / depth) * focal_len + cx
-		var py = (-p_cam.y / depth) * focal_len + cy
-		return control_origin + Vector2(px * drawn_rect.size.x / img_w, py * drawn_rect.size.y / img_h)
-
-
 # Mock subclass to capture drawing coordinates and prevent canvas errors in headless mode
 class MockDebugCamFeed extends "res://addons/godot-gaze/debug_cam_feed.gd":
 	var draw_circle_calls = []
@@ -22,6 +11,18 @@ class MockDebugCamFeed extends "res://addons/godot-gaze/debug_cam_feed.gd":
 
 	func gd_draw_line(from: Vector2, to: Vector2, color: Color, width: float):
 		draw_line_calls.append({"from": from, "to": to, "color": color, "width": width})
+
+	func gd_draw_rect(_rect: Rect2, _color: Color, _filled: bool = true, _width: float = -1.0):
+		pass
+
+	func gd_draw_polygon(_points: PackedVector2Array, _colors: PackedColorArray):
+		pass
+
+	func gd_draw_arc(_center: Vector2, _radius: float, _start_angle: float, _end_angle: float, _point_count: int, _color: Color, _width: float = -1.0, _antialiased: bool = false):
+		pass
+
+	func gd_draw_string(_font, _pos: Vector2, _text: String, _align = 0, _width: float = -1.0, _size: int = 16, _col: Color = Color.WHITE):
+		pass
 
 	func clear_draw_calls():
 		draw_circle_calls.clear()
@@ -42,7 +43,7 @@ func _init():
 	var overlay1 = overlay_scene.instantiate()
 	root.add_child(overlay1)
 	overlay1._process(0.016)
-	overlay1._draw()
+	overlay1.queue_redraw()
 	root.remove_child(overlay1)
 	overlay1.free()
 	print("Test 1 Passed: Lifecycle cleanly handled.")
@@ -157,59 +158,92 @@ func _init():
 		
 	print("Test 4 Passed: No memory/object leaks detected.")
 
-	# Test 5: Landmark Projection Math and Edge Depths
-	print("Test 5: Verification of Landmark Projection math...")
+	# Test 5: Real DebugCamFeed Overlay Drawing Against Live GazeServer Output
+	print("Test 5: Verification of real DebugCamFeed overlay drawing...")
+	var vs = Engine.get_singleton("VisionServer")
+	var cam_rid = vs.camera_create()
+	vs.camera_set_device_id(cam_rid, -1)
+	vs.camera_set_resolution(cam_rid, 1440, 960)
+	vs.camera_start(cam_rid)
+	var orig_cam_rid = gs.get_camera_vision_rid()
+	gs.set_camera_vision_rid(cam_rid)
+
 	var test_feed = MockDebugCamFeed.new()
 	var panel = Panel.new()
 	panel.name = "Panel"
 	test_feed.add_child(panel)
-	
+
 	var mock_cam_rect = TextureRect.new()
 	mock_cam_rect.name = "CameraFeedRect"
 	panel.add_child(mock_cam_rect)
-	
-	var img = Image.create(640, 480, false, Image.FORMAT_RGB8)
-	var tex = ImageTexture.create_from_image(img)
+
+	var face_img = Image.new()
+	var load_err = face_img.load("../tests/resources/self_center.jpg")
+	if load_err != OK:
+		load_err = face_img.load("res://test_resources/self_center.jpg")
+	if load_err != OK:
+		printerr("FAIL: Unable to load self_center.jpg for overlay test: ", load_err)
+		quit(1)
+		return
+	var tex = ImageTexture.create_from_image(face_img)
+	mock_cam_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mock_cam_rect.texture = tex
-	mock_cam_rect.size = Vector2(640, 480)
+	mock_cam_rect.size = Vector2(720, 480)
 	mock_cam_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 
-	var right_eye = Vector3(-30.0, 28.676, 0.0)
-	var cx = 320.0
-	var cy = 240.0
-	var focal_len = 1000.0
-	var img_w = 640.0
-	var img_h = 480.0
-	var drawn_rect = Rect2(0, 0, 640, 480)
-	var control_origin = Vector2(0, 0)
-	var xform = Transform3D(Basis(), Vector3(0, 0, -500.0))
-
-	var actual_pt_0 = project_point_math(right_eye, xform, focal_len, cx, cy, drawn_rect, img_w, img_h, control_origin)
-	var expected_pt_0 = Vector2(260.0, 182.648)
-	print("    Expected Point 0 (Right eye): ", expected_pt_0, " | Actual: ", actual_pt_0)
-	if (actual_pt_0 - expected_pt_0).length() > 0.01:
-		printerr("FAIL: Subtest A projection incorrect")
+	var overlay_ctrl = Control.new()
+	test_feed.add_child(overlay_ctrl)
+	test_feed.landmark_overlay = overlay_ctrl
+	root.add_child(test_feed)
+	if not gs.start_processing():
+		printerr("FAIL: GazeServer.start_processing() failed in overlay test")
 		quit(1)
 		return
 
-	# Division by zero depth
-	var zero_xform = Transform3D(Basis(), Vector3(0, 0, 0.0))
-	var actual_pt_zero = project_point_math(right_eye, zero_xform, focal_len, cx, cy, drawn_rect, img_w, img_h, control_origin)
-	if actual_pt_zero != Vector2.INF:
-		printerr("FAIL: Subtest B math did not skip zero depth")
+	var got_face = false
+	for _step in range(100):
+		vs.inject_texture(cam_rid, tex)
+		gs.trigger_process()
+		OS.delay_msec(10)
+		var ev = gs.get_most_recent_event()
+		if ev is InputEventGaze and ev.is_face_tracked() and gs.get_face_landmarks_2d().size() == 35:
+			got_face = true
+			break
+
+	if not got_face:
+		printerr("FAIL: Timeout waiting for tracked face event in overlay test")
 		quit(1)
 		return
 
-	# Near-plane depth
-	var near_xform = Transform3D(Basis(), Vector3(0, 0, -0.00005))
-	var actual_pt_near = project_point_math(right_eye, near_xform, focal_len, cx, cy, drawn_rect, img_w, img_h, control_origin)
-	if actual_pt_near != Vector2.INF:
-		printerr("FAIL: Subtest C math did not skip near depth")
+	test_feed.clear_draw_calls()
+	test_feed._on_overlay_draw()
+	print("  Drawn landmark circles: ", test_feed.draw_circle_calls.size(), " | lines: ", test_feed.draw_line_calls.size())
+	if test_feed.draw_circle_calls.size() < 35 or test_feed.draw_line_calls.is_empty():
+		printerr("FAIL: DebugCamFeed._on_overlay_draw did not render expected landmarks/wireframe")
 		quit(1)
 		return
 
+	for c in test_feed.draw_circle_calls:
+		var pt: Vector2 = c["position"]
+		if not pt.is_finite() or pt.x < 0.0 or pt.x > 720.0 or pt.y < 0.0 or pt.y > 480.0:
+			printerr("FAIL: Drawn landmark out of bounds: ", pt)
+			quit(1)
+			return
+
+	gs.stop_processing()
+	gs.reset()
+	test_feed.clear_draw_calls()
+	test_feed._on_overlay_draw()
+	if not test_feed.draw_circle_calls.is_empty():
+		printerr("FAIL: DebugCamFeed rendered landmarks after GazeServer.reset()")
+		quit(1)
+		return
+
+	root.remove_child(test_feed)
 	test_feed.free()
-	print("Test 5 Passed: Landmark projection math and edge depth cases validated.")
+	gs.set_camera_vision_rid(orig_cam_rid)
+	vs.camera_free(cam_rid)
+	print("Test 5 Passed: Real DebugCamFeed overlay projection and reset guard verified.")
 
 	print("==================================================================")
 	print("ALL overlay robustness tests PASSED!")

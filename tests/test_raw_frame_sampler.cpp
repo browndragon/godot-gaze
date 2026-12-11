@@ -277,14 +277,14 @@ TEST_CASE("RawFrameLease RAII Lifecycle and Pipeline Eviction Accounting") {
 
         std::vector<uint8_t> solid(640 * 480 * 3, 128);
         for (int i = 0; i < 6; ++i) {
-            GazeFrameData *slot = pipeline.frame_pool.take();
+            GazeFrameData *slot = pipeline.take_frame_slot();
             if (!slot) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
                 GazeFrameData *completed = nullptr;
                 if (pipeline.pop_result(&completed) && completed) {
-                    pipeline.frame_pool.release(completed);
+                    pipeline.release_frame_slot(completed);
                 }
-                slot = pipeline.frame_pool.take();
+                slot = pipeline.take_frame_slot();
             }
             if (!slot) {
                 continue;
@@ -300,7 +300,7 @@ TEST_CASE("RawFrameLease RAII Lifecycle and Pipeline Eviction Accounting") {
         GazeFrameData *rem = nullptr;
         while (pipeline.pop_result(&rem)) {
             if (rem) {
-                pipeline.frame_pool.release(rem);
+                pipeline.release_frame_slot(rem);
             }
         }
         pipeline.stop();
@@ -664,7 +664,7 @@ TEST_CASE("RawFrameSampler 60->32 Eye Downsampler and End-to-End Multi-Format 4-
     GazeFrameData d_dbg;
     d_dbg.set_cpu_frame(landscape.data.data(), landscape.width, landscape.height, PixelFormat::BGR8, 2.0);
     d_dbg.camera_roll_deg = -90.0;
-    d_dbg.camera_focal_length_px = calculate_default_focal_length(1920.0, 65.0);
+    d_dbg.camera_focal_length_px = get_focal_length_px(1920.0, 65.0);
     d_dbg.capture_debug_outputs = true;
     d_dbg.left_eye_buffer = left_buf.data();
     d_dbg.right_eye_buffer = right_buf.data();

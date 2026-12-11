@@ -5,10 +5,11 @@
 #include "ort_gaze_model.hpp"
 #include "gaze_tracking_pipeline.hpp"
 #include "projection_engine.hpp"
-#include "screen_projector.hpp"
 #include "opencv_space_conversions.hpp"
 #include "face_model_geometry.hpp"
-#include "pnp_solver.hpp"
+#include "sqpnp_solver.hpp"
+#include "test_bgr_helpers.hpp"
+#include "test_ort_helpers.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -72,32 +73,19 @@ TEST_CASE("Testing Native Pipeline Model Initialization & Inference")
 
         REQUIRE(model.initialize() == true);
 
-        // 3. Verify YuNet process_frame
-        Frame frame;
-        frame.width = 640;
-        frame.height = 480;
-        frame.timestamp = 0.0;
-
+        // 3. Verify YuNet raw preprocessing + inference
         std::vector<unsigned char> dummy_mat(640 * 480 * 3, 255);
-        frame.data = dummy_mat.data();
-
         YuNetResult yunet_res;
-        detector.process_frame(frame, yunet_res);
+        GazeTest::run_yunet_bgr(detector, dummy_mat.data(), 640, 480, yunet_res);
         CHECK(yunet_res.face_detected == false);
 
         // 4. Test Gaze Model inference on mock crop data
-        EyeCrops crops;
-        crops.face_detected = true;
-        crops.head_pose_rotation = OpenCVCameraVector3(0.0, 0.0, 0.0);
-        crops.head_pose_translation = OpenCVCameraVector3(0.0, 0.0, 500.0);
-        crops.left_eye_center_cam = GodotCameraVector3(31.5, 0.0, 480.0);
-        crops.right_eye_center_cam = GodotCameraVector3(-31.5, 0.0, 480.0);
-
-        std::memset(crops.left_eye_data, 128, 10800);
-        std::memset(crops.right_eye_data, 128, 10800);
+        std::vector<uint8_t> left_eye(60 * 60 * 3, 128);
+        std::vector<uint8_t> right_eye(60 * 60 * 3, 128);
 
         OpenVINOGazeVector3 gaze_dir_cv;
-        bool model_success = model.estimate_raw_gaze(crops, gaze_dir_cv);
+        bool model_success = GazeTest::run_gaze_eyes_bgr(
+            model, left_eye.data(), right_eye.data(), OpenCVCameraVector3(0.0, 0.0, 0.0), gaze_dir_cv);
         REQUIRE(model_success == true);
 
         CHECK(gaze_dir_cv.length() == doctest::Approx(1.0));
@@ -150,14 +138,8 @@ TEST_CASE("Testing Facial Landmarks and Head Pose Diagnostics")
     LoadedImage img = load_test_image("tests/resources/self_center.jpg");
     REQUIRE(!img.data.empty());
 
-    Frame frame;
-    frame.width = img.width;
-    frame.height = img.height;
-    frame.timestamp = 0.0;
-    frame.data = img.data.data();
-
     YuNetResult yunet_res;
-    bool pipeline_success = detector.process_frame(frame, yunet_res);
+    bool pipeline_success = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, yunet_res);
     REQUIRE(pipeline_success == true);
     REQUIRE(yunet_res.face_detected == true);
 
@@ -170,9 +152,9 @@ TEST_CASE("Testing Facial Landmarks and Head Pose Diagnostics")
         SpacedVector2<Space::GodotCameraWorkingImagePixels>(yunet_res.mouth_right_px.x, yunet_res.mouth_right_px.y),
         SpacedVector2<Space::GodotCameraWorkingImagePixels>(yunet_res.mouth_left_px.x, yunet_res.mouth_left_px.y)
     };
-    double focal = calculate_default_focal_length(static_cast<double>(frame.width), DEFAULT_CAMERA_FOV_DEGREES);
+    double focal = get_focal_length_px(static_cast<double>(img.width), DEFAULT_CAMERA_FOV_DEGREES);
     OpenCVCameraVector3 rvec(0.0, 0.0, 0.0), tvec(0.0, 0.0, 600.0);
-    REQUIRE(SQPnPSolver::solve_rvec(model_pts, img_pts, focal, focal, frame.width * 0.5, frame.height * 0.5, rvec, tvec));
+    REQUIRE(SQPnPSolver::solve_rvec(model_pts, img_pts, focal, focal, img.width * 0.5, img.height * 0.5, rvec, tvec));
     GodotFaceTransform3D head_transform = Gaze::CoordinateConversions::opencv_pose_to_godot_camera_transform(tvec, rvec);
     GodotCameraVector3 head_forward = -head_transform.basis.z;
 
@@ -305,161 +287,6 @@ TEST_CASE("Testing Web Geometry Scaling and Coordinate Mapping Parity")
         CHECK(window_to_screen_scale_ratio == doctest::Approx(1.0));
         CHECK(local_pos_godot.x == doctest::Approx(912.0));
         CHECK(local_pos_godot.y == doctest::Approx(582.0));
-    }
-}
-
-TEST_CASE("Testing ScreenProjector Decoupled Coordinate Mapping")
-{
-    // 1. Setup projection engine mock metrics (MacBook Pro 15" logical sizing)
-    Gaze::ProjectionEngine engine;
-    engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(1440.0, 900.0)); // Logical screen width
-    engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(300.0, 195.0));      // Physical screen mm
-    Gaze::CameraPlacement placement(Gaze::GodotCameraVector3(0.0, -95.5, 0.0));
-    engine.set_camera_placement(placement);
-
-    // 2. Test standard window (positioned at 0,0)
-    {
-        Gaze::ScreenProjector projector = Gaze::ScreenProjector::derive_configuration(
-            Gaze::GodotDisplayVector2(0.0, 0.0), // Window pos in logical screen pixels
-            Gaze::SpacedVector2<Gaze::Space::GodotViewportPx>(1.0, 1.0), // Viewport scale
-            Gaze::SpacedVector2<Gaze::Space::GodotViewportPx>(0.0, 0.0)  // Viewport origin offset
-        );
-
-        Gaze::GodotCameraVector3 origin_cam(0.0, -95.5, -800.0);
-        Gaze::GodotCameraVector3 dir_cam(0.0, 0.0, 1.0);
-
-        Gaze::SpacedVector2<Gaze::Space::GodotViewportPx> viewport_pixel;
-        bool ok = projector.project_to_viewport(engine, origin_cam, dir_cam, viewport_pixel);
-
-        REQUIRE(ok);
-        // Center of 1440.0 screen is 720.0. With win_pos=0 and vp_scale=1, viewport X should be 720.0
-        CHECK(viewport_pixel.x == doctest::Approx(720.0));
-    }
-
-    // 3. Test window positioned at (180, 82) logical pixels
-    {
-        Gaze::ScreenProjector projector = Gaze::ScreenProjector::derive_configuration(
-            Gaze::GodotDisplayVector2(180.0, 82.0), // Window pos in logical screen pixels
-            Gaze::SpacedVector2<Gaze::Space::GodotViewportPx>(1.0, 1.0),    // Viewport scale
-            Gaze::SpacedVector2<Gaze::Space::GodotViewportPx>(0.0, 0.0)     // Viewport origin offset
-        );
-
-        Gaze::GodotCameraVector3 origin_cam(0.0, -95.5, -800.0);
-        Gaze::GodotCameraVector3 dir_cam(0.0, 0.0, 1.0);
-
-        Gaze::SpacedVector2<Gaze::Space::GodotViewportPx> viewport_pixel;
-        bool ok = projector.project_to_viewport(engine, origin_cam, dir_cam, viewport_pixel);
-
-        REQUIRE(ok);
-        // logical screen X = 720.0
-        // local window X = 720.0 - 180.0 = 540.0
-        CHECK(viewport_pixel.x == doctest::Approx(540.0));
-    }
-
-    // 4. Test window positioned at (180, 82) logical pixels using from_godot_geometry
-    {
-        Gaze::ScreenProjector projector = Gaze::ScreenProjector::from_godot_geometry(
-            Gaze::GodotDisplayVector2(180.0, 82.0), // Window pos in logical pixels
-            Gaze::SpacedVector2<Gaze::Space::GodotViewportPx>(1.0, 1.0),    // Viewport scale
-            Gaze::SpacedVector2<Gaze::Space::GodotViewportPx>(0.0, 0.0)     // Viewport origin offset
-        );
-
-        Gaze::GodotCameraVector3 origin_cam(0.0, -95.5, -800.0);
-        Gaze::GodotCameraVector3 dir_cam(0.0, 0.0, 1.0);
-
-        Gaze::SpacedVector2<Gaze::Space::GodotViewportPx> viewport_pixel;
-        bool ok = projector.project_to_viewport(engine, origin_cam, dir_cam, viewport_pixel);
-
-        REQUIRE(ok);
-        CHECK(viewport_pixel.x == doctest::Approx(540.0));
-    }
-}
-
-TEST_CASE("Testing ScreenProjector Scaling & Inverse Parity")
-{
-    using ViewportPx = Gaze::SpacedVector2<Gaze::Space::GodotViewportPx>;
-
-    // Setup projection engine mock metrics
-    Gaze::ProjectionEngine engine;
-    engine.set_screen_size_pixels(Gaze::GodotDisplayVector2(1440.0, 900.0)); // Logical screen width
-    engine.set_screen_size_mm(Gaze::SpacedVector2<Gaze::Space::GodotDisplayMm>(302.0, 188.0));      // Physical screen mm
-    Gaze::CameraPlacement placement(Gaze::GodotCameraVector3(0.0, -94.0, 0.0));
-    engine.set_camera_placement(placement);
-
-    // 1. Standard Configuration
-    {
-        Gaze::ScreenProjector projector = Gaze::ScreenProjector::from_godot_geometry(
-            Gaze::GodotDisplayVector2(100.0, 50.0), // Window pos in logical screen pixels
-            ViewportPx(1.0, 1.0),                  // Logical viewport scale
-            ViewportPx(0.0, 0.0)                   // Logical viewport offset
-        );
-
-        ViewportPx logical_pixel(512.0, 300.0);
-        Gaze::GodotDisplayVector2 physical_pixel = projector.map_viewport_to_screen_px(logical_pixel);
-
-        CHECK(physical_pixel.x == doctest::Approx(612.0));
-        CHECK(physical_pixel.y == doctest::Approx(350.0));
-
-        // Setup raw gaze/origin in camera space and project it back to verify inverse parity
-        Gaze::GodotCameraVector3 origin_cam(0.0, -94.0, -800.0);
-        Gaze::GodotCameraVector3 dir_cam(0.05, -0.02, 0.998); // Random gaze direction pointing forward
-        ViewportPx proj_viewport;
-        bool ok = projector.project_to_viewport(engine, origin_cam, dir_cam, proj_viewport);
-        REQUIRE(ok);
-
-        Gaze::GodotDisplayVector2 proj_physical = projector.map_viewport_to_screen_px(proj_viewport);
-
-        double local_x = proj_physical.x - projector.window_position_px.x;
-        double local_y = proj_physical.y - projector.window_position_px.y;
-        double view_x = (local_x - projector.viewport_offset_px.x) / projector.viewport_scale.x;
-        double view_y = (local_y - projector.viewport_offset_px.y) / projector.viewport_scale.y;
-
-        CHECK(view_x == doctest::Approx(proj_viewport.x));
-        CHECK(view_y == doctest::Approx(proj_viewport.y));
-    }
-
-    // 2. Scaled viewport configuration (e.g. game viewport stretched by 2.0)
-    {
-        Gaze::ScreenProjector projector = Gaze::ScreenProjector::from_godot_geometry(
-            Gaze::GodotDisplayVector2(200.0, 100.0), // window position in logical pixels
-            ViewportPx(2.0, 2.0),                   // viewport scale
-            ViewportPx(0.0, 0.0)                    // offset
-        );
-
-        ViewportPx logical_pixel(512.0, 300.0);
-        Gaze::GodotDisplayVector2 physical_pixel = projector.map_viewport_to_screen_px(logical_pixel);
-        CHECK(physical_pixel.x == doctest::Approx(1224.0));
-        CHECK(physical_pixel.y == doctest::Approx(700.0));
-
-        // Assert inverse parity
-        Gaze::GodotCameraVector3 origin_cam(0.0, -94.0, -800.0);
-        Gaze::GodotCameraVector3 dir_cam(-0.1, 0.05, 0.99);
-        ViewportPx proj_viewport;
-        bool ok = projector.project_to_viewport(engine, origin_cam, dir_cam, proj_viewport);
-        REQUIRE(ok);
-
-        Gaze::GodotDisplayVector2 proj_physical = projector.map_viewport_to_screen_px(proj_viewport);
-        double local_x = proj_physical.x - projector.window_position_px.x;
-        double local_y = proj_physical.y - projector.window_position_px.y;
-        double view_x = (local_x - projector.viewport_offset_px.x) / projector.viewport_scale.x;
-        double view_y = (local_y - projector.viewport_offset_px.y) / projector.viewport_scale.y;
-
-        CHECK(view_x == doctest::Approx(proj_viewport.x));
-        CHECK(view_y == doctest::Approx(proj_viewport.y));
-    }
-
-    // 3. Check Safeguards & Division-by-Zero Protection
-    {
-        Gaze::ScreenProjector projector = Gaze::ScreenProjector::from_godot_geometry(
-            Gaze::GodotDisplayVector2(0.0, 0.0),
-            ViewportPx(0.0, 0.0), // Scale = 0 (Division by zero risk!)
-            ViewportPx(0.0, 0.0));
-
-        Gaze::GodotCameraVector3 origin_cam(0.0, -94.0, -800.0);
-        Gaze::GodotCameraVector3 dir_cam(0.0, 0.0, 1.0);
-        ViewportPx proj_viewport;
-        bool ok = projector.project_to_viewport(engine, origin_cam, dir_cam, proj_viewport);
-        CHECK_FALSE(ok); // Must fail gracefully
     }
 }
 
@@ -619,14 +446,8 @@ TEST_CASE("Testing Edge Conditions and Stress Scenarios")
         ORTYuNetDetector detector(detector_path);
         REQUIRE(detector.initialize() == true);
 
-        Frame empty_frame;
-        empty_frame.width = 640;
-        empty_frame.height = 480;
-        empty_frame.timestamp = 0.0;
-        empty_frame.data = nullptr;
-
         YuNetResult res;
-        CHECK(detector.process_frame(empty_frame, res, 0.0f) == false);
+        CHECK(GazeTest::run_yunet_bgr(detector, nullptr, 640, 480, res, 0.0f) == false);
     }
 
     // 2. Test invalid dimensions (0x0 frame)
@@ -636,14 +457,8 @@ TEST_CASE("Testing Edge Conditions and Stress Scenarios")
         REQUIRE(detector.initialize() == true);
 
         unsigned char dummy_data[1] = {0};
-        Frame zero_frame;
-        zero_frame.width = 0;
-        zero_frame.height = 0;
-        zero_frame.timestamp = 0.0;
-        zero_frame.data = dummy_data;
-
         YuNetResult res;
-        CHECK(detector.process_frame(zero_frame, res, 0.0f) == false);
+        CHECK(GazeTest::run_yunet_bgr(detector, dummy_data, 0, 0, res, 0.0f) == false);
     }
 
     // 3. Test negative dimensions (-640x-480 frame)
@@ -653,14 +468,8 @@ TEST_CASE("Testing Edge Conditions and Stress Scenarios")
         REQUIRE(detector.initialize() == true);
 
         unsigned char dummy_data[1] = {0};
-        Frame neg_frame;
-        neg_frame.width = -640;
-        neg_frame.height = -480;
-        neg_frame.timestamp = 0.0;
-        neg_frame.data = dummy_data;
-
         YuNetResult res;
-        CHECK(detector.process_frame(neg_frame, res, 0.0f) == false);
+        CHECK(GazeTest::run_yunet_bgr(detector, dummy_data, -640, -480, res, 0.0f) == false);
     }
 
     // 4. Test extremely small non-zero dimensions (1x1 frame)
@@ -670,14 +479,8 @@ TEST_CASE("Testing Edge Conditions and Stress Scenarios")
         REQUIRE(detector.initialize() == true);
 
         unsigned char dummy_data[3] = {128, 128, 128};
-        Frame tiny_frame;
-        tiny_frame.width = 1;
-        tiny_frame.height = 1;
-        tiny_frame.timestamp = 0.0;
-        tiny_frame.data = dummy_data;
-
         YuNetResult res;
-        bool exec_ok = detector.process_frame(tiny_frame, res, 0.0f);
+        bool exec_ok = GazeTest::run_yunet_bgr(detector, dummy_data, 1, 1, res, 0.0f);
         CHECK(exec_ok == false);
         CHECK(res.face_detected == false);
     }
@@ -688,28 +491,23 @@ TEST_CASE("Testing Edge Conditions and Stress Scenarios")
         ORTGazeModel model(gaze_path);
         REQUIRE(model.initialize() == true);
 
-        EyeCrops crops;
-        crops.face_detected = true;
-        crops.head_pose_translation = OpenCVCameraVector3(0.0, 0.0, 500.0);
-        crops.left_eye_center_cam = GodotCameraVector3(31.5, 0.0, 480.0);
-        crops.right_eye_center_cam = GodotCameraVector3(-31.5, 0.0, 480.0);
-        std::memset(crops.left_eye_data, 128, 10800);
-        std::memset(crops.right_eye_data, 128, 10800);
+        std::vector<uint8_t> left_eye(60 * 60 * 3, 128);
+        std::vector<uint8_t> right_eye(60 * 60 * 3, 128);
 
         // Test with NaN rotation
-        crops.head_pose_rotation = OpenCVCameraVector3(NAN, NAN, NAN);
         OpenVINOGazeVector3 gaze_dir_cv;
-        bool success = model.estimate_raw_gaze(crops, gaze_dir_cv);
+        bool success = GazeTest::run_gaze_eyes_bgr(
+            model, left_eye.data(), right_eye.data(), OpenCVCameraVector3(NAN, NAN, NAN), gaze_dir_cv);
         CHECK((!success || std::isnan(gaze_dir_cv.x) || std::isnan(gaze_dir_cv.y) || std::isnan(gaze_dir_cv.z)));
 
         // Test with Infinity rotation
-        crops.head_pose_rotation = OpenCVCameraVector3(INFINITY, -INFINITY, INFINITY);
-        success = model.estimate_raw_gaze(crops, gaze_dir_cv);
+        success = GazeTest::run_gaze_eyes_bgr(
+            model, left_eye.data(), right_eye.data(), OpenCVCameraVector3(INFINITY, -INFINITY, INFINITY), gaze_dir_cv);
         CHECK((!success || std::isnan(gaze_dir_cv.x) || std::isnan(gaze_dir_cv.y) || std::isnan(gaze_dir_cv.z)));
 
         // Test with extremely large rotation values (e.g. 1e12)
-        crops.head_pose_rotation = OpenCVCameraVector3(1e12, -1e12, 1e12);
-        success = model.estimate_raw_gaze(crops, gaze_dir_cv);
+        success = GazeTest::run_gaze_eyes_bgr(
+            model, left_eye.data(), right_eye.data(), OpenCVCameraVector3(1e12, -1e12, 1e12), gaze_dir_cv);
         CHECK((success || !success));
     }
 
@@ -721,19 +519,14 @@ TEST_CASE("Testing Edge Conditions and Stress Scenarios")
 
         auto thread_fn = [&model]()
         {
-            EyeCrops crops;
-            crops.face_detected = true;
-            crops.head_pose_rotation = OpenCVCameraVector3(0.05, -0.02, 0.01);
-            crops.head_pose_translation = OpenCVCameraVector3(10.0, -15.0, 600.0);
-            crops.left_eye_center_cam = GodotCameraVector3(31.5, 0.0, 580.0);
-            crops.right_eye_center_cam = GodotCameraVector3(-31.5, 0.0, 580.0);
-            std::memset(crops.left_eye_data, 200, 10800);
-            std::memset(crops.right_eye_data, 100, 10800);
+            std::vector<uint8_t> left_eye(60 * 60 * 3, 200);
+            std::vector<uint8_t> right_eye(60 * 60 * 3, 100);
+            OpenCVCameraVector3 rvec(0.05, -0.02, 0.01);
 
             OpenVINOGazeVector3 gaze_dir;
             for (int i = 0; i < 50; ++i)
             {
-                bool ok = model.estimate_raw_gaze(crops, gaze_dir);
+                bool ok = GazeTest::run_gaze_eyes_bgr(model, left_eye.data(), right_eye.data(), rvec, gaze_dir);
                 CHECK(ok == true);
                 CHECK(gaze_dir.length() == doctest::Approx(1.0));
             }
@@ -755,21 +548,17 @@ TEST_CASE("Testing Edge Conditions and Stress Scenarios")
         std::string detector_path = "project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort";
         ORTYuNetDetector detector(detector_path);
         // Do NOT call initialize()
-        Frame frame;
-        frame.width = 640;
-        frame.height = 480;
-        frame.timestamp = 0.0;
         unsigned char dummy_data[640 * 480 * 3] = {0};
-        frame.data = dummy_data;
         YuNetResult res;
-        CHECK(detector.process_frame(frame, res, 0.0f) == false);
+        CHECK(GazeTest::run_yunet_bgr(detector, dummy_data, 640, 480, res, 0.0f) == false);
 
         std::string gaze_path = "project/addons/godot-gaze/models/gaze-estimation-adas-0002.ort";
         ORTGazeModel model(gaze_path);
         // Do NOT call initialize()
-        EyeCrops crops;
+        std::vector<uint8_t> left_eye(60 * 60 * 3, 128);
+        std::vector<uint8_t> right_eye(60 * 60 * 3, 128);
         OpenVINOGazeVector3 gaze_dir;
-        CHECK(model.estimate_raw_gaze(crops, gaze_dir) == false);
+        CHECK(GazeTest::run_gaze_eyes_bgr(model, left_eye.data(), right_eye.data(), OpenCVCameraVector3(0, 0, 0), gaze_dir) == false);
     }
 
     // 8. Test extremely large frame sizes (8K: 7680x4320)
@@ -779,23 +568,14 @@ TEST_CASE("Testing Edge Conditions and Stress Scenarios")
         REQUIRE(detector.initialize() == true);
 
         std::unique_ptr<unsigned char[]> huge_mat(new unsigned char[7680 * 4320 * 3]());
-        Frame huge_frame;
-        huge_frame.width = 7680;
-        huge_frame.height = 4320;
-        huge_frame.timestamp = 0.0;
-        huge_frame.data = huge_mat.get();
-
         YuNetResult res;
-        bool exec_ok = detector.process_frame(huge_frame, res, 0.0f);
+        bool exec_ok = GazeTest::run_yunet_bgr(detector, huge_mat.get(), 7680, 4320, res, 0.0f);
         CHECK(exec_ok == false);
         CHECK(res.face_detected == false);
     }
 }
 
-#include "pnp_solver.hpp"
-#include "cpu_image_warper.hpp"
-
-TEST_CASE("Testing Native Math Solvers and Warping Parity")
+TEST_CASE("Testing Native Math Solvers Parity")
 {
     // 1. Test Rodrigues Parity (Direct Math Roundtrip / Sanity Check)
     {
@@ -863,54 +643,6 @@ TEST_CASE("Testing Native Math Solvers and Warping Parity")
         CHECK(est_tvec.x == doctest::Approx(true_tvec.x).epsilon(5e-3));
         CHECK(est_tvec.y == doctest::Approx(true_tvec.y).epsilon(5e-3));
         CHECK(est_tvec.z == doctest::Approx(true_tvec.z).epsilon(5e-3));
-    }
-
-    // 3. Test Bilinear Image Warping Fallback (Verifying successful execution)
-    {
-        const int src_w = 200;
-        const int src_h = 200;
-        std::vector<unsigned char> dummy_src(src_h * src_w * 3);
-        for (int y = 0; y < src_h; ++y)
-        {
-            for (int x = 0; x < src_w; ++x)
-            {
-                int idx = (y * src_w + x) * 3;
-                dummy_src[idx + 0] = static_cast<unsigned char>((x * 7 + y * 13) % 256); // B
-                dummy_src[idx + 1] = static_cast<unsigned char>((x * 17 + y * 3) % 256); // G
-                dummy_src[idx + 2] = static_cast<unsigned char>((x * 3 + y * 19) % 256); // R
-            }
-        }
-
-        GodotCameraImageVector2 landmarks[5] = {
-            GodotCameraImageVector2(70.5, 80.2),  // right eye
-            GodotCameraImageVector2(130.8, 85.6), // left eye
-            GodotCameraImageVector2(100.0, 110.0),
-            GodotCameraImageVector2(80.0, 140.0),
-            GodotCameraImageVector2(120.0, 142.0)};
-
-        GodotCameraImageVector2 eye_center = landmarks[0];
-        double roll_dx = landmarks[1].x - landmarks[0].x;
-        double roll_dy = landmarks[1].y - landmarks[0].y;
-        double angle = std::atan2(roll_dy, roll_dx) * (180.0 / 3.141592653589793);
-        double dist_px = std::sqrt(roll_dx * roll_dx + roll_dy * roll_dy);
-        double scale = 70.0 / (dist_px > 1e-6 ? dist_px : 70.0);
-
-        CPUImageWarper native_warper;
-        unsigned char native_out[10800] = {0};
-        bool warp_success = native_warper.warp(dummy_src.data(), src_w, src_h, 3, eye_center, angle, scale, native_out);
-        CHECK(warp_success);
-
-        // Check that the output is not entirely blank/zeroed out
-        bool all_zero = true;
-        for (int i = 0; i < 10800; ++i)
-        {
-            if (native_out[i] != 0)
-            {
-                all_zero = false;
-                break;
-            }
-        }
-        CHECK(!all_zero);
     }
 }
 
@@ -1097,7 +829,7 @@ TEST_CASE("Testing Native PnP Solver Stress Test and Benchmark")
 }
 
 
-TEST_CASE("Testing POD Math Structures and Frame Serializability & Layout Compatibility")
+TEST_CASE("Testing POD Math Structures Serializability & Layout Compatibility")
 {
     using TestBasis = Gaze::SpacedBasis<Gaze::Space::GodotFaceLocal, Gaze::Space::GodotCamera>;
 
@@ -1125,12 +857,6 @@ TEST_CASE("Testing POD Math Structures and Frame Serializability & Layout Compat
     CHECK(offsetof(Gaze::GodotFaceTransform3D, basis) == 0);
     CHECK(offsetof(Gaze::GodotFaceTransform3D, origin) == 72);
     CHECK(sizeof(Gaze::GodotFaceTransform3D) == 96);
-
-    CHECK(offsetof(Gaze::Frame, width) == 0);
-    CHECK(offsetof(Gaze::Frame, height) == 4);
-    CHECK(offsetof(Gaze::Frame, data) == 8);
-    CHECK(offsetof(Gaze::Frame, timestamp) == 16);
-    CHECK(sizeof(Gaze::Frame) == 24);
 
     // 2. Validate round-trip serializability via memcpy
     {
@@ -1194,24 +920,6 @@ TEST_CASE("Testing POD Math Structures and Frame Serializability & Layout Compat
         CHECK(transform_out.origin.y == transform.origin.y);
         CHECK(transform_out.origin.z == transform.origin.z);
     }
-    {
-        Gaze::Frame frame;
-        frame.width = 1920;
-        frame.height = 1080;
-        uint8_t dummy_data[10] = {1, 2, 3};
-        frame.data = dummy_data;
-        frame.timestamp = 12345.6789;
-
-        unsigned char buf[sizeof(Gaze::Frame)];
-        std::memcpy(buf, &frame, sizeof(frame));
-        Gaze::Frame frame_out;
-        std::memcpy(&frame_out, buf, sizeof(frame_out));
-
-        CHECK(frame_out.width == frame.width);
-        CHECK(frame_out.height == frame.height);
-        CHECK(frame_out.data == frame.data);
-        CHECK(frame_out.timestamp == frame.timestamp);
-    }
 }
 
 inline std::vector<uint8_t> read_binary_file(const std::string &filepath)
@@ -1267,11 +975,11 @@ TEST_CASE("Testing GazeTrackingPipeline Concurrency and Multi-Frame Queue Stress
     std::vector<GazeFrameData> results;
     for (int i = 0; i < num_frames; ++i)
     {
-        GazeFrameData *req = pipeline.frame_pool.take();
+        GazeFrameData *req = pipeline.take_frame_slot();
         REQUIRE(req != nullptr);
         req->set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, static_cast<double>(i));
-        req->face_rid_val = 1000 + i;
-        req->eye_rid_val = 2000 + i;
+        req->face_context_id = 1000 + i;
+        req->eye_context_id = 2000 + i;
 
         pipeline.push_frame_request(req);
 
@@ -1283,7 +991,7 @@ TEST_CASE("Testing GazeTrackingPipeline Concurrency and Multi-Frame Queue Stress
             if (pipeline.pop_result(&res))
             {
                 results.push_back(std::move(*res));
-                pipeline.frame_pool.release(res);
+                pipeline.release_frame_slot(res);
                 break;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
@@ -1305,8 +1013,8 @@ TEST_CASE("Testing GazeTrackingPipeline Concurrency and Multi-Frame Queue Stress
         const auto &res = results[i];
         CHECK(res.face_detected == true);
         CHECK(res.gaze_success == true);
-        CHECK(res.face_rid_val == 1000 + i);
-        CHECK(res.eye_rid_val == 2000 + i);
+        CHECK(res.face_context_id == 1000 + i);
+        CHECK(res.eye_context_id == 2000 + i);
     }
 
     // 7. Stop the pipeline safely
@@ -1368,11 +1076,11 @@ TEST_CASE("Testing GazeTrackingPipeline Thread-Safety and Race Conditions")
                             {
         int count = 0;
         while (run_test) {
-            GazeFrameData* req = pipeline.frame_pool.take();
+            GazeFrameData* req = pipeline.take_frame_slot();
             if (req) {
                 req->set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, static_cast<double>(count++));
-                req->face_rid_val = 1000;
-                req->eye_rid_val = 2000;
+                req->face_context_id = 1000;
+                req->eye_context_id = 2000;
                 pipeline.push_frame_request(req);
             }
             std::this_thread::sleep_for(std::chrono::microseconds(5));
@@ -1384,7 +1092,7 @@ TEST_CASE("Testing GazeTrackingPipeline Thread-Safety and Race Conditions")
         while (run_test) {
             GazeFrameData* res = nullptr;
             if (pipeline.pop_result(&res)) {
-                pipeline.frame_pool.release(res);
+                pipeline.release_frame_slot(res);
             }
             std::this_thread::sleep_for(std::chrono::microseconds(5));
         } });
@@ -1440,11 +1148,11 @@ TEST_CASE("Testing GazeTrackingPipeline Godot Camera Space Invariance Across Ben
         pipeline.clear_work_queue();
         LoadedImage img = load_test_image("tests/resources/" + filename);
         REQUIRE(!img.data.empty());
-        GazeFrameData *req = pipeline.frame_pool.take();
+        GazeFrameData *req = pipeline.take_frame_slot();
         REQUIRE(req != nullptr);
         req->set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
-        req->face_rid_val = 1;
-        req->eye_rid_val = 2;
+        req->face_context_id = 1;
+        req->eye_context_id = 2;
         pipeline.push_frame_request(req);
 
         GazeFrameData result;
@@ -1452,7 +1160,7 @@ TEST_CASE("Testing GazeTrackingPipeline Godot Camera Space Invariance Across Ben
         for (int retry = 0; retry < 500; ++retry) {
             if (pipeline.pop_result(&res)) {
                 result = std::move(*res);
-                pipeline.frame_pool.release(res);
+                pipeline.release_frame_slot(res);
                 break;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
@@ -1585,11 +1293,11 @@ TEST_CASE("Testing Log Verbosity Filtering")
     auto original_handler = Gaze::get_log_handler().load();
 
     // Set up a mock log handler to collect logs
-    static std::vector<std::pair<bool, std::string>> captured_logs;
+    static std::vector<std::pair<Gaze::LogLevel, std::string>> captured_logs;
     captured_logs.clear();
 
-    Gaze::register_log_handler([](bool is_error, const char* msg) {
-        captured_logs.push_back({is_error, std::string(msg)});
+    Gaze::register_log_handler([](Gaze::LogLevel level, const char* msg) {
+        captured_logs.push_back({level, std::string(msg)});
     });
 
     // Test Case 1: Verbosity 1 (Default)
@@ -1642,7 +1350,7 @@ TEST_CASE("Testing Log Verbosity Filtering")
     CHECK(captured_logs[3].second.find("capture_event") != std::string::npos);
     captured_logs.clear();
 
-    // Test Case 5: Verbosity 0 (Quiet)
+    // Test Case 5: Verbosity 0 (Quiet for info, still delivers warning/error)
     Gaze::set_log_verbosity(0);
     Gaze::log_info("standard_event");
     Gaze::log_info(2, "verbose_event");
@@ -1650,6 +1358,13 @@ TEST_CASE("Testing Log Verbosity Filtering")
     Gaze::log_info(4, "capture_event");
 
     CHECK(captured_logs.empty() == true);
+
+    Gaze::log_warning("warn_event");
+    Gaze::log_error("error_event");
+    REQUIRE(captured_logs.size() == 2);
+    CHECK(captured_logs[0].first == Gaze::LogLevel::WARNING);
+    CHECK(captured_logs[1].first == Gaze::LogLevel::ERROR);
+    captured_logs.clear();
 
     // Restore original handler and verbosity
     Gaze::register_log_handler(original_handler);
@@ -1694,7 +1409,7 @@ TEST_CASE("Testing Dynamic Continuous Head Roll Sequence with Zero Frame Drops")
         std::vector<unsigned char> rot_bgr(base_img.width * base_img.height * 3);
         rotate_image(base_img.data.data(), base_img.width, base_img.height, rot_bgr.data(), -angle_rad);
 
-        GazeFrameData *req = pipeline.frame_pool.take();
+        GazeFrameData *req = pipeline.take_frame_slot();
         REQUIRE(req != nullptr);
         req->set_cpu_frame(rot_bgr.data(), base_img.width, base_img.height, PixelFormat::BGR8, static_cast<double>(i) * 0.033);
         req->auto_roll_enabled = true;
@@ -1718,7 +1433,7 @@ TEST_CASE("Testing Dynamic Continuous Head Roll Sequence with Zero Frame Drops")
             MESSAGE("Frame ", i, " [angle=", angle_deg, "] -> DROP (hint=", (res->roll_hint_rad * 180.0 / 3.14159265), ")");
         }
 
-        pipeline.frame_pool.release(res);
+        pipeline.release_frame_slot(res);
     }
 
     pipeline.stop();
@@ -1739,14 +1454,8 @@ TEST_CASE("Testing Head Roll Landmark Detection")
         LoadedImage img = load_test_image("tests/resources/self_roll_left.jpg");
         REQUIRE(!img.data.empty());
 
-        Frame frame;
-        frame.width = img.width;
-        frame.height = img.height;
-        frame.timestamp = 0.0;
-        frame.data = img.data.data();
-
         YuNetResult res;
-        bool detector_success = detector.process_frame(frame, res, 0.0f);
+        bool detector_success = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, res, 0.0f);
         REQUIRE(detector_success == true);
         REQUIRE(res.face_detected == true);
     }
@@ -1759,14 +1468,8 @@ TEST_CASE("Testing Head Roll Landmark Detection")
         LoadedImage img = load_test_image("tests/resources/self_roll_right.jpg");
         REQUIRE(!img.data.empty());
 
-        Frame frame;
-        frame.width = img.width;
-        frame.height = img.height;
-        frame.timestamp = 0.0;
-        frame.data = img.data.data();
-
         YuNetResult res;
-        bool detector_success = detector.process_frame(frame, res, 0.0f);
+        bool detector_success = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, res, 0.0f);
         REQUIRE(detector_success == true);
         REQUIRE(res.face_detected == true);
     }
@@ -2034,7 +1737,7 @@ TEST_CASE("Testing Device Calibration Window Offset and Top-Bezel Offset Invaria
     CHECK(center_pt_cam.y == doctest::Approx(-100.0).epsilon(0.01));
 }
 
-TEST_CASE("ORTGazeModel Eye Crop Preprocessing Preserves BGR NCHW Channel Order")
+TEST_CASE("RawFrameSampler Eye Crop Preprocessing Preserves BGR NCHW Channel Order")
 {
     // Construct a synthetic 60x60 BGR image crop with distinct B, G, R patterns
     std::vector<uint8_t> bgr_crop(60 * 60 * 3);
@@ -2045,7 +1748,8 @@ TEST_CASE("ORTGazeModel Eye Crop Preprocessing Preserves BGR NCHW Channel Order"
     }
 
     std::vector<float> nchw_tensor(3 * 60 * 60, 0.0f);
-    Gaze::ORTGazeModel::preprocess_eye_crop(bgr_crop.data(), nchw_tensor.data());
+    const RawFrameView view = RawFrameView::from_bgr8(bgr_crop.data(), 60, 60);
+    REQUIRE(sample_raw_to_bgr_tensor_f32(view, 0.0, 0.0f, 0.0f, 60.0f, 60.0f, 0.0, nchw_tensor.data(), 60, 60, false));
 
     constexpr int plane = 60 * 60;
     // Channel 0 must be Blue (10.0f)

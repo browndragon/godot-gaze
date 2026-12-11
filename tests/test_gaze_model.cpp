@@ -7,9 +7,10 @@
 #include "camera_placement.hpp"
 #include "opencv_space_conversions.hpp"
 #include "face_model_geometry.hpp"
-#include "pnp_solver.hpp"
+#include "sqpnp_solver.hpp"
 #include "math_defs.hpp"
 #include "test_utils.hpp"
+#include "test_ort_helpers.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -78,37 +79,29 @@ TEST_CASE("Phase 5: OpenVINO Gaze Estimation on Benchmark Suite")
         LoadedImage img = load_image(path);
         if (img.data.empty()) return false;
 
-        Gaze::Frame frame;
-        frame.width = img.width;
-        frame.height = img.height;
-        frame.data = img.data.data();
-
         Gaze::YuNetResult det_res;
-        bool det_ok = detector.process_frame(frame, det_res, 0.0f);
+        bool det_ok = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, det_res, 0.0f);
         if (!det_ok || !det_res.face_detected) return false;
 
         Gaze::GazeRect bbox(det_res.roi_x, det_res.roi_y, det_res.roi_w, det_res.roi_h);
         std::vector<Gaze::GodotCameraImageVector2> landmarks;
-        bool lm_ok = lm_model.extract_landmarks(frame.data, frame.width, frame.height, bbox, landmarks, 0.0f);
+        bool lm_ok = GazeTest::run_landmark_bgr(lm_model, img.data.data(), img.width, img.height, bbox, landmarks);
         if (!lm_ok || landmarks.size() != 35) return false;
 
-        double focal = Gaze::calculate_default_focal_length(static_cast<double>(frame.width));
-        double cx = frame.width * 0.5;
-        double cy = frame.height * 0.5;
+        double focal = Gaze::get_focal_length_px(static_cast<double>(img.width), Gaze::DEFAULT_CAMERA_FOV_DEGREES);
+        double cx = img.width * 0.5;
+        double cy = img.height * 0.5;
         Gaze::OpenCVCameraVector3 rvec(0.0, 0.0, 0.0);
         Gaze::OpenCVCameraVector3 tvec(0.0, 0.0, 600.0);
         bool pnp_ok = Gaze::SQPnPSolver::solve_rvec(model_35pt, landmarks, focal, focal, cx, cy, rvec, tvec);
         if (!pnp_ok) return false;
 
-        Gaze::EyeCrops crops;
-        crops.face_detected = true;
-        crops.head_pose_translation = tvec;
-        crops.head_pose_rotation = rvec;
-
-        extract_dense_eye_crops_60x60(frame.data, frame.width, frame.height, landmarks, crops.right_eye_data, crops.left_eye_data, 1.0f);
+        uint8_t left_eye_data[60 * 60 * 3];
+        uint8_t right_eye_data[60 * 60 * 3];
+        extract_dense_eye_crops_60x60(img.data.data(), img.width, img.height, landmarks, right_eye_data, left_eye_data, 1.0f);
 
         Gaze::OpenVINOGazeVector3 raw_gaze;
-        if (!gaze_model.estimate_raw_gaze(crops, raw_gaze)) return false;
+        if (!GazeTest::run_gaze_eyes_bgr(gaze_model, left_eye_data, right_eye_data, rvec, raw_gaze)) return false;
         std::cout << "[RAW OPENVINO] " << filename << " -> raw_gaze: (" << raw_gaze.x << ", " << raw_gaze.y << ", " << raw_gaze.z << ")\n";
         out_gaze_dir = Gaze::CoordinateConversions::to_godot_camera(raw_gaze);
         return true;
@@ -193,49 +186,33 @@ TEST_CASE("Eye Crop Routing Empirical Experiment: Standard vs Swapped")
         LoadedImage img = load_image("tests/resources/" + tc.filename);
         if (img.data.empty()) continue;
 
-        Gaze::Frame frame{img.width, img.height, img.data.data(), 0};
         Gaze::YuNetResult det_res;
-        if (!detector.process_frame(frame, det_res, 0.0f) || !det_res.face_detected) continue;
+        if (!GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, det_res, 0.0f) || !det_res.face_detected) continue;
 
         Gaze::GazeRect bbox(det_res.roi_x, det_res.roi_y, det_res.roi_w, det_res.roi_h);
         std::vector<Gaze::GodotCameraImageVector2> landmarks;
-        if (!lm_model.extract_landmarks(frame.data, frame.width, frame.height, bbox, landmarks, 0.0f) || landmarks.size() != 35) continue;
+        if (!GazeTest::run_landmark_bgr(lm_model, img.data.data(), img.width, img.height, bbox, landmarks) || landmarks.size() != 35) continue;
 
-        double focal = Gaze::calculate_default_focal_length(static_cast<double>(frame.width));
-        double cx = frame.width * 0.5;
-        double cy = frame.height * 0.5;
+        double focal = Gaze::get_focal_length_px(static_cast<double>(img.width), Gaze::DEFAULT_CAMERA_FOV_DEGREES);
+        double cx = img.width * 0.5;
+        double cy = img.height * 0.5;
         Gaze::OpenCVCameraVector3 rvec(0.0, 0.0, 0.0), tvec(0.0, 0.0, 600.0);
         if (!Gaze::SQPnPSolver::solve_rvec(model_35, landmarks, focal, focal, cx, cy, rvec, tvec)) continue;
 
         // Extract crops: out_right_crop (pts 0..1, image-left), out_left_crop (pts 2..3, image-right)
         std::vector<uint8_t> crop_img_left(60 * 60 * 3);  // anatomical right
         std::vector<uint8_t> crop_img_right(60 * 60 * 3); // anatomical left
-        extract_dense_eye_crops_60x60(frame.data, frame.width, frame.height, landmarks, crop_img_left.data(), crop_img_right.data(), 1.0f);
+        extract_dense_eye_crops_60x60(img.data.data(), img.width, img.height, landmarks, crop_img_left.data(), crop_img_right.data(), 1.0f);
 
         // 1. Standard Routing:
-        // crops.left_eye_data = crop_img_right (anatomical left)
-        // crops.right_eye_data = crop_img_left (anatomical right)
-        Gaze::EyeCrops crops_std;
-        crops_std.face_detected = true;
-        crops_std.head_pose_translation = tvec;
-        crops_std.head_pose_rotation = rvec;
-        std::memcpy(crops_std.left_eye_data, crop_img_right.data(), 60*60*3);
-        std::memcpy(crops_std.right_eye_data, crop_img_left.data(), 60*60*3);
-
+        // left_eye_data = crop_img_right (anatomical left), right_eye_data = crop_img_left (anatomical right)
         Gaze::OpenVINOGazeVector3 raw_gaze_std;
-        gaze_model.estimate_raw_gaze(crops_std, raw_gaze_std);
+        GazeTest::run_gaze_eyes_bgr(gaze_model, crop_img_right.data(), crop_img_left.data(), rvec, raw_gaze_std);
         Gaze::GodotCameraVector3 gaze_godot_std = Gaze::CoordinateConversions::to_godot_camera(raw_gaze_std);
 
         // 2. Swapped Routing (left_eye_image = image-left crop, right_eye_image = image-right crop)
-        Gaze::EyeCrops crops_swapped;
-        crops_swapped.face_detected = true;
-        crops_swapped.head_pose_translation = tvec;
-        crops_swapped.head_pose_rotation = rvec;
-        std::memcpy(crops_swapped.left_eye_data, crop_img_left.data(), 60*60*3);
-        std::memcpy(crops_swapped.right_eye_data, crop_img_right.data(), 60*60*3);
-
         Gaze::OpenVINOGazeVector3 raw_gaze_swapped;
-        gaze_model.estimate_raw_gaze(crops_swapped, raw_gaze_swapped);
+        GazeTest::run_gaze_eyes_bgr(gaze_model, crop_img_left.data(), crop_img_right.data(), rvec, raw_gaze_swapped);
         Gaze::GodotCameraVector3 gaze_godot_swapped = Gaze::CoordinateConversions::to_godot_camera(raw_gaze_swapped);
 
         Gaze::SpacedVector3<Gaze::Space::OpenCVCamera> ov_angles = Gaze::CoordinateConversions::opencv_head_pose_to_openvino_angles_deg(rvec);
@@ -286,24 +263,23 @@ TEST_CASE("Physical End-to-End Screen Gaze Directional Invariants")
         LoadedImage img = load_image("tests/resources/" + fixture_name);
         if (img.data.empty()) return false;
 
-        Gaze::Frame frame{img.width, img.height, img.data.data(), 0};
         Gaze::YuNetResult yunet_res;
-        if (!detector.process_frame(frame, yunet_res, 0.0f) || !yunet_res.face_detected) {
+        if (!GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, yunet_res, 0.0f) || !yunet_res.face_detected) {
             std::cout << "[DEBUG process_fixture] Face detection failed for " << fixture_name << "\n";
             return false;
         }
 
         Gaze::GazeRect bbox(yunet_res.roi_x, yunet_res.roi_y, yunet_res.roi_w, yunet_res.roi_h);
         std::vector<Gaze::GodotCameraImageVector2> landmarks_35;
-        if (!lm_model.extract_landmarks(frame.data, frame.width, frame.height, bbox, landmarks_35, 0.0f) || landmarks_35.size() != 35) {
+        if (!GazeTest::run_landmark_bgr(lm_model, img.data.data(), img.width, img.height, bbox, landmarks_35) || landmarks_35.size() != 35) {
             std::cout << "[DEBUG process_fixture] LM model failed for " << fixture_name << "\n";
             return false;
         }
 
         // Solve head pose
-        double focal = Gaze::calculate_default_focal_length(static_cast<double>(frame.width));
-        double cx = frame.width * 0.5;
-        double cy = frame.height * 0.5;
+        double focal = Gaze::get_focal_length_px(static_cast<double>(img.width), Gaze::DEFAULT_CAMERA_FOV_DEGREES);
+        double cx = img.width * 0.5;
+        double cy = img.height * 0.5;
         Gaze::OpenCVCameraVector3 rvec(0.0, 0.0, 0.0), tvec(0.0, 0.0, 600.0);
         if (!Gaze::SQPnPSolver::solve_rvec(model_35, landmarks_35, focal, focal, cx, cy, rvec, tvec)) {
             std::cout << "[DEBUG process_fixture] SQPnPSolver::solve_rvec failed for " << fixture_name << "\n";
@@ -324,15 +300,13 @@ TEST_CASE("Physical End-to-End Screen Gaze Directional Invariants")
         out_nose_px = nose_px_spaced;
 
         // Extract eye crops and run gaze model
-        Gaze::EyeCrops crops;
-        crops.face_detected = true;
-        crops.head_pose_translation = tvec;
-        crops.head_pose_rotation = rvec;
-        extract_dense_eye_crops_60x60(frame.data, frame.width, frame.height, landmarks_35, crops.right_eye_data, crops.left_eye_data, 1.8f);
+        uint8_t left_eye_data[60 * 60 * 3];
+        uint8_t right_eye_data[60 * 60 * 3];
+        extract_dense_eye_crops_60x60(img.data.data(), img.width, img.height, landmarks_35, right_eye_data, left_eye_data, 1.8f);
 
         Gaze::OpenVINOGazeVector3 raw_gaze_dir_cam;
-        if (!gaze_model.estimate_raw_gaze(crops, raw_gaze_dir_cam)) {
-            std::cout << "[DEBUG process_fixture] estimate_raw_gaze failed for " << fixture_name << "\n";
+        if (!GazeTest::run_gaze_eyes_bgr(gaze_model, left_eye_data, right_eye_data, rvec, raw_gaze_dir_cam)) {
+            std::cout << "[DEBUG process_fixture] run_gaze_eyes_bgr failed for " << fixture_name << "\n";
             return false;
         }
 

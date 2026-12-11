@@ -12,41 +12,8 @@ func _init():
 	# 1. Setup GazeDeviceProfile
 	var profile = GazeDeviceProfile.create_system_guess()
 
-	# 2. Test GPU Native Handle Resolution Verification Test
-	print("=================== E2E TEST: GPU NATIVE HANDLE RESOLUTION (WINDOWED) ===================")
-	var mock_tex_img = Image.create(64, 64, false, Image.FORMAT_RGB8)
-	mock_tex_img.fill(Color.GREEN)
-	var mock_tex = ImageTexture.create_from_image(mock_tex_img)
-	
-	var tex_rid = mock_tex.get_rid()
-	if not tex_rid.is_valid():
-		printerr("FAIL: Mock texture RID is invalid")
-		quit(1)
-		return
-	
-	var rd_tex = RenderingServer.texture_get_rd_texture(tex_rid)
-	if not rd_tex.is_valid():
-		printerr("FAIL: RenderingServer.texture_get_rd_texture returned invalid RID")
-		quit(1)
-		return
-		
-	var rd = RenderingServer.get_rendering_device()
-	if not rd:
-		printerr("FAIL: RenderingDevice is null in windowed mode")
-		quit(1)
-		return
-		
-	var handle = rd.texture_get_native_handle(rd_tex)
-	print("Resolved Native GPU Handle from RenderingDevice: ", handle)
-	if handle == 0:
-		printerr("FAIL: Resolved native GPU handle is zero in windowed mode")
-		quit(1)
-		return
-	print("PASS: GPU Native Handle Resolution verified successfully.")
-
-	# 3. Test GPU-based Preprocessing & Compute Shaders (needs active Window/Renderer)
-	# 3. Test GPU-based Preprocessing & Compute Shaders (needs active Window/Renderer)
-	print("=================== E2E TEST: GPU COMPUTE SHADER INTEGRITY AND EYE CROPS ===================")
+	# 2. Test Pipeline Integrity and Eye Crops (needs active Window/Renderer)
+	print("=================== E2E TEST: WINDOWED PIPELINE INTEGRITY AND EYE CROPS ===================")
 	var vs = Engine.get_singleton("VisionServer")
 	var gs = Engine.get_singleton("GazeServer")
 	if not gs or not vs:
@@ -332,43 +299,6 @@ func _init():
 	gs.stop_tracking(true)
 	vs.camera_stop(cam_rid)
 	vs.camera_free(cam_rid)
-
-	# 5. Test Physical Camera Device 0 and Telemetry Probe
-	print("=================== E2E TEST: PHYSICAL CAMERA SERVER (DEVICE 0) & TELEMETRY ===================")
-	var phys_cam_rid = vs.camera_create()
-	vs.camera_set_device_id(phys_cam_rid, 0)
-	gs.set_camera_vision_rid(phys_cam_rid)
-	var started = gs.start_tracking()
-	print("GazeServer start_tracking (device 0) returned: ", started)
-	if vs.camera_is_active(phys_cam_rid):
-		print("PASS: Physical camera device 0 active.")
-		var cs = Engine.get_singleton("CameraServer")
-		if cs:
-			cs.set_monitoring_feeds(true)
-			var feeds = cs.feeds()
-			print("CameraServer Feed Count: ", feeds.size())
-			for f in feeds:
-				if f:
-					print(" -> Feed ID: ", f.get_id(), " Name: ", f.get_name(), " Active: ", f.is_active(), " Datatype: ", f.get_datatype(), " Position: ", f.get_position())
-		gs.set_debug_outputs_requested(true)
-		
-		# Poll frames for 1 second
-		for i in range(20):
-			gs.trigger_process()
-			await create_timer(0.05).timeout
-
-		var cur_tex = gs.get_camera_texture()
-		if cur_tex:
-			print(" -> Current Texture Size: ", cur_tex.get_size())
-			var img = cur_tex.get_image()
-			if img:
-				print(" -> Captured Image Format: ", img.get_format(), " (FORMAT_RGB8=4, FORMAT_RGBA8=5, FORMAT_L8=0, FORMAT_R8=1) Width: ", img.get_width(), " Height: ", img.get_height(), " Data size: ", img.get_data().size())
-		else:
-			print(" -> Current Texture is null (camera feed may be headless/mock).")
-		gs.stop_tracking(true)
-	else:
-		print("INFO: Physical camera device 0 not active or feeds unavailable in this test session (cleanly handled).")
-	vs.camera_free(phys_cam_rid)
 
 	print("==================================================================")
 	print("ALL Windowed GPU integration tests have passed successfully!")

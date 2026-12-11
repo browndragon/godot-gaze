@@ -85,7 +85,7 @@ TEST_CASE("Pipeline Stage-by-Stage Verification on Canonical Center Fixture") {
     CHECK(std::abs(data.head_rotation.z) < 10.0 * DEG_TO_RAD); // Upright roll < 10 deg
 
     // Stage 5: Dense Eye Crops & On-Demand Debug Eye Crops
-    CHECK(data.eye_crops.face_detected == true);
+    CHECK(data.face_detected == true);
     CHECK(data.has_debug_crops == true);
     CHECK(data.eye_box_sz >= 24.0f);
     // Non-trivial pixel buffer
@@ -242,7 +242,7 @@ TEST_CASE("Pipeline Stage 8: Eye Centers Invariant Under Head Roll") {
         REQUIRE(data.gaze_success == true);
 
         // Invariant: Unrolled eye midpoint must match unrolled gaze origin in canonical GodotCamera space
-        GodotCameraVector3 eye_mid = (data.eye_crops.left_eye_center_cam + data.eye_crops.right_eye_center_cam) * 0.5;
+        GodotCameraVector3 eye_mid = (data.left_eye_center_cam + data.right_eye_center_cam) * 0.5;
         CHECK(data.gaze_origin.x == doctest::Approx(eye_mid.x).epsilon(1e-3));
         CHECK(data.gaze_origin.y == doctest::Approx(eye_mid.y).epsilon(1e-3));
         CHECK(data.gaze_origin.z == doctest::Approx(eye_mid.z).epsilon(1e-3));
@@ -778,14 +778,14 @@ TEST_CASE("Pipeline Rapid Overwrite & Stop Never Leaks Pool Slots") {
 
     // Push multiple requests without draining results, inducing request/result mailbox overwrites
     for (int i = 0; i < 12; ++i) {
-        GazeFrameData* req = pipeline.frame_pool.take();
+        GazeFrameData* req = pipeline.take_frame_slot();
         if (req) {
             req->set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0 + i * 0.016);
             pipeline.push_frame_request(req);
         }
         GazeFrameData* res = nullptr;
         if (i % 4 == 0 && pipeline.pop_result(&res)) {
-            pipeline.frame_pool.release(res);
+            pipeline.release_frame_slot(res);
         }
     }
 
@@ -794,16 +794,16 @@ TEST_CASE("Pipeline Rapid Overwrite & Stop Never Leaks Pool Slots") {
 
     // All pool slots must be recoverable after stop + clear_work_queue
     std::vector<GazeFrameData*> checked_out;
-    for (size_t i = 0; i < pipeline.frame_pool.size; ++i) {
-        GazeFrameData* slot = pipeline.frame_pool.take();
+    for (size_t i = 0; i < GazeTrackingPipeline::frame_pool_size(); ++i) {
+        GazeFrameData* slot = pipeline.take_frame_slot();
         if (slot) {
             checked_out.push_back(slot);
         }
     }
-    CHECK_MESSAGE(checked_out.size() == pipeline.frame_pool.size,
-        "Expected all ", pipeline.frame_pool.size, " pool slots recoverable, got ", checked_out.size());
+    CHECK_MESSAGE(checked_out.size() == GazeTrackingPipeline::frame_pool_size(),
+        "Expected all ", GazeTrackingPipeline::frame_pool_size(), " pool slots recoverable, got ", checked_out.size());
     for (GazeFrameData* slot : checked_out) {
-        pipeline.frame_pool.release(slot);
+        pipeline.release_frame_slot(slot);
     }
 }
 
@@ -885,7 +885,7 @@ TEST_CASE("Orthogonal Camera Roll Normalization, Lossless BGR Rotation, Stage 0 
         GazeFrameData d_rot;
         d_rot.set_cpu_frame(raw_landscape.data.data(), raw_landscape.width, raw_landscape.height, PixelFormat::BGR8, 1.0);
         d_rot.camera_roll_deg = -90.0;
-        d_rot.camera_focal_length_px = calculate_default_focal_length(1920.0, 65.0);
+        d_rot.camera_focal_length_px = get_focal_length_px(1920.0, 65.0);
         pipeline.process_frame_synchronous(&d_rot);
 
         CHECK(d_rot.face_detected == true);
@@ -898,7 +898,7 @@ TEST_CASE("Orthogonal Camera Roll Normalization, Lossless BGR Rotation, Stage 0 
         GazeFrameData d_raw;
         d_raw.set_cpu_frame(raw_landscape.data.data(), raw_landscape.width, raw_landscape.height, PixelFormat::BGR8, 2.0);
         d_raw.camera_roll_deg = 0.0;
-        d_raw.camera_focal_length_px = calculate_default_focal_length(1920.0, 65.0);
+        d_raw.camera_focal_length_px = get_focal_length_px(1920.0, 65.0);
         pipeline.process_frame_synchronous(&d_raw);
 
         CHECK((!d_raw.face_detected || std::abs(d_raw.head_rotation.z * RAD_TO_DEG) > 45.0));
@@ -919,10 +919,10 @@ TEST_CASE("GazeTrackingPipeline clear_work_queue invalidates in-flight stale req
     pipeline.start();
 
     for (int iter = 0; iter < 5; ++iter) {
-        GazeFrameData* stale = pipeline.frame_pool.take();
+        GazeFrameData* stale = pipeline.take_frame_slot();
         REQUIRE(stale != nullptr);
         stale->set_cpu_frame(left_img.data.data(), left_img.width, left_img.height, PixelFormat::BGR8, 1.0);
-        stale->camera_focal_length_px = calculate_default_focal_length((double)left_img.width, 65.0);
+        stale->camera_focal_length_px = get_focal_length_px((double)left_img.width, 65.0);
         pipeline.push_frame_request(stale);
 
         // Give worker thread time to pick up the request into process_frame_synchronous before clearing
@@ -937,20 +937,20 @@ TEST_CASE("GazeTrackingPipeline clear_work_queue invalidates in-flight stale req
         GazeFrameData* popped = nullptr;
         CHECK_FALSE(pipeline.pop_result(&popped));
         if (popped) {
-            pipeline.frame_pool.release(popped);
+            pipeline.release_frame_slot(popped);
         }
     }
 
     // Confirm all 3 pool slots remain recoverable after epoch invalidation
-    GazeFrameData* s0 = pipeline.frame_pool.take();
-    GazeFrameData* s1 = pipeline.frame_pool.take();
-    GazeFrameData* s2 = pipeline.frame_pool.take();
+    GazeFrameData* s0 = pipeline.take_frame_slot();
+    GazeFrameData* s1 = pipeline.take_frame_slot();
+    GazeFrameData* s2 = pipeline.take_frame_slot();
     REQUIRE(s0 != nullptr);
     REQUIRE(s1 != nullptr);
     REQUIRE(s2 != nullptr);
-    pipeline.frame_pool.release(s0);
-    pipeline.frame_pool.release(s1);
-    pipeline.frame_pool.release(s2);
+    pipeline.release_frame_slot(s0);
+    pipeline.release_frame_slot(s1);
+    pipeline.release_frame_slot(s2);
 
     pipeline.stop();
 }

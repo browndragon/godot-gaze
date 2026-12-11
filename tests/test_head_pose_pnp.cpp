@@ -1,12 +1,13 @@
 #include "doctest.h"
 #include "ort_landmark_model.hpp"
 #include "ort_yunet_detector.hpp"
-#include "pnp_solver.hpp"
+#include "sqpnp_solver.hpp"
 #include "math_defs.hpp"
 #include "opencv_space_conversions.hpp"
 #include "face_model_geometry.hpp"
 
 #include "test_utils.hpp"
+#include "test_ort_helpers.hpp"
 
 #include <vector>
 #include <string>
@@ -108,43 +109,36 @@ TEST_CASE("Phase 3 Head Pose Estimation: Dense 35-Point Levenberg-Marquardt PnP 
         LoadedImage img = load_image(img_path);
         REQUIRE(img.data.size() > 0);
 
-        Gaze::Frame frame;
-        frame.width = img.width;
-        frame.height = img.height;
-        frame.data = img.data.data();
-
         float roll_hint_rad = sample.roll_hint_deg * (3.14159265f / 180.0f);
 
         // 1. Post-rotated space: counter-rotate image by -roll_hint_rad
         std::vector<unsigned char> rot_buffer;
-        const unsigned char *working_data = frame.data;
+        const unsigned char *working_data = img.data.data();
         if (std::abs(roll_hint_rad) > 1e-4f)
         {
-            rot_buffer.resize(frame.width * frame.height * 3);
-            Gaze::rotate_image(frame.data, frame.width, frame.height, rot_buffer.data(), -roll_hint_rad);
+            rot_buffer.resize(img.width * img.height * 3);
+            Gaze::rotate_image(img.data.data(), img.width, img.height, rot_buffer.data(), -roll_hint_rad);
             working_data = rot_buffer.data();
         }
-        Gaze::Frame working_frame = frame;
-        working_frame.data = const_cast<unsigned char *>(working_data);
 
-        // 2. Detect Face ROI in upright working_frame
+        // 2. Detect Face ROI in upright working image
         Gaze::YuNetResult yunet_res;
-        bool det_ok = detector.process_frame(working_frame, yunet_res, 0.0f);
+        bool det_ok = GazeTest::run_yunet_bgr(detector, working_data, img.width, img.height, yunet_res, 0.0f);
         REQUIRE(det_ok);
         REQUIRE(yunet_res.face_detected);
 
         Gaze::GazeRect face_bbox(yunet_res.roi_x, yunet_res.roi_y, yunet_res.roi_w, yunet_res.roi_h);
 
-        // 3. Extract 35 Landmarks directly from upright working_frame (1:1 scale)
+        // 3. Extract 35 Landmarks directly from upright working image (1:1 scale)
         std::vector<Gaze::GodotCameraImageVector2> landmarks_35;
-        bool lm_ok = landmark_model.extract_landmarks(working_frame.data, working_frame.width, working_frame.height, face_bbox, landmarks_35, 0.0f);
+        bool lm_ok = GazeTest::run_landmark_bgr(landmark_model, working_data, img.width, img.height, face_bbox, landmarks_35);
         REQUIRE(lm_ok);
         REQUIRE(landmarks_35.size() == 35);
 
         // 4. Dense 35-Point LM PnP Solver in upright frame
-        double focal = Gaze::calculate_default_focal_length(static_cast<double>(frame.width));
-        double cx = frame.width * 0.5;
-        double cy = frame.height * 0.5;
+        double focal = Gaze::get_focal_length_px(static_cast<double>(img.width), Gaze::DEFAULT_CAMERA_FOV_DEGREES);
+        double cx = img.width * 0.5;
+        double cy = img.height * 0.5;
 
         Gaze::OpenCVCameraVector3 rvec(0.0, 0.0, 0.0);
         Gaze::OpenCVCameraVector3 tvec(0.0, 0.0, 600.0);
@@ -277,7 +271,7 @@ TEST_CASE("Continuous Head Roll Tracking Feedback Loop")
     REQUIRE(img.data.size() > 0);
 
     auto model_35pt = Gaze::FaceModelGeometry::get_canonical_35pt_model_points();
-    double focal = Gaze::calculate_default_focal_length(static_cast<double>(img.width));
+    double focal = Gaze::get_focal_length_px(static_cast<double>(img.width), Gaze::DEFAULT_CAMERA_FOV_DEGREES);
     double cx = img.width * 0.5;
     double cy = img.height * 0.5;
 
@@ -286,15 +280,11 @@ TEST_CASE("Continuous Head Roll Tracking Feedback Loop")
     std::vector<unsigned char> rot_frame(img.width * img.height * 3);
     std::vector<unsigned char> working_frame(img.width * img.height * 3);
     // Extract ground truth base landmarks from the upright image
-    Gaze::Frame base_frame;
-    base_frame.width = img.width;
-    base_frame.height = img.height;
-    base_frame.data = img.data.data();
     Gaze::YuNetResult base_yunet_res;
-    REQUIRE(detector.process_frame(base_frame, base_yunet_res, 0.0f));
+    REQUIRE(GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, base_yunet_res, 0.0f));
     Gaze::GazeRect base_bbox(base_yunet_res.roi_x, base_yunet_res.roi_y, base_yunet_res.roi_w, base_yunet_res.roi_h);
     std::vector<Gaze::GodotCameraImageVector2> base_landmarks;
-    REQUIRE(landmark_model.extract_landmarks(img.data.data(), img.width, img.height, base_bbox, base_landmarks, 0.0f));
+    REQUIRE(GazeTest::run_landmark_bgr(landmark_model, img.data.data(), img.width, img.height, base_bbox, base_landmarks));
     REQUIRE(base_landmarks.size() == 35);
 
     for (int step = -15; step <= 15; ++step)
@@ -308,19 +298,14 @@ TEST_CASE("Continuous Head Roll Tracking Feedback Loop")
         // Pipeline step: counter-rotate by current_roll_hint_rad
         Gaze::rotate_image(rot_frame.data(), img.width, img.height, working_frame.data(), -current_roll_hint_rad);
 
-        Gaze::Frame frame;
-        frame.width = img.width;
-        frame.height = img.height;
-        frame.data = working_frame.data();
-
         Gaze::YuNetResult yunet_res;
-        bool det_ok = detector.process_frame(frame, yunet_res, 0.0f);
+        bool det_ok = GazeTest::run_yunet_bgr(detector, working_frame.data(), img.width, img.height, yunet_res, 0.0f);
         REQUIRE(det_ok);
         REQUIRE(yunet_res.face_detected);
 
         Gaze::GazeRect face_bbox(yunet_res.roi_x, yunet_res.roi_y, yunet_res.roi_w, yunet_res.roi_h);
         std::vector<Gaze::GodotCameraImageVector2> landmarks_35;
-        bool lm_ok = landmark_model.extract_landmarks(working_frame.data(), img.width, img.height, face_bbox, landmarks_35, 0.0f);
+        bool lm_ok = GazeTest::run_landmark_bgr(landmark_model, working_frame.data(), img.width, img.height, face_bbox, landmarks_35);
         REQUIRE(lm_ok);
         REQUIRE(landmarks_35.size() == 35);
 
@@ -424,15 +409,15 @@ TEST_CASE("ORTLandmarkModel Degenerate Bounding Box Validation")
 
     // 1. Degenerately small width (< 20)
     Gaze::GazeRect small_w_box(100.0f, 100.0f, 10.0f, 100.0f);
-    CHECK_FALSE(landmark_model.extract_landmarks(dummy_frame.data(), 640, 480, small_w_box, landmarks, 0.0f));
+    CHECK_FALSE(GazeTest::run_landmark_bgr(landmark_model, dummy_frame.data(), 640, 480, small_w_box, landmarks));
 
     // 2. Degenerately small height (< 20)
     Gaze::GazeRect small_h_box(100.0f, 100.0f, 100.0f, 10.0f);
-    CHECK_FALSE(landmark_model.extract_landmarks(dummy_frame.data(), 640, 480, small_h_box, landmarks, 0.0f));
+    CHECK_FALSE(GazeTest::run_landmark_bgr(landmark_model, dummy_frame.data(), 640, 480, small_h_box, landmarks));
 
     // 3. Degenerate aspect ratio (width / height = 50 / 500 = 0.1)
     Gaze::GazeRect skinny_box(100.0f, 100.0f, 50.0f, 500.0f);
-    CHECK_FALSE(landmark_model.extract_landmarks(dummy_frame.data(), 640, 480, skinny_box, landmarks, 0.0f));
+    CHECK_FALSE(GazeTest::run_landmark_bgr(landmark_model, dummy_frame.data(), 640, 480, skinny_box, landmarks));
 }
 
 

@@ -5,6 +5,7 @@
 
 #include "doctest.h"
 #include "model_codecs.hpp"
+#include "raw_frame_sampler.hpp"
 #include "gaze_pipeline_core.hpp"
 #include "gaze_tracking_pipeline.hpp"
 #include "face_model_geometry.hpp"
@@ -80,8 +81,12 @@ TEST_CASE("ModelCodecs: EyeState Normalization, Finiteness, and Gaze Vector Deco
         solid_crop[i * 3 + 1] = 127; // G
         solid_crop[i * 3 + 2] = 255; // R
     }
+    std::vector<float> tensor_60(3 * 60 * 60, 0.0f);
+    REQUIRE(sample_raw_to_bgr_tensor_f32(
+        RawFrameView::from_bgr8(solid_crop.data(), 60, 60),
+        0.0, 0.0f, 0.0f, 60.0f, 60.0f, 0.0, tensor_60.data(), 60, 60, false));
     std::vector<float> tensor(3 * 32 * 32, 0.0f);
-    eye_state_preprocess_32(solid_crop.data(), tensor.data());
+    downsample_nchw_60_to_eye_state_32(tensor_60.data(), tensor.data());
     CHECK(tensor[0] == doctest::Approx(-127.0f / 255.0f).epsilon(1e-4));
     CHECK(tensor[1024] == doctest::Approx(0.0f).epsilon(1e-4));
     CHECK(tensor[2048] == doctest::Approx((255.0f - 127.0f) / 255.0f).epsilon(1e-4));
@@ -123,7 +128,7 @@ TEST_CASE("GazePipelineCore: Step State Machine SEEKING -> TRACKING -> Loss Reco
     std::vector<uint8_t> frame1_bgr(640 * 480 * 3, 128);
     GazeFrameData frame1;
     frame1.set_cpu_frame(frame1_bgr.data(), 640, 480, PixelFormat::BGR8, 0.033);
-    frame1.camera_focal_length_px = calculate_default_focal_length(640.0);
+    frame1.camera_focal_length_px = get_focal_length_px(640.0, DEFAULT_CAMERA_FOV_DEGREES);
 
     bool needs_yunet = false;
     REQUIRE(core.begin_frame(&frame1, needs_yunet) == true);
@@ -204,15 +209,12 @@ TEST_CASE("GazePipelineCore: Gating Debug Preview and Eye/Face Crop Exports") {
     std::vector<uint8_t> solid_bgr(640 * 480 * 3, 180);
     GazeFrameData data;
     data.set_cpu_frame(solid_bgr.data(), 640, 480, PixelFormat::BGR8, 0.033);
-    data.camera_focal_length_px = calculate_default_focal_length(640.0);
+    data.camera_focal_length_px = get_focal_length_px(640.0, DEFAULT_CAMERA_FOV_DEGREES);
 
     std::vector<uint8_t> left_buf(EYE_CROP_BYTES, 0x5A);
     std::vector<uint8_t> right_buf(EYE_CROP_BYTES, 0x5A);
-    std::vector<uint8_t> full_buf(160 * 128 * 3, 0x5A);
     data.left_eye_buffer = left_buf.data();
     data.right_eye_buffer = right_buf.data();
-    data.full_crop_buffer = full_buf.data();
-    data.full_crop_bytes = full_buf.size();
 
     // 1. capture_debug_outputs == false -> preview & crop buffers untouched
     data.capture_debug_outputs = false;
@@ -249,7 +251,6 @@ TEST_CASE("GazePipelineCore: Gating Debug Preview and Eye/Face Crop Exports") {
     CHECK(data.has_debug_crops == false);
     CHECK(left_buf[0] == 0x5A);
     CHECK(right_buf[0] == 0x5A);
-    CHECK(full_buf[0] == 0x5A);
 
     // 2. capture_debug_outputs == true -> preview and crop buffers overwritten
     data.capture_debug_outputs = true;
@@ -267,7 +268,6 @@ TEST_CASE("GazePipelineCore: Gating Debug Preview and Eye/Face Crop Exports") {
     CHECK(data.has_debug_crops == true);
     CHECK(left_buf[0] == 180);
     CHECK(right_buf[0] == 180);
-    CHECK(full_buf[0] == 180);
 }
 
 TEST_CASE("GazeTrackingPipeline Integrated Sequential Multi-Frame Tracking Parity") {

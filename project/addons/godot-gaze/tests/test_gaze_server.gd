@@ -258,6 +258,7 @@ func test_smoother_project_settings_default_filtering_mm_unit_and_unclamped_even
 	gs.set_device_profile(orig_profile)
 	gs.reset()
 
+
 func _load_fixture_texture(filename: String) -> ImageTexture:
 	var img := Image.new()
 	var err := img.load("../tests/resources/" + filename)
@@ -646,6 +647,7 @@ func test_device_profile_hfov_focal_length_plumbing():
 	gs.set_device_profile(orig_profile)
 	gs.reset()
 
+
 class ReentrantTestFactory extends GazeEventFactory:
 	var server: Object = null
 	var invocations: int = 0
@@ -865,6 +867,29 @@ func test_5_3_reentrant_signals_and_event_factory_no_deadlock():
 	gs.set_event_factory(orig_factory)
 	gs.set_device_profile(orig_profile)
 	gs.reset()
+
+
+func test_camera_placement_step_claims_and_releases_debug_outputs() -> void:
+	var gs = Engine.get_singleton("GazeServer")
+	assert_not_null(gs)
+	assert_false(gs.is_debug_outputs_requested(), "Precondition: debug outputs must be inactive")
+
+	var step_scene: PackedScene = load("res://addons/godot-gaze/calibration/camera_placement_step.tscn")
+	var step = step_scene.instantiate()
+	add_child_autofree(step)
+
+	var profile = GazeDeviceProfile.create_system_guess()
+	step.start_step(profile)
+	assert_true(gs.is_debug_outputs_requested(), "CameraPlacementStep.start_step must request debug outputs for preview texture")
+
+	step.complete_step()
+	assert_false(gs.is_debug_outputs_requested(), "CameraPlacementStep.complete_step must release debug outputs")
+
+	step.start_step(profile)
+	assert_true(gs.is_debug_outputs_requested(), "CameraPlacementStep.start_step must re-claim debug outputs")
+	step.cancel_step()
+	assert_false(gs.is_debug_outputs_requested(), "CameraPlacementStep.cancel_step must release debug outputs")
+
 
 
 

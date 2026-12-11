@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "ort_landmark_model.hpp"
 #include "ort_yunet_detector.hpp"
+#include "test_ort_helpers.hpp"
 #include <fstream>
 #include <vector>
 #include <cmath>
@@ -56,10 +57,14 @@ TEST_CASE("ORT Landmark Model 35-Point Boundary Invariants and Face Landmarking"
         yunet_path = "../project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort";
     }
 
-    if (!landmark_test_file_exists(lm_model_path) || !landmark_test_file_exists(yunet_path)) {
-        MESSAGE("Skipping Landmark Model test: Model files not found");
-        return;
-    }
+    REQUIRE_MESSAGE(
+        landmark_test_file_exists(lm_model_path),
+        "Required landmark model file missing: ", lm_model_path
+    );
+    REQUIRE_MESSAGE(
+        landmark_test_file_exists(yunet_path),
+        "Required YuNet model file missing: ", yunet_path
+    );
 
     Gaze::ORTLandmarkModel lm_model(lm_model_path);
     REQUIRE(lm_model.initialize() == true);
@@ -70,15 +75,15 @@ TEST_CASE("ORT Landmark Model 35-Point Boundary Invariants and Face Landmarking"
     // 1. Test synthetic 60x60 face crop normalized output invariants
     std::vector<uint8_t> dummy_crop(60 * 60 * 3, 128);
     std::vector<Gaze::GodotCameraImageVector2> norm_landmarks;
-    bool ok_dummy = lm_model.extract_landmarks_norm(dummy_crop.data(), norm_landmarks);
+    bool ok_dummy = GazeTest::run_landmark_bgr(lm_model, dummy_crop.data(), 60, 60, Gaze::GazeRect(0.0f, 0.0f, 52.17f, 52.17f), norm_landmarks);
     REQUIRE(ok_dummy == true);
     REQUIRE(norm_landmarks.size() == 35);
 
     for (size_t i = 0; i < norm_landmarks.size(); ++i) {
         CHECK(norm_landmarks[i].x >= 0.0f);
-        CHECK(norm_landmarks[i].x <= 1.0f);
+        CHECK(norm_landmarks[i].x <= 60.0f);
         CHECK(norm_landmarks[i].y >= 0.0f);
-        CHECK(norm_landmarks[i].y <= 1.0f);
+        CHECK(norm_landmarks[i].y <= 60.0f);
     }
 
     // 2. Test Real Face Image: self_center.jpg
@@ -90,19 +95,14 @@ TEST_CASE("ORT Landmark Model 35-Point Boundary Invariants and Face Landmarking"
     LandmarkTestImage img = load_landmark_test_image(img_path);
     REQUIRE(img.data.size() > 0);
 
-    Gaze::Frame frame;
-    frame.width = img.width;
-    frame.height = img.height;
-    frame.data = img.data.data();
-
     Gaze::YuNetResult yunet_res;
-    bool det_ok = detector.process_frame(frame, yunet_res);
+    bool det_ok = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, yunet_res);
     REQUIRE(det_ok == true);
     REQUIRE(yunet_res.face_detected == true);
 
     Gaze::GazeRect face_bbox(yunet_res.roi_x, yunet_res.roi_y, yunet_res.roi_w, yunet_res.roi_h);
     std::vector<Gaze::GodotCameraImageVector2> landmarks_35_px;
-    bool lm_ok = lm_model.extract_landmarks(frame.data, frame.width, frame.height, face_bbox, landmarks_35_px);
+    bool lm_ok = GazeTest::run_landmark_bgr(lm_model, img.data.data(), img.width, img.height, face_bbox, landmarks_35_px);
     REQUIRE(lm_ok == true);
     REQUIRE(landmarks_35_px.size() == 35);
 
@@ -145,10 +145,14 @@ TEST_CASE("ORT Landmark Model Full Benchmark Image Suite Invariants")
         yunet_path = "../project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort";
     }
 
-    if (!landmark_test_file_exists(lm_model_path) || !landmark_test_file_exists(yunet_path)) {
-        MESSAGE("Skipping Landmark Benchmark Suite: Model files not found");
-        return;
-    }
+    REQUIRE_MESSAGE(
+        landmark_test_file_exists(lm_model_path),
+        "Required landmark benchmark model file missing: ", lm_model_path
+    );
+    REQUIRE_MESSAGE(
+        landmark_test_file_exists(yunet_path),
+        "Required YuNet benchmark model file missing: ", yunet_path
+    );
 
     Gaze::ORTLandmarkModel lm_model(lm_model_path);
     REQUIRE(lm_model.initialize() == true);
@@ -183,19 +187,14 @@ TEST_CASE("ORT Landmark Model Full Benchmark Image Suite Invariants")
         LandmarkTestImage img = load_landmark_test_image(img_path);
         if (img.data.empty()) continue;
 
-        Gaze::Frame frame;
-        frame.width = img.width;
-        frame.height = img.height;
-        frame.data = img.data.data();
-
         Gaze::YuNetResult yunet_res;
-        bool det_ok = detector.process_frame(frame, yunet_res, item.roll_hint_rad);
+        bool det_ok = GazeTest::run_yunet_bgr(detector, img.data.data(), img.width, img.height, yunet_res, item.roll_hint_rad);
         CHECK_MESSAGE(det_ok == true, "Face detection failed on: ", item.filename);
         CHECK_MESSAGE(yunet_res.face_detected == true, "No face found in: ", item.filename);
 
         Gaze::GazeRect face_bbox(yunet_res.roi_x, yunet_res.roi_y, yunet_res.roi_w, yunet_res.roi_h);
         std::vector<Gaze::GodotCameraImageVector2> landmarks_35;
-        bool lm_ok = lm_model.extract_landmarks(frame.data, frame.width, frame.height, face_bbox, landmarks_35, item.roll_hint_rad);
+        bool lm_ok = GazeTest::run_landmark_bgr(lm_model, img.data.data(), img.width, img.height, face_bbox, landmarks_35);
         CHECK_MESSAGE(lm_ok == true, "Landmark extraction failed on: ", item.filename);
         CHECK_MESSAGE(landmarks_35.size() == 35, "Expected 35 landmarks for: ", item.filename);
 

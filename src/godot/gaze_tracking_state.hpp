@@ -63,7 +63,6 @@ private:
     float roll_hint_rad = 0.0f;
     bool auto_roll_enabled = true;
 
-    Transform3D eye_relative_transform;
     Vector3 gaze_origin_cam;
     Vector3 gaze_direction_cam;
     bool gaze_success = false;
@@ -82,8 +81,6 @@ private:
 
     uint64_t current_frame_id = 0;
     uint64_t last_event_time_usec = 0;
-    Vector2 last_gaze_pos = Vector2(0, 0);
-    Vector2 last_screen_pos = Vector2(0, 0);
     Ref<InputEventGazeBase> most_recent_event;
     Ref<GazeEventFactory> event_factory;
     bool event_factory_checked = false;

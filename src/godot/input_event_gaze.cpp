@@ -166,10 +166,6 @@ void InputEventGaze::copy_from(const Ref<InputEventGazeBase> &p_other) {
     eye_transform = other_gaze->eye_transform;
 }
 
-String InputEventGaze::as_text() const {
-    return String("InputEventGaze: eye=") + String(eye_gaze_position) + ", nose=" + String(nose_gaze_position) + ", open=(" + String::num(left_eye_openness, 2) + ", " + String::num(right_eye_openness, 2) + ")";
-}
-
 // --- InputEventGazeMissing ---
 
 InputEventGazeMissing::InputEventGazeMissing() {
@@ -182,12 +178,10 @@ void InputEventGazeMissing::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_reason", "reason"), &InputEventGazeMissing::set_reason);
     ClassDB::bind_method(D_METHOD("get_reason"), &InputEventGazeMissing::get_reason);
 
-    ADD_PROPERTY(PropertyInfo(Variant::INT, "reason", PROPERTY_HINT_ENUM, "NoFaceDetected,Occluded,OutOfBounds,SensorInactive"), "set_reason", "get_reason");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "reason", PROPERTY_HINT_ENUM, "NoFaceDetected,Occluded"), "set_reason", "get_reason");
 
     BIND_ENUM_CONSTANT(REASON_NO_FACE_DETECTED);
     BIND_ENUM_CONSTANT(REASON_OCCLUDED);
-    BIND_ENUM_CONSTANT(REASON_OUT_OF_BOUNDS);
-    BIND_ENUM_CONSTANT(REASON_SENSOR_INACTIVE);
 }
 
 void InputEventGazeMissing::copy_from(const Ref<InputEventGazeBase> &p_other) {
@@ -196,10 +190,6 @@ void InputEventGazeMissing::copy_from(const Ref<InputEventGazeBase> &p_other) {
     ERR_FAIL_COND_MSG(other_missing.is_null(), "Cannot copy InputEventGazeMissing from incompatible event type.");
     InputEventGazeBase::copy_from(p_other);
     reason = other_missing->reason;
-}
-
-String InputEventGazeMissing::as_text() const {
-    return String("InputEventGazeMissing: reason=") + String::num_int64(reason);
 }
 
 } // namespace godot

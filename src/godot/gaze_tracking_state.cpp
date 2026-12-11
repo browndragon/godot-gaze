@@ -91,7 +91,6 @@ void GazeTrackingState::reset() {
         roll_hint_rad = 0.0f;
         auto_roll_enabled = true;
 
-        eye_relative_transform = Transform3D();
         gaze_origin_cam = Vector3();
         gaze_direction_cam = Vector3();
         gaze_success = false;
@@ -663,10 +662,6 @@ Ref<InputEventGaze> GazeTrackingState::create_default_event() {
 
     {
         std::lock_guard<std::mutex> lock(mutex);
-        if (local_canvas.is_finite()) {
-            last_gaze_pos = local_canvas;
-            last_screen_pos = screen_pos;
-        }
         last_event_time_usec = now_usec;
     }
 
@@ -746,8 +741,6 @@ void GazeTrackingState::commit_synthesized_event_meta(
     std::lock_guard<std::mutex> lock(mutex);
     r_frame_id = ++current_frame_id;
     last_event_time_usec = p_now_usec;
-    last_gaze_pos = p_canvas_pos;
-    last_screen_pos = p_screen_pos;
 }
 
 } // namespace godot

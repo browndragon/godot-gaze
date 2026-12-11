@@ -2,30 +2,15 @@
  * @file camera_interface.hpp
  * @brief Frame Ingestion Interface (Layer 1)
  *
- * Defines the abstract interface and data structures for ingesting frames
+ * Defines the abstract interface for ingesting frames
  * from hardware camera devices, video files, or mock frame injectors.
- * Declares the core Frame struct which propagates raw pixel data and timestamps.
  */
 #pragma once
 #include "raw_frame.hpp"
-#include <cstdint>
-#include <type_traits>
+#include <memory>
 
 namespace Gaze
 {
-
-    struct Frame
-    {
-        int width;
-        int height;
-        const uint8_t *data; // Raw pixel buffer (expects BGR 24-bit)
-        double timestamp;    // High precision timestamp in seconds
-
-        Frame() = default;
-    };
-
-    static_assert(std::is_standard_layout<Frame>::value, "Frame must be standard-layout");
-    static_assert(std::is_trivial<Frame>::value, "Frame must be trivial");
 
     class CameraInterface
     {
@@ -44,5 +29,13 @@ namespace Gaze
         // Releases the capture source resources
         virtual void release() = 0;
     };
+
+    /**
+     * @brief Creates the active platform's native camera backend.
+     *
+     * Implemented cleanly per platform in its dedicated source unit (`avf_camera.mm`,
+     * `wmf_camera.cpp`, `v4l2_camera.cpp`, `ndk_camera.cpp`).
+     */
+    std::unique_ptr<CameraInterface> create_platform_camera(int device_id);
 
 } // namespace Gaze

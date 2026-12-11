@@ -1,7 +1,6 @@
 #include "gaze_display_windows.hpp"
 #include "../core/display_metrics_math.hpp"
 
-#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -9,12 +8,6 @@
 #include <shellscalingapi.h>
 #include <algorithm>
 #include <vector>
-
-#ifdef _MSC_VER
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "shcore.lib")
-#endif
 
 namespace Gaze {
 
@@ -183,11 +176,3 @@ int64_t gaze_windows_get_mouse_button_state() {
 }
 
 } // namespace Gaze
-#else
-namespace Gaze {
-GazeDisplayMetrics gaze_windows_get_display_metrics(int) { return GazeDisplayMetrics{}; }
-GazeWindowRect gaze_windows_get_window_rect(int, uintptr_t) { return GazeWindowRect{}; }
-GazeMousePoint gaze_windows_get_mouse_position() { return GazeMousePoint{}; }
-int64_t gaze_windows_get_mouse_button_state() { return 0; }
-} // namespace Gaze
-#endif

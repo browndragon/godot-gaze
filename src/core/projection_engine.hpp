@@ -10,11 +10,6 @@
 
 #include "camera_placement.hpp"
 #include "opencv_space_conversions.hpp"
-#include <cmath>
-
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
 
 namespace Gaze
 {
@@ -34,8 +29,6 @@ namespace Gaze
         SpacedVector2<Space::GodotDisplayMm> screen_size_mm = SpacedVector2<Space::GodotDisplayMm>(527.0, 296.0); // e.g. Typical 24-inch 16:9 monitor
         double camera_focal_length_px = 1000.0;                 // For Z depth estimation if needed
         DisplayOrientation display_orientation = DisplayOrientation::ORIENTATION_0;
-        GodotCameraVector3 gravity_vector = GodotCameraVector3(0.0, -1.0, 0.0);
-        GodotDisplayVector2 window_offset_pixels = GodotDisplayVector2(0.0, 0.0);
 
     public:
         ProjectionEngine() = default;
@@ -55,20 +48,6 @@ namespace Gaze
 
         void set_display_orientation(DisplayOrientation orientation) { display_orientation = orientation; }
         DisplayOrientation get_display_orientation() const { return display_orientation; }
-
-        void set_gravity_vector(const GodotCameraVector3 &g) { gravity_vector = g; }
-        GodotCameraVector3 get_gravity_vector() const { return gravity_vector; }
-
-        void set_window_offset_pixels(const GodotDisplayVector2 &offset) { window_offset_pixels = offset; }
-        GodotDisplayVector2 get_window_offset_pixels() const { return window_offset_pixels; }
-
-        /**
-         * @brief Estimate user Z depth from camera in millimeters using pinhole camera IPD triangulation.
-         * @param eye_distance_px 2D pixel distance between eye centers.
-         * @param ipd_mm Interpupillary distance in millimeters (default: 63.0mm).
-         * @return Estimated depth Z in millimeters.
-         */
-        double estimate_depth_z(double eye_distance_px, double ipd_mm = 63.0) const;
 
         /**
          * @brief Convert screen pixel coordinates to screen millimeter coordinates relative to center (Y-down positive).
@@ -95,14 +74,5 @@ namespace Gaze
                           const GodotCameraVector3 &raw_gaze_dir_cam,
                           GodotDisplayVector2 &out_pixel) const;
     };
-
-    /**
-     * @brief Wraps an angle in radians to [-pi, pi].
-     */
-    static inline double wrap_angle_rad(double a) {
-        while (a > M_PI) a -= 2.0 * M_PI;
-        while (a < -M_PI) a += 2.0 * M_PI;
-        return a;
-    }
 
 } // namespace Gaze

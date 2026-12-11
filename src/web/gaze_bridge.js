@@ -199,15 +199,7 @@
           self.workerBusy = false;
           window.__gaze_latest_result = msg;
           if (window.godotGaze && window.godotGaze.feed_gaze) {
-            window.godotGaze.feed_gaze(
-              msg.timestamp,
-              msg.packet,
-              msg.previewRgb || null,
-              msg.previewW | 0,
-              msg.previewH | 0,
-              msg.leftEyeRgb || null,
-              msg.rightEyeRgb || null
-            );
+            window.godotGaze.feed_gaze();
           }
           const token = msg.frameToken || 0;
           const waiter = self._frameWaiters.get(token);
@@ -243,11 +235,16 @@
         self.workerBusy = false;
         self.modelsInitializing = false;
         const message = err && err.message ? err.message : "Worker script error";
+        const workerErr = new Error(message);
         if (self._pendingInitReject) {
-          self._pendingInitReject(new Error(message));
+          self._pendingInitReject(workerErr);
           self._pendingInitResolve = null;
           self._pendingInitReject = null;
         }
+        for (const [, waiter] of self._frameWaiters.entries()) {
+          waiter.reject(workerErr);
+        }
+        self._frameWaiters.clear();
         if (window.godotGaze && window.godotGaze.on_error) {
           window.godotGaze.on_error(message);
         }

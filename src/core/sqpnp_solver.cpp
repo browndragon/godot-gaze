@@ -24,7 +24,6 @@ constexpr double RANK_TOLERANCE = 1e-7;
 constexpr double SQP_SQUARED_TOLERANCE = 1e-10;
 constexpr double SQP_DET_THRESHOLD = 1.001;
 constexpr double ORTHOGONALITY_SQUARED_ERROR_THRESHOLD = 1e-8;
-constexpr double POINT_VARIANCE_THRESHOLD = 1e-5;
 constexpr double SQRT3 = 1.73205080756887729352744634150587;
 constexpr int SQP_MAX_ITERATION = 15;
 
@@ -714,7 +713,7 @@ bool SQPnPSolver::solve(
     double *out_squared_reproj_error)
 {
     size_t n = object_points.size();
-    if (n < 4 || image_points.size() != n) return false;
+    if (n < 4 || image_points.size() != n || fx <= 0.0 || fy <= 0.0) return false;
 
     // Convert 2D image points to normalized camera rays (x, y)
     std::vector<SpacedVector2<S>> norm_img(n);

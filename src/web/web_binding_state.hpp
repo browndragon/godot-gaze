@@ -4,12 +4,12 @@
  */
 #pragma once
 
-#ifdef WEB_ENABLED
 #include "../core/raw_frame.hpp"
 #include <godot_cpp/classes/java_script_object.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 namespace godot {
@@ -34,6 +34,7 @@ private:
     Ref<JavaScriptObject> ready_callback;
     Ref<JavaScriptObject> error_callback;
     std::vector<uint8_t> raw_scratch;
+    std::function<void(const WebResultPayload &)> result_handler;
     bool callbacks_initialized = false;
 
 protected:
@@ -43,6 +44,7 @@ public:
     WebBindingState() = default;
     virtual ~WebBindingState();
 
+    void set_result_handler(std::function<void(const WebResultPayload &)> handler);
     void setup_callbacks();
     bool init_models(
         const std::vector<uint8_t> &yunet,
@@ -76,4 +78,3 @@ public:
 };
 
 } // namespace godot
-#endif

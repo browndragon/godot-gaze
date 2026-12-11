@@ -15,8 +15,14 @@
 
 namespace Gaze {
 
-// Raw callback signature for atomic registry: void(bool is_error, const char* msg)
-using LogHandler = void(*)(bool, const char*);
+enum class LogLevel {
+    INFO = 0,
+    WARNING = 1,
+    ERROR = 2,
+};
+
+// Raw callback signature for atomic registry: void(LogLevel level, const char* msg)
+using LogHandler = void(*)(LogLevel, const char*);
 
 inline std::atomic<LogHandler>& get_log_handler() {
     static std::atomic<LogHandler> handler{nullptr};
@@ -27,21 +33,21 @@ inline void register_log_handler(LogHandler handler) {
     get_log_handler().store(handler, std::memory_order_release);
 }
 
-inline void log_kv_impl(bool is_error, std::stringstream& ss) {
+inline void log_kv_impl(LogLevel level, std::stringstream& ss) {
     std::string msg = ss.str();
     LogHandler handler = get_log_handler().load(std::memory_order_acquire);
     if (handler) {
-        handler(is_error, msg.c_str());
+        handler(level, msg.c_str());
     } else {
-        std::ostream& os = is_error ? std::cerr : std::cout;
+        std::ostream& os = (level == LogLevel::ERROR) ? std::cerr : std::cout;
         os << msg << "\n" << std::flush;
     }
 }
 
 template<typename K, typename V, typename... Args>
-void log_kv_impl(bool is_error, std::stringstream& ss, const K& key, const V& val, const Args&... args) {
+void log_kv_impl(LogLevel level, std::stringstream& ss, const K& key, const V& val, const Args&... args) {
     ss << " " << key << "=" << val;
-    log_kv_impl(is_error, ss, args...);
+    log_kv_impl(level, ss, args...);
 }
 
 inline std::atomic<int>& get_log_verbosity() {
@@ -58,7 +64,7 @@ void log_info(int level, const std::string& event, const Args&... args) {
     if (get_log_verbosity().load(std::memory_order_acquire) >= level) {
         std::stringstream ss;
         ss << "[INFO] event=" << event;
-        log_kv_impl(false, ss, args...);
+        log_kv_impl(LogLevel::INFO, ss, args...);
     }
 }
 
@@ -71,14 +77,14 @@ template<typename... Args>
 void log_warning(const std::string& event, const Args&... args) {
     std::stringstream ss;
     ss << "[WARNING] event=" << event;
-    log_kv_impl(false, ss, args...);
+    log_kv_impl(LogLevel::WARNING, ss, args...);
 }
 
 template<typename... Args>
 void log_error(const std::string& event, const Args&... args) {
     std::stringstream ss;
     ss << "[ERROR] event=" << event;
-    log_kv_impl(true, ss, args...);
+    log_kv_impl(LogLevel::ERROR, ss, args...);
 }
 
 } // namespace Gaze

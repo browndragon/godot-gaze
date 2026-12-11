@@ -3,7 +3,6 @@ extends "res://addons/godot-gaze/calibration/gaze_calibration_step.gd"
 @onready var card_rect: ColorRect = $CardContainer/CardRect
 @onready var size_slider: HSlider = $VBoxContainer/SliderContainer/HSlider
 @onready var value_label: Label = $VBoxContainer/SliderContainer/ValueLabel
-@onready var info_label: Label = $VBoxContainer/InfoLabel
 @onready var confirm_btn: Button = $VBoxContainer/ButtonContainer/ConfirmButton
 @onready var cancel_btn: Button = $VBoxContainer/ButtonContainer/CancelButton
 

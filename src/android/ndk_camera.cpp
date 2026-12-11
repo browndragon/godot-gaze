@@ -143,23 +143,7 @@ void choose_closest_yuv_size(
         return;
     }
 
-    int best_score = INT_MAX;
-    for (uint32_t i = 0; i + 3 < entry.count; i += 4) {
-        const int32_t fmt = entry.data.i32[i + 0];
-        const int32_t w = entry.data.i32[i + 1];
-        const int32_t h = entry.data.i32[i + 2];
-        const int32_t is_input = entry.data.i32[i + 3];
-        if (is_input != ACAMERA_SCALER_AVAILABLE_STREAM_CONFIGURATIONS_OUTPUT ||
-            fmt != AIMAGE_FORMAT_YUV_420_888 || w <= 0 || h <= 0) {
-            continue;
-        }
-        const int score = std::abs(w - out_w) + std::abs(h - out_h);
-        if (score < best_score) {
-            best_score = score;
-            out_w = w;
-            out_h = h;
-        }
-    }
+    choose_closest_yuv_size_from_entries(entry.data.i32, entry.count, target_w, target_h, out_w, out_h);
 }
 
 } // namespace
@@ -503,6 +487,10 @@ void NDKCamera::release() {
         m_initialized = false;
         log_info("NDKCamera_Released", "device_id", device_id);
     }
+}
+
+std::unique_ptr<CameraInterface> create_platform_camera(int device_id) {
+    return std::make_unique<NDKCamera>(device_id);
 }
 
 } // namespace Gaze

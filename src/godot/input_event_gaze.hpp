@@ -185,8 +185,6 @@ public:
     Transform3D get_eye_transform() const { return eye_transform; }
 
     virtual void copy_from(const Ref<InputEventGazeBase> &p_other) override;
-
-    String as_text() const;
 };
 
 /**
@@ -199,9 +197,7 @@ class InputEventGazeMissing : public InputEventGazeBase {
 public:
     enum MissingReason {
         REASON_NO_FACE_DETECTED = 0,
-        REASON_OCCLUDED = 1,
-        REASON_OUT_OF_BOUNDS = 2,
-        REASON_SENSOR_INACTIVE = 3
+        REASON_OCCLUDED = 1
     };
 
 private:
@@ -229,8 +225,6 @@ public:
     MissingReason get_reason() const { return reason; }
 
     virtual void copy_from(const Ref<InputEventGazeBase> &p_other) override;
-
-    String as_text() const;
 };
 
 } // namespace godot

@@ -38,10 +38,11 @@ namespace Gaze
         std::mutex lifecycle_mutex;
         bool frame_pending = false;
 
-        AtomicMailbox<GazeFrameData *> request_mailbox;
-        AtomicMailbox<GazeFrameData *> results_mailbox;
+        Concurrency::AtomicMailbox<GazeFrameData *> request_mailbox;
+        Concurrency::AtomicMailbox<GazeFrameData *> results_mailbox;
+        Concurrency::Pool<GazeFrameData, 3> frame_pool;
         PipelineConfig active_config;
-        bool initialized = false;
+        std::atomic<bool> initialized{false};
         bool config_dirty = false;
         std::atomic<bool> worker_busy{false};
         std::atomic<uint64_t> work_epoch{1};
@@ -53,10 +54,20 @@ namespace Gaze
         void _worker_loop();
 
     public:
-        Pool<GazeFrameData, 3> frame_pool;
-
         GazeTrackingPipeline() = default;
         ~GazeTrackingPipeline();
+
+        static constexpr size_t frame_pool_size() { return Concurrency::Pool<GazeFrameData, 3>::size; }
+        GazeFrameData *take_frame_slot() { return frame_pool.take(); }
+        bool release_frame_slot(GazeFrameData *slot) { return frame_pool.release(slot); }
+        template <typename Fn>
+        void for_each_frame_slot(Fn &&fn)
+        {
+            for (size_t i = 0; i < frame_pool.size; ++i)
+            {
+                fn(frame_pool.get(i));
+            }
+        }
 
         bool initialize(
             const std::vector<uint8_t> &yunet_model_data,
@@ -77,17 +88,12 @@ namespace Gaze
         void push_frame_request(GazeFrameData *p_req);
         bool pop_result(GazeFrameData** out_res);
         void clear_work_queue();
-        void reset_face_tracking()
-        {
-            std::lock_guard<std::recursive_mutex> lock(state_mutex);
-            core.reset_face_tracking();
-        }
         void reset_tracker()
         {
             std::lock_guard<std::recursive_mutex> lock(state_mutex);
             core.reset_tracker();
         }
-        bool is_initialized() const { return initialized; }
+        bool is_initialized() const { return initialized.load(std::memory_order_acquire); }
         bool is_busy() const { return worker_busy.load() || request_mailbox.is_pending(); }
     };
 

@@ -12,14 +12,6 @@
 #include <mfreadwrite.h>
 #include <combaseapi.h>
 
-#ifdef _MSC_VER
-#pragma comment(lib, "mf.lib")
-#pragma comment(lib, "mfplat.lib")
-#pragma comment(lib, "mfreadwrite.lib")
-#pragma comment(lib, "mfuuid.lib")
-#pragma comment(lib, "ole32.lib")
-#endif
-
 namespace Gaze {
 
 namespace {
@@ -522,6 +514,10 @@ void WMFCamera::release() {
         m_initialized = false;
         log_info("WMFCamera_Released", "device_id", device_id);
     }
+}
+
+std::unique_ptr<CameraInterface> create_platform_camera(int device_id) {
+    return std::make_unique<WMFCamera>(device_id);
 }
 
 } // namespace Gaze

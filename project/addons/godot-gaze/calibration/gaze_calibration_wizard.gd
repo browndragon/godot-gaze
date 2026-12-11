@@ -1,8 +1,6 @@
 class_name GazeCalibrationWizard
 extends Control
 
-const GazeCalibrationStep = preload("res://addons/godot-gaze/calibration/gaze_calibration_step.gd")
-
 signal wizard_completed(profile: GazeDeviceProfile)
 signal wizard_canceled()
 

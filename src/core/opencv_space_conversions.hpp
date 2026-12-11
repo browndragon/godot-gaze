@@ -225,10 +225,6 @@ struct SpacedBasis
         );
     }
 
-    SpacedVector3<To> multiply_vector(const SpacedVector3<From> &v) const {
-        return transform(v);
-    }
-
     SpacedBasis<To, From> transposed() const {
         return SpacedBasis<To, From>(
             SpacedVector3<From>(x.x, y.x, z.x),
@@ -531,33 +527,6 @@ namespace CoordinateConversions
         );
         SpacedBasis<Space::GodotFaceLocal, Space::GodotCamera> R_cam = R_roll * transform_hint_rolled.basis;
         GodotCameraVector3 t_cam = R_roll.transform(transform_hint_rolled.origin);
-        return GodotFaceTransform3D(R_cam, t_cam);
-    }
-
-    inline GodotFaceTransform3D godot_camera_hint_rolled_to_godot_camera(
-        const SpacedTransform3D<Space::GodotFaceLocal, Space::GodotCameraHintRolled> &transform_hint_rolled,
-        float roll_hint_rad)
-    {
-        if (std::abs(roll_hint_rad) < 1e-5f)
-        {
-            return GodotFaceTransform3D(
-                SpacedBasis<Space::GodotFaceLocal, Space::GodotCamera>(
-                    GodotCameraVector3(transform_hint_rolled.basis.x.x, transform_hint_rolled.basis.x.y, transform_hint_rolled.basis.x.z),
-                    GodotCameraVector3(transform_hint_rolled.basis.y.x, transform_hint_rolled.basis.y.y, transform_hint_rolled.basis.y.z),
-                    GodotCameraVector3(transform_hint_rolled.basis.z.x, transform_hint_rolled.basis.z.y, transform_hint_rolled.basis.z.z)
-                ),
-                GodotCameraVector3(transform_hint_rolled.origin.x, transform_hint_rolled.origin.y, transform_hint_rolled.origin.z)
-            );
-        }
-        float cos_a = std::cos(roll_hint_rad);
-        float sin_a = std::sin(roll_hint_rad);
-        SpacedBasis<Space::GodotCameraHintRolled, Space::GodotCamera> r_basis(
-            GodotCameraVector3(cos_a, -sin_a, 0.0),
-            GodotCameraVector3(sin_a,  cos_a, 0.0),
-            GodotCameraVector3( 0.0,   0.0, 1.0)
-        );
-        SpacedBasis<Space::GodotFaceLocal, Space::GodotCamera> R_cam = r_basis * transform_hint_rolled.basis;
-        GodotCameraVector3 t_cam = r_basis.transform(transform_hint_rolled.origin);
         return GodotFaceTransform3D(R_cam, t_cam);
     }
 

@@ -19,14 +19,10 @@ const YUNET_SCORE_THRESH = 0.25;
 const YUNET_NMS_THRESH = 0.3;
 
 // PixelFormat constants matching src/core/raw_frame.hpp
-const PF_BGR8 = 1;
-const PF_RGB8 = 2;
 const PF_BGRA8 = 3;
 const PF_RGBA8 = 4;
-const PF_R8 = 5;
 const PF_NV12 = 6;
 const PF_I420 = 7;
-const PF_YUY2 = 8;
 
 // ColorRange constants matching src/core/raw_frame.hpp
 const CR_FULL = 0;
@@ -44,11 +40,19 @@ const headAnglesStaging = new Float32Array(3);
 let fallbackCanvas = null;
 let fallbackCtx = null;
 
-function disposeSessions() {
+async function disposeSessions() {
+  const sessions = [detectorSession, landmarkSession, eyeStateSession, gazeSession];
   detectorSession = null;
   landmarkSession = null;
   eyeStateSession = null;
   gazeSession = null;
+  for (const s of sessions) {
+    if (s && typeof s.release === "function") {
+      try {
+        await s.release();
+      } catch (_) {}
+    }
+  }
 }
 
 function getHeapF32Slice(ptrBytes, floatCount) {
@@ -196,21 +200,29 @@ async function runYuNetStep() {
 
 async function runLandmarksAndPoseStep() {
   if (coreModule._gaze_core_prepare_landmarks(coreCtx) === 0) {
-    return 0;
+    return { status: 0, landmarkMs: 0.0, pnpMs: 0.0 };
   }
   const lmInPtr = coreModule._gaze_core_get_landmark_input_ptr(coreCtx);
   lmStaging.set(getHeapF32Slice(lmInPtr, EYE_60_FLOATS));
   const lmTensor = new ort.Tensor("float32", lmStaging, [1, 3, 60, 60]);
+  const tLmStart = performance.now();
   const lmResults = await landmarkSession.run({
     [landmarkSession.inputNames[0]]: lmTensor,
   });
+  const landmarkMs = performance.now() - tLmStart;
+
   const lmOut = lmResults[landmarkSession.outputNames[0]];
+  const tPnpStart = performance.now();
+  let status = 0;
   if (!lmOut || !lmOut.data || lmOut.data.length === 0) {
-    return coreModule._gaze_core_finish_landmarks(coreCtx, 0);
+    status = coreModule._gaze_core_finish_landmarks(coreCtx, 0);
+  } else {
+    const outPtr = coreModule._gaze_core_alloc_landmark_output(coreCtx, lmOut.data.length);
+    copyF32ToWasm(lmOut.data, outPtr);
+    status = coreModule._gaze_core_finish_landmarks(coreCtx, lmOut.data.length);
   }
-  const outPtr = coreModule._gaze_core_alloc_landmark_output(coreCtx, lmOut.data.length);
-  copyF32ToWasm(lmOut.data, outPtr);
-  return coreModule._gaze_core_finish_landmarks(coreCtx, lmOut.data.length);
+  const pnpMs = performance.now() - tPnpStart;
+  return { status, landmarkMs, pnpMs };
 }
 
 async function runEyeStateSingle(ptrBytes) {
@@ -247,7 +259,7 @@ async function runGazeEstimation() {
 }
 
 async function handleInit(msg) {
-  disposeSessions();
+  await disposeSessions();
 
   const ortBaseUrl = new URL("./ort/", import.meta.url).href;
   ort.env.wasm.wasmPaths = ortBaseUrl;
@@ -302,11 +314,20 @@ async function handleInit(msg) {
   self.postMessage({ type: "ready" });
 }
 
+function postFrameError(msg, message) {
+  self.postMessage({
+    type: "error",
+    frameToken: msg && msg.frameToken ? msg.frameToken : 0,
+    message,
+  });
+}
+
 async function handleFrame(msg) {
   if (!coreModule || !coreCtx || !detectorSession || !landmarkSession || !eyeStateSession || !gazeSession) {
     if (msg.videoFrame) {
       try { msg.videoFrame.close(); } catch (_) {}
     }
+    postFrameError(msg, "Gaze worker sessions are not initialized");
     return;
   }
 
@@ -321,16 +342,19 @@ async function handleFrame(msg) {
       try { vf.close(); } catch (_) {}
     }
     if (!desc) {
+      postFrameError(msg, "Failed to ingest VideoFrame into WASM core");
       return;
     }
   } else {
-    const rawBuf = msg.buffer || msg.rgba;
+    const rawBuf = msg.buffer;
     if (!rawBuf) {
+      postFrameError(msg, "Missing raw frame buffer");
       return;
     }
     const rawView = new Uint8Array(rawBuf);
     const rawPtr = coreModule._gaze_core_alloc_raw_input(coreCtx, rawView.byteLength);
     if (!rawPtr) {
+      postFrameError(msg, "Failed to allocate WASM raw frame buffer");
       return;
     }
     coreModule.HEAPU8.set(rawView, rawPtr);
@@ -374,6 +398,7 @@ async function handleFrame(msg) {
   const rollPrewarpMs = performance.now() - tBeginStart;
 
   if (beginStatus < 0) {
+    postFrameError(msg, `Invalid frame dimensions or layout (width=${desc.width}, height=${desc.height}, format=${desc.pixelFormat})`);
     return;
   }
 
@@ -394,22 +419,20 @@ async function handleFrame(msg) {
 
   let poseStatus = 0;
   if (faceOk) {
-    const tLmStart = performance.now();
-    poseStatus = await runLandmarksAndPoseStep();
-    const lmTotalMs = performance.now() - tLmStart;
-    landmarkAdasMs = lmTotalMs * 0.85;
-    pnpSolveMs = lmTotalMs * 0.15;
+    const lmStep = await runLandmarksAndPoseStep();
+    poseStatus = lmStep.status;
+    landmarkAdasMs = lmStep.landmarkMs;
+    pnpSolveMs = lmStep.pnpMs;
 
     if (poseStatus === 2) {
       const tRetryFace = performance.now();
       faceOk = await runYuNetStep();
       faceYunetMs = performance.now() - tRetryFace;
       if (faceOk) {
-        const tRetryLm = performance.now();
-        poseStatus = await runLandmarksAndPoseStep();
-        const retryLmMs = performance.now() - tRetryLm;
-        landmarkAdasMs = retryLmMs * 0.85;
-        pnpSolveMs = retryLmMs * 0.15;
+        const retryStep = await runLandmarksAndPoseStep();
+        poseStatus = retryStep.status;
+        landmarkAdasMs = retryStep.landmarkMs;
+        pnpSolveMs = retryStep.pnpMs;
       } else {
         poseStatus = 0;
       }
@@ -537,7 +560,7 @@ self.onmessage = async (event) => {
         coreModule._gaze_core_reset(coreCtx);
       }
     } else if (msg.type === "destroy") {
-      disposeSessions();
+      await disposeSessions();
       if (coreModule && coreCtx) {
         coreModule._gaze_core_destroy(coreCtx);
         coreCtx = 0;

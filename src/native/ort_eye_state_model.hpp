@@ -4,7 +4,6 @@
  */
 #pragma once
 
-#include "gaze_model.hpp"
 #include "../core/model_codecs.hpp"
 #include <onnxruntime_cxx_api.h>
 #include <memory>
@@ -20,15 +19,12 @@ namespace Gaze
         std::vector<uint8_t> model_buffer;
         bool load_from_buffer = false;
 
-        Ort::SessionOptions session_options;
         std::unique_ptr<Ort::Session> session;
         Ort::MemoryInfo memory_info{nullptr};
 
         std::string input_name;
         std::string output_name;
 
-        // Preallocated inference buffers to eliminate per-frame heap allocations
-        std::vector<float> input_tensor_data;
         const std::vector<int64_t> input_shape = {1, 3, 32, 32};
 
     public:
@@ -39,7 +35,6 @@ namespace Gaze
         bool initialize();
 
         bool infer_raw_tensor(const float *input_tensor_3x32x32, float &out_openness);
-        bool estimate_openness(const uint8_t *raw_crop_60_bgr, float &out_openness);
     };
 
 } // namespace Gaze

@@ -14,6 +14,7 @@ namespace godot {
 
 void initialize_gaze_module(ModuleInitializationLevel p_level);
 void uninitialize_gaze_module(ModuleInitializationLevel p_level);
+void register_platform_classes();
 void setup_gaze_singletons();
 
 } // namespace godot

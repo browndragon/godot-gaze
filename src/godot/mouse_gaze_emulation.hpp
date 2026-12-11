@@ -1,5 +1,4 @@
-#ifndef GAZE_MOUSE_GAZE_EMULATION_HPP
-#define GAZE_MOUSE_GAZE_EMULATION_HPP
+#pragma once
 
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/ref.hpp>
@@ -33,12 +32,6 @@ private:
     Gaze::MouseStillnessArbitrator arbitrator;
 
     float blend_progress = 0.0f; // 0.0 = pure camera gaze, 1.0 = pure mouse gaze
-
-    Vector2 last_mouse_pos = Vector2(-9999.0, -9999.0);
-    Vector2 last_screen_mouse_pos = Vector2(-9999.0, -9999.0);
-    Vector2 last_window_pos = Vector2(-9999.0, -9999.0);
-    bool has_last_mouse_pos = false;
-    bool has_last_window_state = false;
 
     Vector2 last_cam_gaze_pos = Vector2(NAN, NAN);
     Transform3D last_cam_head_xform;
@@ -100,5 +93,3 @@ public:
 };
 
 } // namespace godot
-
-#endif // GAZE_MOUSE_GAZE_EMULATION_HPP

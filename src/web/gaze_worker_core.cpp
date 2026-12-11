@@ -11,6 +11,7 @@
 #include "../core/model_codecs.hpp"
 #include "../core/pipeline_config.hpp"
 #include "../core/raw_frame.hpp"
+#include "web_packet_abi.hpp"
 
 #include <algorithm>
 #include <array>
@@ -28,7 +29,6 @@
 
 namespace {
 
-constexpr int kPacketFloatCount = 128;
 constexpr int kDefaultPreviewWidth = 320;
 constexpr int kDefaultPreviewHeight = 240;
 
@@ -57,68 +57,69 @@ struct WorkerContext {
     std::vector<uint8_t> right_eye_crop;
     bool has_crops = false;
 
-    WorkerContext() : packet(kPacketFloatCount, 0.0f) {
+    WorkerContext() : packet(Gaze::WebABI::kPacketFloatCount, 0.0f) {
         left_eye_crop.resize(Gaze::EYE_CROP_BYTES, 0);
         right_eye_crop.resize(Gaze::EYE_CROP_BYTES, 0);
     }
 };
 
 void write_packet(WorkerContext *ctx) {
+    using namespace Gaze::WebABI;
     auto &p = ctx->packet;
     std::fill(p.begin(), p.end(), 0.0f);
     const auto &d = ctx->frame_data;
 
-    p[0] = d.face_detected ? 1.0f : 0.0f;
-    p[1] = d.gaze_success ? 1.0f : 0.0f;
-    p[2] = d.is_temporal_tracking ? 1.0f : 0.0f;
-    p[3] = static_cast<float>(d.camera_width);
-    p[4] = static_cast<float>(d.camera_height);
-    p[5] = d.roll_hint_rad;
-    p[6] = d.left_eye_openness;
-    p[7] = d.right_eye_openness;
-    p[8] = d.face_score;
-    p[9] = d.landmark_rmse_px;
-    p[10] = d.landmark_quality;
+    p[FACE_DETECTED] = d.face_detected ? 1.0f : 0.0f;
+    p[GAZE_SUCCESS] = d.gaze_success ? 1.0f : 0.0f;
+    p[TRACKING_MODE] = (d.tracking_mode == Gaze::PipelineTrackingMode::TRACKING) ? 1.0f : 0.0f;
+    p[CAMERA_WIDTH] = static_cast<float>(d.camera_width);
+    p[CAMERA_HEIGHT] = static_cast<float>(d.camera_height);
+    p[ROLL_HINT_RAD] = d.roll_hint_rad;
+    p[LEFT_EYE_OPENNESS] = d.left_eye_openness;
+    p[RIGHT_EYE_OPENNESS] = d.right_eye_openness;
+    p[FACE_SCORE] = d.face_score;
+    p[LANDMARK_RMSE_PX] = d.landmark_rmse_px;
+    p[LANDMARK_QUALITY] = d.landmark_quality;
 
     if (d.face_detected) {
         const auto &b = d.head_transform.basis;
-        p[11] = static_cast<float>(b.x.x);
-        p[12] = static_cast<float>(b.x.y);
-        p[13] = static_cast<float>(b.x.z);
-        p[14] = static_cast<float>(b.y.x);
-        p[15] = static_cast<float>(b.y.y);
-        p[16] = static_cast<float>(b.y.z);
-        p[17] = static_cast<float>(b.z.x);
-        p[18] = static_cast<float>(b.z.y);
-        p[19] = static_cast<float>(b.z.z);
+        p[HEAD_BASIS_XX + 0] = static_cast<float>(b.x.x);
+        p[HEAD_BASIS_XX + 1] = static_cast<float>(b.x.y);
+        p[HEAD_BASIS_XX + 2] = static_cast<float>(b.x.z);
+        p[HEAD_BASIS_XX + 3] = static_cast<float>(b.y.x);
+        p[HEAD_BASIS_XX + 4] = static_cast<float>(b.y.y);
+        p[HEAD_BASIS_XX + 5] = static_cast<float>(b.y.z);
+        p[HEAD_BASIS_XX + 6] = static_cast<float>(b.z.x);
+        p[HEAD_BASIS_XX + 7] = static_cast<float>(b.z.y);
+        p[HEAD_BASIS_XX + 8] = static_cast<float>(b.z.z);
 
-        p[20] = static_cast<float>(d.head_translation.x);
-        p[21] = static_cast<float>(d.head_translation.y);
-        p[22] = static_cast<float>(d.head_translation.z);
+        p[HEAD_TRANSLATION_X + 0] = static_cast<float>(d.head_translation.x);
+        p[HEAD_TRANSLATION_X + 1] = static_cast<float>(d.head_translation.y);
+        p[HEAD_TRANSLATION_X + 2] = static_cast<float>(d.head_translation.z);
 
-        p[23] = static_cast<float>(d.head_rotation.x);
-        p[24] = static_cast<float>(d.head_rotation.y);
-        p[25] = static_cast<float>(d.head_rotation.z);
+        p[HEAD_ROTATION_X + 0] = static_cast<float>(d.head_rotation.x);
+        p[HEAD_ROTATION_X + 1] = static_cast<float>(d.head_rotation.y);
+        p[HEAD_ROTATION_X + 2] = static_cast<float>(d.head_rotation.z);
 
-        p[26] = static_cast<float>(d.gaze_origin.x);
-        p[27] = static_cast<float>(d.gaze_origin.y);
-        p[28] = static_cast<float>(d.gaze_origin.z);
+        p[GAZE_ORIGIN_X + 0] = static_cast<float>(d.gaze_origin.x);
+        p[GAZE_ORIGIN_X + 1] = static_cast<float>(d.gaze_origin.y);
+        p[GAZE_ORIGIN_X + 2] = static_cast<float>(d.gaze_origin.z);
 
-        p[29] = static_cast<float>(d.gaze_direction.x);
-        p[30] = static_cast<float>(d.gaze_direction.y);
-        p[31] = static_cast<float>(d.gaze_direction.z);
+        p[GAZE_DIRECTION_X + 0] = static_cast<float>(d.gaze_direction.x);
+        p[GAZE_DIRECTION_X + 1] = static_cast<float>(d.gaze_direction.y);
+        p[GAZE_DIRECTION_X + 2] = static_cast<float>(d.gaze_direction.z);
 
-        p[32] = d.face_bbox_cam.x;
-        p[33] = d.face_bbox_cam.y;
-        p[34] = d.face_bbox_cam.width;
-        p[35] = d.face_bbox_cam.height;
+        p[FACE_BBOX_X + 0] = d.face_bbox_cam.x;
+        p[FACE_BBOX_X + 1] = d.face_bbox_cam.y;
+        p[FACE_BBOX_X + 2] = d.face_bbox_cam.width;
+        p[FACE_BBOX_X + 3] = d.face_bbox_cam.height;
 
         for (int k = 0; k < 8; ++k) {
-            p[36 + k] = d.face_obb_cam_px[k];
+            p[FACE_OBB_BASE + k] = d.face_obb_cam_px[k];
         }
         if (d.has_landmarks_2d) {
             for (int k = 0; k < 70; ++k) {
-                p[44 + k] = d.landmarks_2d_px[k];
+                p[LANDMARKS_2D_BASE + k] = d.landmarks_2d_px[k];
             }
         }
     }
@@ -333,8 +334,6 @@ GAZE_KEEPALIVE int gaze_core_begin_frame(
         d.left_eye_buffer = nullptr;
         d.right_eye_buffer = nullptr;
     }
-    d.full_crop_buffer = nullptr;
-    d.full_crop_bytes = 0;
 
     bool needs_yunet = false;
     if (!ctx->core.begin_frame(&d, needs_yunet)) {
@@ -562,7 +561,7 @@ GAZE_KEEPALIVE const float *gaze_core_get_packet_ptr(void *handle) {
 }
 
 GAZE_KEEPALIVE int gaze_core_get_packet_len() {
-    return kPacketFloatCount;
+    return Gaze::WebABI::kPacketFloatCount;
 }
 
 GAZE_KEEPALIVE const uint8_t *gaze_core_get_preview_rgb_ptr(void *handle) {
@@ -584,7 +583,7 @@ GAZE_KEEPALIVE int gaze_core_get_preview_height(void *handle) {
 
 GAZE_KEEPALIVE int gaze_core_has_crops(void *handle) {
     auto *ctx = static_cast<WorkerContext *>(handle);
-    return (ctx && ctx->has_crops && ctx->frame_data.has_debug_crops && ctx->frame_data.eye_crops.face_detected) ? 1 : 0;
+    return (ctx && ctx->has_crops && ctx->frame_data.has_debug_crops && ctx->frame_data.face_detected) ? 1 : 0;
 }
 
 GAZE_KEEPALIVE const uint8_t *gaze_core_get_left_eye_crop_ptr(void *handle) {

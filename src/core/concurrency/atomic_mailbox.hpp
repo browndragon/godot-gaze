@@ -81,9 +81,4 @@ public:
 };
 
 } // namespace Concurrency
-
-// Backwards-compatible type alias in root Gaze namespace
-template <typename T>
-using AtomicMailbox = Concurrency::AtomicMailbox<T>;
-
 } // namespace Gaze

@@ -1,9 +1,10 @@
-#include "vision_server.hpp"
+#include "../godot/vision_server.hpp"
 #include "../core/log.hpp"
+#include "web_bridge_helpers.hpp"
 
-#ifdef WEB_ENABLED
 #include <emscripten.h>
-#include <cstring>
+#include <godot_cpp/classes/java_script_bridge.hpp>
+#include <godot_cpp/classes/java_script_object.hpp>
 
 namespace godot {
 
@@ -32,17 +33,12 @@ bool VisionServer::camera_start(RID p_camera) {
                 pendingCam.width = ($0 | 0);
                 pendingCam.height = ($1 | 0);
                 window.__gaze_pending_camera = pendingCam;
-                if (!document.querySelector('script[data-gaze-bridge="1"]')) {
-                    const s = document.createElement("script");
-                    s.src = "web/gaze_bridge.js";
-                    s.dataset.gazeBridge = "1";
-                    document.head.appendChild(s);
-                }
             }
         },
         w,
         h
     );
+    ensure_web_bridge_script_injected();
 
     data->is_active = true;
     Gaze::log_info("VisionServerWeb_CameraStarted");
@@ -67,18 +63,28 @@ void VisionServer::camera_stop(RID p_camera) {
     data->is_active = false;
     data->current_texture.unref();
     data->current_image.unref();
-    data->mock_frame_bytes.clear();
-    data->mock_width = 0;
-    data->mock_height = 0;
-    data->mock_format = Gaze::PixelFormat::UNKNOWN;
-    data->mock_timestamp = 0.0;
     Gaze::log_info("VisionServerWeb_CameraStopped");
 }
 
 bool VisionServer::grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease &r_lease) {
+    (void)p_camera;
     r_lease.reset();
     return false;
 }
 
+void VisionServer::on_debug_outputs_requested_changed(bool p_requested) {
+    JavaScriptBridge *js = JavaScriptBridge::get_singleton();
+    if (!js) {
+        return;
+    }
+    Ref<JavaScriptObject> window = js->get_interface("window");
+    if (!window.is_valid()) {
+        return;
+    }
+    Ref<JavaScriptObject> godotGaze = window->get("godotGaze");
+    if (godotGaze.is_valid()) {
+        godotGaze->set("debugOutputsRequested", p_requested);
+    }
+}
+
 } // namespace godot
-#endif

@@ -2,7 +2,7 @@
 #include <vector>
 #include <cstdint>
 #include "math_defs.hpp"
-#include "face_pipeline.hpp"
+#include "opencv_space_conversions.hpp"
 #include "raw_frame.hpp"
 
 namespace Gaze {
@@ -17,7 +17,6 @@ enum class PipelineTrackingMode {
 };
 
 struct StageTimings {
-    double capture_gpu_readback_ms = 0.0;
     double roll_prewarp_ms = 0.0;
     double face_yunet_ms = 0.0;
     double landmark_adas_ms = 0.0;
@@ -44,7 +43,6 @@ struct GazeFrameData {
     GazeRect face_bbox_cam;
     float face_obb_cam_px[8] = {0.0f}; // 4 oriented corners in camera image space (x0, y0, x1, y1, x2, y2, x3, y3)
     PipelineTrackingMode tracking_mode = PipelineTrackingMode::SEEKING;
-    bool is_temporal_tracking = false; // Backward compatibility alias
     float landmark_rmse_px = 0.0f;
     float landmark_quality = 0.0f;
     float face_score = 0.0f;
@@ -52,7 +50,8 @@ struct GazeFrameData {
     float right_eye_box_sz = 0.0f;
     float left_eye_box_sz = 0.0f;
     std::vector<SpacedVector2<Space::GodotCameraWorkingImagePixels>> internal_landmarks_working_px;
-    EyeCrops eye_crops;
+    GodotCameraVector3 right_eye_center_cam;
+    GodotCameraVector3 left_eye_center_cam;
 
     bool face_detected = false;
     bool gaze_success = false;
@@ -78,13 +77,9 @@ struct GazeFrameData {
     bool has_debug_crops = false;
     uint8_t* left_eye_buffer = nullptr;
     uint8_t* right_eye_buffer = nullptr;
-    uint8_t* full_crop_buffer = nullptr;
-    size_t full_crop_bytes = 0;
 
     uint64_t face_context_id = 0;
     uint64_t eye_context_id = 0;
-    uint64_t face_rid_val = 0; // Compatibility alias
-    uint64_t eye_rid_val = 0;  // Compatibility alias
 
     // Generic opaque user context pointer
     void* userdata = nullptr;

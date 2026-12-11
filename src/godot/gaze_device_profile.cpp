@@ -51,26 +51,31 @@ void GazeDeviceProfile::_bind_methods() {
 }
 
 void GazeDeviceProfile::set_pixel_pitch_mm(Vector2 p_pitch) {
+    ERR_FAIL_COND(!std::isfinite(p_pitch.x) || !std::isfinite(p_pitch.y) || p_pitch.x <= 0.0f || p_pitch.y <= 0.0f);
     pixel_pitch_mm = p_pitch;
     emit_changed();
 }
 
 void GazeDeviceProfile::set_logical_size_px(Vector2i p_size) {
+    ERR_FAIL_COND(p_size.x <= 0 || p_size.y <= 0);
     logical_size_px = p_size;
     emit_changed();
 }
 
 void GazeDeviceProfile::set_camera_offset_mm(Vector3 p_offset) {
+    ERR_FAIL_COND(!std::isfinite(p_offset.x) || !std::isfinite(p_offset.y) || !std::isfinite(p_offset.z));
     camera_offset_mm = p_offset;
     emit_changed();
 }
 
 void GazeDeviceProfile::set_camera_roll_deg(double p_roll) {
+    ERR_FAIL_COND(!std::isfinite(p_roll));
     camera_roll_deg = p_roll;
     emit_changed();
 }
 
 void GazeDeviceProfile::set_camera_hfov_deg(double p_hfov) {
+    ERR_FAIL_COND(!std::isfinite(p_hfov) || p_hfov <= 0.0 || p_hfov >= 180.0);
     camera_hfov_deg = p_hfov;
     emit_changed();
 }
@@ -80,10 +85,10 @@ Vector2 GazeDeviceProfile::get_physical_size_mm() const {
 }
 
 void GazeDeviceProfile::set_physical_size_mm(Vector2 p_size) {
-    if (logical_size_px.x > 0 && logical_size_px.y > 0 && p_size.x > 0.0 && p_size.y > 0.0) {
-        pixel_pitch_mm = Vector2(p_size.x / logical_size_px.x, p_size.y / logical_size_px.y);
-        emit_changed();
-    }
+    ERR_FAIL_COND(logical_size_px.x <= 0 || logical_size_px.y <= 0);
+    ERR_FAIL_COND(!std::isfinite(p_size.x) || !std::isfinite(p_size.y) || p_size.x <= 0.0f || p_size.y <= 0.0f);
+    pixel_pitch_mm = Vector2(p_size.x / logical_size_px.x, p_size.y / logical_size_px.y);
+    emit_changed();
 }
 
 Vector2 GazeDeviceProfile::get_dpi() const {
@@ -101,11 +106,10 @@ double GazeDeviceProfile::get_focal_length_px(double frame_width_px) const {
 }
 
 void GazeDeviceProfile::calibrate_from_card_width(double card_width_lpix, double card_width_mm) {
-    if (card_width_lpix > 0.0 && card_width_mm > 0.0) {
-        double pitch = card_width_mm / card_width_lpix;
-        pixel_pitch_mm = Vector2(pitch, pitch);
-        emit_changed();
-    }
+    ERR_FAIL_COND(!std::isfinite(card_width_lpix) || !std::isfinite(card_width_mm) || card_width_lpix <= 0.0 || card_width_mm <= 0.0);
+    double pitch = card_width_mm / card_width_lpix;
+    pixel_pitch_mm = Vector2(pitch, pitch);
+    emit_changed();
 }
 
 Ref<GazeDeviceProfile> GazeDeviceProfile::create_system_guess() {

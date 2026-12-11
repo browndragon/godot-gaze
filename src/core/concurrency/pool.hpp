@@ -86,9 +86,4 @@ public:
 };
 
 } // namespace Concurrency
-
-// Backwards-compatible type alias in root Gaze namespace
-template <typename T, size_t SZ = 2>
-using Pool = Concurrency::Pool<T, SZ>;
-
 } // namespace Gaze

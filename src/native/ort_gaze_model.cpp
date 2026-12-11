@@ -1,37 +1,24 @@
 #include "ort_gaze_model.hpp"
+#include "ort_session_utils.hpp"
 #include "log.hpp"
-#include "platform_ort.hpp"
 #include <cstring>
 
 namespace Gaze {
 
 ORTGazeModel::ORTGazeModel(const std::string& gaze_ort_path)
     : model_path(gaze_ort_path),
-      memory_info(Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU)) {
+      memory_info(create_cpu_memory_info()) {
 }
 
 ORTGazeModel::ORTGazeModel(const std::vector<uint8_t>& ort_buffer)
     : model_buffer(ort_buffer), load_from_buffer(true),
-      memory_info(Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU)) {
+      memory_info(create_cpu_memory_info()) {
 }
 
 bool ORTGazeModel::initialize() {
     try {
-        get_ort_env();
-        Ort::SessionOptions session_options;
-        session_options.SetIntraOpNumThreads(1);
-        session_options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_BASIC);
-
-        if (load_from_buffer) {
-            log_info("ORTGazeModelInitAttemptBuffer", "size", (int)model_buffer.size());
-            session = platform_create_ort_session(get_ort_env(), model_buffer, &session_options);
-        } else {
-            log_info("ORTGazeModelInitAttempt", "model_path", model_path);
-            session = platform_create_ort_session(get_ort_env(), model_path, &session_options);
-        }
-
+        session = init_ort_session_from_source(load_from_buffer, model_buffer, model_path, "ORTGazeModel");
         if (!session) {
-            log_error("ORTGazeModelSessionNull");
             return false;
         }
 
@@ -55,15 +42,8 @@ bool ORTGazeModel::initialize() {
         session.reset();
         return false;
     }
-    left_eye_tensor_data.assign(EyeCrops::EYE_CROP_SIZE, 0.0f);
-    right_eye_tensor_data.assign(EyeCrops::EYE_CROP_SIZE, 0.0f);
-    head_pose_tensor_data.assign(3, 0.0f);
     log_info("ORTGazeModelInitSuccess");
     return true;
-}
-
-void ORTGazeModel::preprocess_eye_crop(const uint8_t* raw_crop_bgr, float* out_buffer) {
-    gaze_preprocess_eye_crop(raw_crop_bgr, out_buffer);
 }
 
 bool ORTGazeModel::infer_raw_tensors(
@@ -77,11 +57,11 @@ bool ORTGazeModel::infer_raw_tensors(
     }
 
     Ort::Value left_tensor = Ort::Value::CreateTensor<float>(
-        memory_info, const_cast<float *>(left_eye_3x60x60), EyeCrops::EYE_CROP_SIZE,
+        memory_info, const_cast<float *>(left_eye_3x60x60), EYE_CROP_BYTES,
         eye_shape.data(), eye_shape.size()
     );
     Ort::Value right_tensor = Ort::Value::CreateTensor<float>(
-        memory_info, const_cast<float *>(right_eye_3x60x60), EyeCrops::EYE_CROP_SIZE,
+        memory_info, const_cast<float *>(right_eye_3x60x60), EYE_CROP_BYTES,
         eye_shape.data(), eye_shape.size()
     );
     Ort::Value head_tensor = Ort::Value::CreateTensor<float>(
@@ -115,21 +95,6 @@ bool ORTGazeModel::infer_raw_tensors(
         log_error("ORTGazeModelForwardException", "what", e.what());
         return false;
     }
-}
-
-bool ORTGazeModel::estimate_raw_gaze(const EyeCrops& crops, OpenVINOGazeVector3& out_gaze_dir_openvino) {
-    if (!session) return false;
-
-    if (!gaze_prepare_inputs(crops, left_eye_tensor_data.data(), right_eye_tensor_data.data(), head_pose_tensor_data.data())) {
-        return false;
-    }
-
-    std::vector<float> raw_out;
-    if (!infer_raw_tensors(left_eye_tensor_data.data(), right_eye_tensor_data.data(), head_pose_tensor_data.data(), raw_out)) {
-        return false;
-    }
-
-    return gaze_decode_output(raw_out.data(), raw_out.size(), out_gaze_dir_openvino);
 }
 
 } // namespace Gaze

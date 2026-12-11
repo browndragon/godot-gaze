@@ -86,12 +86,15 @@ inline String resolve_model_path(const String &p_path) {
     return p_path;
 }
 
+inline constexpr uint64_t MAX_MODEL_FILE_BYTES = 256ULL * 1024ULL * 1024ULL;
+
 /**
  * @brief Reads a file at path into a C++ std::vector<uint8_t> buffer using Godot's FileAccess API.
  */
 inline std::vector<uint8_t> load_file_buffer(const String &path) {
     std::vector<uint8_t> buffer;
     if (path.is_empty()) {
+        Gaze::log_error("LoadFileBufferFailed_EmptyPath");
         return buffer;
     }
     Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
@@ -104,9 +107,22 @@ inline std::vector<uint8_t> load_file_buffer(const String &path) {
         Gaze::log_error("LoadFileBufferFailed_Empty", "path", path.utf8().get_data());
         return buffer;
     }
+    if (length > MAX_MODEL_FILE_BYTES) {
+        Gaze::log_error("LoadFileBufferFailed_TooLarge", "path", path.utf8().get_data(), "bytes", static_cast<double>(length));
+        return buffer;
+    }
     PackedByteArray godot_buffer = file->get_buffer(length);
-    buffer.resize(length);
-    std::memcpy(buffer.data(), godot_buffer.ptr(), length);
+    if (static_cast<uint64_t>(godot_buffer.size()) != length) {
+        Gaze::log_error(
+            "LoadFileBufferFailed_ShortRead",
+            "path", path.utf8().get_data(),
+            "expected", static_cast<double>(length),
+            "actual", static_cast<double>(godot_buffer.size())
+        );
+        return buffer;
+    }
+    buffer.resize(static_cast<size_t>(length));
+    std::memcpy(buffer.data(), godot_buffer.ptr(), static_cast<size_t>(length));
     return buffer;
 }
 

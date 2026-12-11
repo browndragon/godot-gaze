@@ -1,11 +1,11 @@
 #import "avf_camera.hpp"
+#import "avf_device.hpp"
 #include "../core/log.hpp"
 
 #import <AVFoundation/AVFoundation.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <CoreMedia/CoreMedia.h>
 #import <CoreVideo/CoreVideo.h>
-#import <TargetConditionals.h>
 
 #include <chrono>
 #include <cmath>
@@ -72,43 +72,6 @@ bool ensure_camera_authorization() {
     return true;
 }
 
-AVCaptureDevice *select_avf_device(int device_id) {
-#if TARGET_OS_IPHONE
-    AVCaptureDeviceDiscoverySession *discovery = [AVCaptureDeviceDiscoverySession
-        discoverySessionWithDeviceTypes:@[AVCaptureDeviceTypeBuiltInWideAngleCamera]
-                              mediaType:AVMediaTypeVideo
-                               position:AVCaptureDevicePositionFront];
-    NSArray<AVCaptureDevice *> *devices = discovery.devices;
-    if (devices.count == 0) {
-        AVCaptureDevice *fallback = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
-        return (device_id == 0) ? fallback : nil;
-    }
-    if (device_id < 0 || static_cast<NSUInteger>(device_id) >= devices.count) {
-        return nil;
-    }
-    return devices[static_cast<NSUInteger>(device_id)];
-#else
-    NSMutableArray<AVCaptureDeviceType> *types = [NSMutableArray arrayWithObject:AVCaptureDeviceTypeBuiltInWideAngleCamera];
-    if (@available(macOS 14.0, *)) {
-        [types addObject:AVCaptureDeviceTypeExternal];
-    } else {
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-        [types addObject:AVCaptureDeviceTypeExternalUnknown];
-#pragma clang diagnostic pop
-    }
-    AVCaptureDeviceDiscoverySession *discovery = [AVCaptureDeviceDiscoverySession
-        discoverySessionWithDeviceTypes:types
-                              mediaType:AVMediaTypeVideo
-                               position:AVCaptureDevicePositionUnspecified];
-    NSArray<AVCaptureDevice *> *devices = discovery.devices;
-    if (devices.count == 0 || device_id < 0 || static_cast<NSUInteger>(device_id) >= devices.count) {
-        return nil;
-    }
-    return devices[static_cast<NSUInteger>(device_id)];
-#endif
-}
-
 AVCaptureSessionPreset pick_session_preset(AVCaptureSession *session, int target_w, int target_h) {
     struct PresetCandidate {
         AVCaptureSessionPreset preset;
@@ -118,9 +81,7 @@ AVCaptureSessionPreset pick_session_preset(AVCaptureSession *session, int target
     const PresetCandidate candidates[] = {
         {AVCaptureSessionPreset640x480, 640, 480},
         {AVCaptureSessionPreset1280x720, 1280, 720},
-#if !TARGET_OS_IPHONE || __IPHONE_OS_VERSION_MAX_ALLOWED >= 90000
         {AVCaptureSessionPreset1920x1080, 1920, 1080},
-#endif
     };
 
     AVCaptureSessionPreset best = nil;
@@ -444,6 +405,10 @@ void AVFCamera::release() {
             log_info("AVFCamera_Released", "device_id", impl->device_id);
         }
     }
+}
+
+std::unique_ptr<CameraInterface> create_platform_camera(int device_id) {
+    return std::make_unique<AVFCamera>(device_id);
 }
 
 } // namespace Gaze

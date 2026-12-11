@@ -11,8 +11,6 @@ MouseGazeEmulation::MouseGazeEmulation() {
 
 void MouseGazeEmulation::reset() {
     blend_progress = 0.0f;
-    has_last_mouse_pos = false;
-    has_last_window_state = false;
     has_camera_data = false;
     last_cam_gaze_pos = Vector2(NAN, NAN);
     arbitrator.reset();
@@ -66,12 +64,6 @@ void MouseGazeEmulation::update(
         mouse_clicked
     );
 
-    last_mouse_pos = mouse_pos;
-    last_screen_mouse_pos = screen_mouse_pos;
-    last_window_pos = window_pos;
-    has_last_mouse_pos = true;
-    has_last_window_state = true;
-
     // G <- M blend progress update:
     if (!p_emulate_gaze_from_mouse) {
         blend_progress = 0.0f;
@@ -79,7 +71,7 @@ void MouseGazeEmulation::update(
     }
 
     // Determine target blend weight (1.0 = mouse, 0.0 = camera)
-    float target_blend = arbitrator.get_target_blend(p_camera_tracking_active, p_emulate_gaze_from_mouse);
+    float target_blend = arbitrator.get_target_blend(p_emulate_gaze_from_mouse);
 
     // Step blend_progress towards target_blend
     float step = (transition_duration_sec > 0.001f) ? ((float)p_delta_sec / transition_duration_sec) : 1.0f;

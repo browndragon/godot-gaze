@@ -1,13 +1,12 @@
 #include "gaze_server.hpp"
 #include "gaze_display_server.hpp"
+#include "gaze_pipeline_runner.hpp"
+#include "gaze_pointer_controller.hpp"
+#include "gaze_tracking_state.hpp"
 #include "gaze_version.hpp"
 #include "log.hpp"
 #include "register_types.hpp"
 #include "vision_server.hpp"
-#include "../core/face_model_geometry.hpp"
-#ifdef WEB_ENABLED
-#include "web_binding_state.hpp"
-#endif
 
 #include <godot_cpp/classes/canvas_item.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -61,7 +60,7 @@ static void _populate_gaze_frame(GazeFrame *p_frame, const Gaze::GazeFrameData *
         r_face_obb[k] = Vector2(p_data->face_obb_cam_px[k * 2 + 0], p_data->face_obb_cam_px[k * 2 + 1]);
     }
     p_frame->set_face_obb(r_face_obb);
-    p_frame->set_is_temporal_tracking(p_data->is_temporal_tracking);
+    p_frame->set_is_temporal_tracking(p_data->tracking_mode == Gaze::PipelineTrackingMode::TRACKING);
     p_frame->set_left_eye_openness(p_data->left_eye_openness);
     p_frame->set_right_eye_openness(p_data->right_eye_openness);
     p_frame->set_timestamp(p_data->timestamp);
@@ -124,7 +123,7 @@ static GazeTrackingState::CompletedFrameSnapshot _build_completed_snapshot(
     snap.landmarks_2d = p_landmarks;
     snap.face_bbox = p_face_bbox;
     snap.face_obb_2d = p_face_obb;
-    snap.is_temporal_tracking = p_data->is_temporal_tracking;
+    snap.is_temporal_tracking = (p_data->tracking_mode == Gaze::PipelineTrackingMode::TRACKING);
     snap.roll_hint_rad = p_data->roll_hint_rad;
     snap.left_eye_openness = p_data->left_eye_openness;
     snap.right_eye_openness = p_data->right_eye_openness;
@@ -183,7 +182,6 @@ void GazeServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_face_obb_2d", "obb"), &GazeServer::set_face_obb_2d);
     ClassDB::bind_method(D_METHOD("is_temporal_tracking"), &GazeServer::is_temporal_tracking);
     ClassDB::bind_method(D_METHOD("set_is_temporal_tracking", "temporal"), &GazeServer::set_is_temporal_tracking);
-    ClassDB::bind_method(D_METHOD("get_face_model_points"), &GazeServer::get_face_model_points);
     ClassDB::bind_method(D_METHOD("set_roll_hint", "roll_hint_rad"), &GazeServer::set_roll_hint);
     ClassDB::bind_method(D_METHOD("get_roll_hint"), &GazeServer::get_roll_hint);
     ClassDB::bind_method(D_METHOD("set_auto_roll_enabled", "enabled"), &GazeServer::set_auto_roll_enabled);
@@ -207,7 +205,6 @@ void GazeServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_camera_size"), &GazeServer::get_camera_size);
     ClassDB::bind_method(D_METHOD("set_debug_outputs_requested", "requested"), &GazeServer::set_debug_outputs_requested);
     ClassDB::bind_method(D_METHOD("is_debug_outputs_requested"), &GazeServer::is_debug_outputs_requested);
-    ClassDB::bind_method(D_METHOD("emit_camera_frame_ready", "vision_camera_rid"), &GazeServer::emit_camera_frame_ready);
     ClassDB::bind_method(D_METHOD("get_pipeline_stage_timings"), &GazeServer::get_pipeline_stage_timings);
 
     // Ray Projection Math
@@ -247,11 +244,9 @@ void GazeServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_verbosity"), &GazeServer::get_verbosity);
 
     ClassDB::bind_static_method("GazeServer", D_METHOD("get_build_info"), &GazeServer::get_build_info);
-    ClassDB::bind_static_method("GazeServer", D_METHOD("get_build_timestamp"), &GazeServer::get_build_timestamp);
     ClassDB::bind_static_method("GazeServer", D_METHOD("is_synthetic_mouse_event", "event"), &GazeServer::is_synthetic_mouse_event);
     BIND_CONSTANT(DEVICE_ID_GAZE_SYNTHETIC);
 
-    ADD_SIGNAL(MethodInfo("gaze_data_ready", PropertyInfo(Variant::RID, "vision_camera_rid")));
     ADD_SIGNAL(MethodInfo("gaze_frame_began", PropertyInfo(Variant::OBJECT, "gaze_frame", PROPERTY_HINT_RESOURCE_TYPE, "GazeFrame")));
     ADD_SIGNAL(MethodInfo("gaze_frame_ready", PropertyInfo(Variant::OBJECT, "gaze_frame", PROPERTY_HINT_RESOURCE_TYPE, "GazeFrame")));
 }
@@ -301,7 +296,7 @@ void GazeServer::disconnect_process_if_connected() {
     }
 }
 
-void GazeServer::dispatch_pointer_actions(const GazePointerController::PointerDispatchActions &p_actions) {
+static void dispatch_pointer_actions(const GazePointerController::PointerDispatchActions &p_actions) {
     GazeDisplayServer *gds = GazeDisplayServer::get_singleton();
     if (!gds) {
         return;
@@ -479,16 +474,6 @@ void GazeServer::set_is_temporal_tracking(bool p_temporal) {
     tracking_state->set_is_temporal_tracking(p_temporal);
 }
 
-PackedVector3Array GazeServer::get_face_model_points() const {
-    PackedVector3Array arr;
-    const auto &points = Gaze::FaceModelGeometry::get_canonical_35pt_model_points();
-    arr.resize(points.size());
-    for (size_t i = 0; i < points.size(); ++i) {
-        arr[i] = Vector3(points[i].x, points[i].y, points[i].z);
-    }
-    return arr;
-}
-
 void GazeServer::set_roll_hint(float p_roll_hint_rad) {
     tracking_state->set_roll_hint(p_roll_hint_rad);
 }
@@ -589,10 +574,6 @@ bool GazeServer::is_debug_outputs_requested() const {
     return vs->camera_is_debug_outputs_requested(cam_rid);
 }
 
-void GazeServer::emit_camera_frame_ready(RID p_vision_camera) {
-    emit_signal("gaze_data_ready", p_vision_camera);
-}
-
 Dictionary GazeServer::get_pipeline_stage_timings() const {
     return pipeline_runner->get_pipeline_stage_timings(tracking_state->get_camera_vision_rid());
 }
@@ -615,14 +596,6 @@ Vector2 GazeServer::project_ray_to_viewport(const Vector3 &p_origin_cam, const V
 
 void GazeServer::set_event_factory(const Ref<GazeEventFactory> &p_factory) {
     tracking_state->set_event_factory(p_factory);
-}
-
-void GazeServer::initialize_scene_resources() {
-    tracking_state->ensure_event_factory_loaded();
-}
-
-void GazeServer::_ensure_event_factory_loaded() {
-    tracking_state->ensure_event_factory_loaded();
 }
 
 Ref<GazeEventFactory> GazeServer::get_event_factory() {
@@ -828,9 +801,7 @@ void GazeServer::trigger_process() {
     bool auto_roll = true;
     float roll_hint = 0.0f;
     tracking_state->get_roll_settings(auto_roll, roll_hint);
-    if (pipeline_runner->submit_camera_frame(cam_rid, active_profile, auto_roll, roll_hint)) {
-        emit_camera_frame_ready(cam_rid);
-    }
+    pipeline_runner->submit_camera_frame(cam_rid, active_profile, auto_roll, roll_hint);
 
     if (pointer_controller->is_mouse_emulated() && input) {
         Ref<GazeDeviceProfile> profile = tracking_state->get_device_profile();
@@ -880,29 +851,6 @@ void GazeServer::trigger_process() {
     }
 }
 
-#ifdef WEB_ENABLED
-void GazeServer::feed_gaze_web_raw(const Array &args) {
-    WebResultPayload payload;
-    if (!WebBindingState::extract_latest_result(payload) || !payload.has_packet) {
-        Gaze::log_error("GazeServer_FeedWebRaw_ExtractFailed");
-        return;
-    }
-
-    const uint8_t *left_ptr = payload.left_eye_rgb.empty() ? nullptr : payload.left_eye_rgb.data();
-    const uint8_t *right_ptr = payload.right_eye_rgb.empty() ? nullptr : payload.right_eye_rgb.data();
-    pipeline_runner->enqueue_web_result(payload.timestamp, payload.packet, left_ptr, right_ptr);
-
-    if (!payload.preview_rgb.empty() && payload.preview_w > 0 && payload.preview_h > 0) {
-        VisionServer *vs = VisionServer::get_singleton();
-        RID cam_rid = tracking_state->get_camera_vision_rid();
-        if (vs && cam_rid.is_valid()) {
-            vs->update_preview_rgb(cam_rid, payload.preview_rgb.data(), payload.preview_w, payload.preview_h);
-            emit_camera_frame_ready(cam_rid);
-        }
-    }
-}
-#endif
-
 void GazeServer::set_verbosity(int level) {
     Gaze::set_log_verbosity(level);
 }
@@ -926,10 +874,6 @@ bool GazeServer::is_synthetic_mouse_event(const Ref<InputEvent> &p_event) {
 
 String GazeServer::get_build_info() {
     return String("godot-gaze v" GAZE_VERSION);
-}
-
-String GazeServer::get_build_timestamp() {
-    return String(__DATE__ " " __TIME__);
 }
 
 } // namespace godot

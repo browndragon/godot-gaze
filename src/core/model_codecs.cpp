@@ -125,21 +125,6 @@ bool yunet_preprocess_raw(
         is_nhwc);
 }
 
-bool yunet_preprocess_bgr(
-    const Frame &frame,
-    int model_w,
-    int model_h,
-    bool is_nhwc,
-    float roll_deg,
-    std::vector<uint8_t> &scratch_bgr,
-    std::vector<float> &out_tensor)
-{
-    (void)scratch_bgr;
-    const RawFrameView view = RawFrameView::from_bgr8(frame.data, frame.width, frame.height);
-    const float roll_rad = roll_deg * static_cast<float>(DEG_TO_RAD);
-    return yunet_preprocess_raw(view, 0.0, -roll_rad, model_w, model_h, is_nhwc, out_tensor);
-}
-
 bool yunet_decode_outputs(
     const float *const cls_ptrs[3],
     const float *const obj_ptrs[3],
@@ -289,24 +274,6 @@ GazeRect landmark_adjust_bbox(const GazeRect &bbox)
     return GazeRect(cx - sz * 0.5f, cy - sz * 0.5f, sz, sz);
 }
 
-void landmark_pack_bgr_nchw(const uint8_t *raw_crop_60_bgr, float *out_tensor_3x60x60)
-{
-    constexpr int width = 60;
-    constexpr int height = 60;
-    constexpr int plane_size = width * height;
-
-    float *b_plane = out_tensor_3x60x60;
-    float *g_plane = out_tensor_3x60x60 + plane_size;
-    float *r_plane = out_tensor_3x60x60 + 2 * plane_size;
-
-    for (int i = 0; i < plane_size; ++i)
-    {
-        b_plane[i] = static_cast<float>(raw_crop_60_bgr[i * 3 + 0]);
-        g_plane[i] = static_cast<float>(raw_crop_60_bgr[i * 3 + 1]);
-        r_plane[i] = static_cast<float>(raw_crop_60_bgr[i * 3 + 2]);
-    }
-}
-
 static bool validate_face_crop_geometry(int img_w, int img_h, const GazeRect &bbox)
 {
     if (img_w <= 0 || img_h <= 0 || bbox.width < 20.0f || bbox.height < 20.0f)
@@ -346,76 +313,6 @@ bool landmark_preprocess_raw(
         60,
         60,
         false);
-}
-
-bool landmark_preprocess_camera_space(
-    const uint8_t *src_bgr,
-    int img_w,
-    int img_h,
-    const GazeRect &face_bbox,
-    float roll_hint_rad,
-    std::vector<uint8_t> &scratch_crop_60,
-    float *out_tensor_3x60x60,
-    GazeRect &out_adj_box)
-{
-    if (!src_bgr || !out_tensor_3x60x60 || !validate_face_crop_geometry(img_w, img_h, face_bbox))
-    {
-        return false;
-    }
-
-    GazeRect working_bbox = face_bbox;
-    if (std::abs(roll_hint_rad) > 1e-4f)
-    {
-        const float cx = face_bbox.x + face_bbox.width * 0.5f;
-        const float cy = face_bbox.y + face_bbox.height * 0.5f;
-        GodotCameraImageVector2 rot_center = rotate_point_2d(
-            GodotCameraImageVector2(cx, cy), -roll_hint_rad, img_w, img_h);
-        working_bbox = GazeRect(
-            static_cast<float>(rot_center.x) - face_bbox.width * 0.5f,
-            static_cast<float>(rot_center.y) - face_bbox.height * 0.5f,
-            face_bbox.width,
-            face_bbox.height);
-    }
-
-    out_adj_box = landmark_adjust_bbox(working_bbox);
-    scratch_crop_60.resize(60 * 60 * 3);
-
-    crop_and_resize_bgr_with_unroll(
-        src_bgr, img_w, img_h,
-        out_adj_box.x, out_adj_box.y, out_adj_box.width, out_adj_box.height,
-        -roll_hint_rad,
-        scratch_crop_60.data(), 60, 60);
-
-    landmark_pack_bgr_nchw(scratch_crop_60.data(), out_tensor_3x60x60);
-    return true;
-}
-
-bool landmark_preprocess_working_space(
-    const uint8_t *src_bgr,
-    int img_w,
-    int img_h,
-    const GazeRect &working_face_bbox,
-    float roll_hint_rad,
-    std::vector<uint8_t> &scratch_crop_60,
-    float *out_tensor_3x60x60,
-    GazeRect &out_adj_box)
-{
-    if (!src_bgr || !out_tensor_3x60x60 || !validate_face_crop_geometry(img_w, img_h, working_face_bbox))
-    {
-        return false;
-    }
-
-    out_adj_box = landmark_adjust_bbox(working_face_bbox);
-    scratch_crop_60.resize(60 * 60 * 3);
-
-    crop_and_resize_bgr_with_unroll(
-        src_bgr, img_w, img_h,
-        out_adj_box.x, out_adj_box.y, out_adj_box.width, out_adj_box.height,
-        roll_hint_rad,
-        scratch_crop_60.data(), 60, 60);
-
-    landmark_pack_bgr_nchw(scratch_crop_60.data(), out_tensor_3x60x60);
-    return true;
 }
 
 bool landmark_decode_outputs(
@@ -462,59 +359,6 @@ bool landmark_decode_outputs(
     return true;
 }
 
-void eye_state_preprocess_32(const uint8_t *raw_crop_60_bgr, float *out_tensor_3x32x32)
-{
-    constexpr int dst_w = 32;
-    constexpr int dst_h = 32;
-    constexpr int src_w = 60;
-    constexpr int src_h = 60;
-    constexpr int plane_size = dst_w * dst_h;
-
-    float *b_plane = out_tensor_3x32x32;
-    float *g_plane = out_tensor_3x32x32 + plane_size;
-    float *r_plane = out_tensor_3x32x32 + 2 * plane_size;
-
-    const float scale_x = static_cast<float>(src_w) / dst_w;
-    const float scale_y = static_cast<float>(src_h) / dst_h;
-
-    for (int y = 0; y < dst_h; ++y)
-    {
-        float src_y = (y + 0.5f) * scale_y - 0.5f;
-        src_y = std::max(0.0f, std::min(src_y, static_cast<float>(src_h - 1)));
-        const int y0 = static_cast<int>(std::floor(src_y));
-        const int y1 = std::min(y0 + 1, src_h - 1);
-        const float dy = src_y - y0;
-
-        for (int x = 0; x < dst_w; ++x)
-        {
-            float src_x = (x + 0.5f) * scale_x - 0.5f;
-            src_x = std::max(0.0f, std::min(src_x, static_cast<float>(src_w - 1)));
-            const int x0 = static_cast<int>(std::floor(src_x));
-            const int x1 = std::min(x0 + 1, src_w - 1);
-            const float dx = src_x - x0;
-
-            const int dst_idx = y * dst_w + x;
-            for (int c = 0; c < 3; ++c)
-            {
-                const float p00 = raw_crop_60_bgr[(y0 * src_w + x0) * 3 + c];
-                const float p10 = raw_crop_60_bgr[(y0 * src_w + x1) * 3 + c];
-                const float p01 = raw_crop_60_bgr[(y1 * src_w + x0) * 3 + c];
-                const float p11 = raw_crop_60_bgr[(y1 * src_w + x1) * 3 + c];
-
-                const float val = (1.0f - dx) * (1.0f - dy) * p00 +
-                                  dx * (1.0f - dy) * p10 +
-                                  (1.0f - dx) * dy * p01 +
-                                  dx * dy * p11;
-
-                const float norm_val = (val - 127.0f) / 255.0f;
-                if (c == 0) b_plane[dst_idx] = norm_val;
-                else if (c == 1) g_plane[dst_idx] = norm_val;
-                else if (c == 2) r_plane[dst_idx] = norm_val;
-            }
-        }
-    }
-}
-
 bool eye_state_decode_output(const float *raw_output, size_t count, float &out_openness)
 {
     out_openness = 1.0f;
@@ -537,17 +381,6 @@ bool eye_state_decode_output(const float *raw_output, size_t count, float &out_o
     return true;
 }
 
-void gaze_preprocess_eye_crop(const uint8_t *raw_crop_60_bgr, float *out_tensor_3x60x60)
-{
-    constexpr int channel_size = EyeCrops::EYE_CROP_WIDTH * EyeCrops::EYE_CROP_HEIGHT;
-    for (int i = 0; i < channel_size; ++i)
-    {
-        out_tensor_3x60x60[i] = static_cast<float>(raw_crop_60_bgr[3 * i + 0]);
-        out_tensor_3x60x60[channel_size + i] = static_cast<float>(raw_crop_60_bgr[3 * i + 1]);
-        out_tensor_3x60x60[2 * channel_size + i] = static_cast<float>(raw_crop_60_bgr[3 * i + 2]);
-    }
-}
-
 bool gaze_compute_head_pose_angles_deg(const OpenCVCameraVector3 &head_rvec, float out_angles_deg[3])
 {
     if (!out_angles_deg ||
@@ -560,26 +393,6 @@ bool gaze_compute_head_pose_angles_deg(const OpenCVCameraVector3 &head_rvec, flo
     out_angles_deg[0] = static_cast<float>(openvino_angles.x);
     out_angles_deg[1] = static_cast<float>(openvino_angles.y);
     out_angles_deg[2] = static_cast<float>(openvino_angles.z);
-    return true;
-}
-
-bool gaze_prepare_inputs(
-    const EyeCrops &crops,
-    float *out_left_eye_3x60x60,
-    float *out_right_eye_3x60x60,
-    float out_angles_deg[3])
-{
-    if (!out_left_eye_3x60x60 || !out_right_eye_3x60x60 || !out_angles_deg)
-    {
-        return false;
-    }
-    if (!gaze_compute_head_pose_angles_deg(crops.head_pose_rotation, out_angles_deg))
-    {
-        return false;
-    }
-    // ADAS "left_eye_image" = image-left (right_eye_data), "right_eye_image" = image-right (left_eye_data).
-    gaze_preprocess_eye_crop(crops.right_eye_data, out_left_eye_3x60x60);
-    gaze_preprocess_eye_crop(crops.left_eye_data, out_right_eye_3x60x60);
     return true;
 }
 

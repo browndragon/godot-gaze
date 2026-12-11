@@ -2,6 +2,7 @@
 
 #include "smoother.hpp"
 #include "one_euro_filter.hpp"
+#include <memory>
 
 namespace godot
 {
@@ -14,7 +15,7 @@ namespace godot
         static void _bind_methods();
 
     public:
-        OneEuroFilter *impl = nullptr;
+        std::unique_ptr<OneEuroFilter> impl;
 
         OneEuroFilterState();
         virtual ~OneEuroFilterState();

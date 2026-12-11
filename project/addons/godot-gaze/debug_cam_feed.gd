@@ -2,7 +2,6 @@
 class_name DebugCamFeed
 extends Control
 
-var camera_feed_texture: ImageTexture = null
 var left_eye_texture: ImageTexture = null
 var right_eye_texture: ImageTexture = null
 
@@ -60,7 +59,6 @@ func _release_preview_state() -> void:
 
 func _exit_tree():
 	_release_preview_state()
-	camera_feed_texture = null
 	left_eye_texture = null
 	right_eye_texture = null
 	active_canvas = null
@@ -252,7 +250,6 @@ func update_diagnostics_ui() -> void:
 			var st = gs.get_pipeline_stage_timings()
 			lines.append("\n[b]Pipeline Stage Latency:[/b]")
 			lines.append("  Total Pipeline: [color=yellow]%.1f ms ( %.1f fps )[/color]" % [st.get("total_pipeline_ms", 0.0), st.get("pipeline_fps", 0.0)])
-			lines.append("  • GPU Readback: [color=aqua]%.1f ms[/color]" % st.get("capture_gpu_readback_ms", 0.0))
 			lines.append("  • YuNet Face: [color=aqua]%.1f ms[/color]" % st.get("face_yunet_ms", 0.0))
 			lines.append("  • ADAS Landmarks: [color=aqua]%.1f ms[/color]" % st.get("landmark_adas_ms", 0.0))
 			lines.append("  • SQPnP Pose: [color=aqua]%.1f ms[/color]" % st.get("pnp_solve_ms", 0.0))
@@ -339,9 +336,6 @@ func _on_copy_button_pressed():
 		if is_instance_valid(copy_btn):
 			copy_btn.text = "📋 Copy Diagnostics"
 
-func _draw():
-	pass
-
 func _on_overlay_draw():
 	if landmark_overlay:
 		active_canvas = landmark_overlay
@@ -362,7 +356,8 @@ func _perform_drawing():
 	if img_w <= 0 or img_h <= 0:
 		return
 
-	var focal_len = img_w / (2.0 * tan(deg_to_rad(65.0) * 0.5))
+	var profile = gs.get_device_profile() if gs else null
+	var focal_len = profile.get_focal_length_px(img_w) if profile else (img_w / (2.0 * tan(deg_to_rad(65.0) * 0.5)))
 	var cx = img_w / 2.0
 	var cy = img_h / 2.0
 
@@ -505,17 +500,17 @@ func calculate_clamped_reticle(pos: Vector2, vp_size: Vector2, inset: float = 18
 	}
 
 func _draw_screen_reticle(pos: Vector2, color: Color, radius: float) -> void:
-	if not active_canvas:
+	if not active_canvas or not is_inside_tree():
 		return
-		
+
 	var vp_size = get_viewport_rect().size
 	var reticle_data = calculate_clamped_reticle(pos, vp_size)
 	if not reticle_data.get("valid", false):
 		return
-		
+
 	var draw_center: Vector2 = reticle_data["center"]
 	var is_clamped: bool = reticle_data["is_clamped"]
-	
+
 	if is_clamped:
 		# Draw edge pinned marker with a directional arrow pointing off-screen
 		var dir: Vector2 = reticle_data["direction"]
@@ -523,18 +518,18 @@ func _draw_screen_reticle(pos: Vector2, color: Color, radius: float) -> void:
 		var p_tip = draw_center + dir * 12.0
 		var p_left = draw_center - dir * 4.0 + perp * 7.0
 		var p_right = draw_center - dir * 4.0 - perp * 7.0
-		
-		active_canvas.draw_polygon(PackedVector2Array([p_tip, p_left, p_right]), PackedColorArray([color, color, color]))
-		active_canvas.draw_circle(draw_center, 4.0, color)
+
+		gd_draw_polygon(PackedVector2Array([p_tip, p_left, p_right]), PackedColorArray([color, color, color]))
+		gd_draw_circle(draw_center, 4.0, color)
 	else:
 		# Draw full on-screen reticle
-		active_canvas.draw_circle(draw_center, 2.5, color)
-		active_canvas.draw_arc(draw_center, radius, 0.0, TAU, 32, color, 2.0, true)
+		gd_draw_circle(draw_center, 2.5, color)
+		gd_draw_arc(draw_center, radius, 0.0, TAU, 32, color, 2.0, true)
 		var tick_len = 7.0
-		active_canvas.draw_line(draw_center + Vector2(radius, 0), draw_center + Vector2(radius + tick_len, 0), color, 2.0)
-		active_canvas.draw_line(draw_center - Vector2(radius, 0), draw_center - Vector2(radius + tick_len, 0), color, 2.0)
-		active_canvas.draw_line(draw_center + Vector2(0, radius), draw_center + Vector2(0, radius + tick_len), color, 2.0)
-		active_canvas.draw_line(draw_center - Vector2(0, radius), draw_center - Vector2(0, radius + tick_len), color, 2.0)
+		gd_draw_line(draw_center + Vector2(radius, 0), draw_center + Vector2(radius + tick_len, 0), color, 2.0)
+		gd_draw_line(draw_center - Vector2(radius, 0), draw_center - Vector2(radius + tick_len, 0), color, 2.0)
+		gd_draw_line(draw_center + Vector2(0, radius), draw_center + Vector2(0, radius + tick_len), color, 2.0)
+		gd_draw_line(draw_center - Vector2(0, radius), draw_center - Vector2(0, radius + tick_len), color, 2.0)
 
 func gd_draw_circle(pos: Vector2, radius: float, color: Color):
 	if active_canvas:
@@ -547,3 +542,11 @@ func gd_draw_line(from: Vector2, to: Vector2, color: Color, width: float):
 func gd_draw_rect(rect: Rect2, color: Color, filled: bool = false, width: float = -1.0):
 	if active_canvas:
 		active_canvas.draw_rect(rect, color, filled, width)
+
+func gd_draw_polygon(points: PackedVector2Array, colors: PackedColorArray):
+	if active_canvas:
+		active_canvas.draw_polygon(points, colors)
+
+func gd_draw_arc(center: Vector2, radius: float, start_angle: float, end_angle: float, point_count: int, color: Color, width: float = -1.0, antialiased: bool = false):
+	if active_canvas:
+		active_canvas.draw_arc(center, radius, start_angle, end_angle, point_count, color, width, antialiased)

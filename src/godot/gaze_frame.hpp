@@ -14,11 +14,9 @@ class GazeFrame : public Object {
 private:
     PackedByteArray left_eye_bytes;
     PackedByteArray right_eye_bytes;
-    PackedByteArray full_crop_bytes;
 
     Ref<Image> left_eye_image;
     Ref<Image> right_eye_image;
-    Ref<Image> full_crop_image;
 
     Vector2i camera_size;
     double timestamp = 0.0;
@@ -51,15 +49,9 @@ public:
     // Getters and setters for properties
     Ref<Image> get_left_eye_crop() const;
     Ref<Image> get_right_eye_crop() const;
-    Ref<Image> get_full_crop() const;
-
 
     uint8_t* get_left_eye_buffer_ptr() { return left_eye_bytes.ptrw(); }
     uint8_t* get_right_eye_buffer_ptr() { return right_eye_bytes.ptrw(); }
-    uint8_t* get_full_crop_buffer_ptr() { return full_crop_bytes.ptrw(); }
-    size_t get_full_crop_bytes_size() const { return full_crop_bytes.size(); }
-
-    void resize_full_crop(int width, int height);
 
     void set_camera_size(Vector2i size) { camera_size = size; }
     Vector2i get_camera_size() const { return camera_size; }

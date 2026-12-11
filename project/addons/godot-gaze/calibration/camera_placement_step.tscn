@@ -152,4 +152,4 @@ text = "Cancel"
 [node name="ConfirmButton" type="Button" parent="VBoxContainer/ButtonContainer"]
 custom_minimum_size = Vector2(160, 35)
 layout_mode = 2
-text = "Confirm & Next"
+text = "Confirm & Finish"

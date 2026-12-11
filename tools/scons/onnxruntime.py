@@ -212,8 +212,6 @@ def setup_onnxruntime(env):
         ort_dir_scons + "/include",
         ort_dir_scons + "/include/onnxruntime",
         ort_dir_scons + "/include/onnxruntime/core/session",
-        ort_dir_scons + "/objectivec",
-        ort_dir_scons + "/objectivec/include",
     ])
 
     if platform == "windows" and expected_import_lib_path == nested_imp:

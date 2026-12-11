@@ -23,6 +23,19 @@ enum CameraMountEdge {
 var selected_edge: CameraMountEdge = CameraMountEdge.TOP
 var selected_roll_deg: int = 0
 var _preview_texture: ImageTexture = null
+var _debug_outputs_claimed: bool = false
+
+func _set_debug_outputs_claimed(claimed: bool) -> void:
+	if claimed == _debug_outputs_claimed:
+		return
+	_debug_outputs_claimed = claimed
+	var gs = Engine.get_singleton("GazeServer")
+	if gs and gs.has_method("set_debug_outputs_requested"):
+		gs.set_debug_outputs_requested(claimed)
+
+func _exit_tree() -> void:
+	_set_debug_outputs_claimed(false)
+
 
 func _ready() -> void:
 	if top_btn:
@@ -90,6 +103,7 @@ func _process(_delta: float) -> void:
 
 func start_step(p_profile: GazeDeviceProfile) -> void:
 	super.start_step(p_profile)
+	_set_debug_outputs_claimed(true)
 	if profile:
 		var off = profile.get_camera_offset_mm()
 		if off.x > 10.0:
@@ -155,7 +169,17 @@ func _on_confirm_pressed() -> void:
 			CameraMountEdge.LEFT:
 				profile.set_camera_offset_mm(Vector3(-screen_w_mm * 0.5, 0.0, 0.0))
 		profile.set_camera_roll_deg(float(selected_roll_deg))
+	_set_debug_outputs_claimed(false)
 	complete_step()
 
 func _on_cancel_pressed() -> void:
+	_set_debug_outputs_claimed(false)
 	cancel_step()
+
+func complete_step() -> void:
+	_set_debug_outputs_claimed(false)
+	super.complete_step()
+
+func cancel_step() -> void:
+	_set_debug_outputs_claimed(false)
+	super.cancel_step()

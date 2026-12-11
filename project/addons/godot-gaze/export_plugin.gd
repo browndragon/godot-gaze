@@ -36,8 +36,8 @@ func _copy_dir_recursive(src_dir_path: String, dst_dir_path: String) -> void:
 				print("[GodotGaze] Copied web asset: ", dst_entry)
 	src_dir.list_dir_end()
 
-func _export_begin(features: PackedStringArray, is_debug: bool, path: String, flags: int):
-	if features.has("web") or features.has("HTML5"):
+func _export_begin(features: PackedStringArray, _is_debug: bool, path: String, _flags: int):
+	if features.has("web"):
 		var export_dir := path.get_base_dir()
 		if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(WEB_SRC_DIR)):
 			printerr("[GodotGaze] Missing compiled web worker bundle at: ", WEB_SRC_DIR)

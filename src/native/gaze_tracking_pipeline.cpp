@@ -13,7 +13,6 @@ namespace Gaze
 
     bool GazeTrackingPipeline::_finalize_initialize()
     {
-        gaze_estimator->set_config(active_config);
         core.set_config(active_config);
 
         bool face_ok = face_detector && face_detector->initialize();
@@ -24,12 +23,12 @@ namespace Gaze
         if (face_ok && eye_ok && gaze_ok && landmark_ok)
         {
             core.configure_yunet(face_detector->input_width, face_detector->input_height, face_detector->is_nhwc);
-            initialized = true;
+            initialized.store(true, std::memory_order_release);
             log_info("GazeTrackingPipeline_Initialized");
             return true;
         }
 
-        initialized = false;
+        initialized.store(false, std::memory_order_release);
         face_detector.reset();
         eye_state_model.reset();
         gaze_estimator.reset();
@@ -51,7 +50,7 @@ namespace Gaze
         std::lock_guard<std::mutex> life_lock(lifecycle_mutex);
         std::lock_guard<std::recursive_mutex> lock(state_mutex);
 
-        initialized = false;
+        initialized.store(false, std::memory_order_release);
         if (yunet_model_data.empty() || gaze_model_data.empty() ||
             eye_openness_model_data.empty() || landmark_model_data.empty())
         {
@@ -79,7 +78,7 @@ namespace Gaze
         std::lock_guard<std::mutex> life_lock(lifecycle_mutex);
         std::lock_guard<std::recursive_mutex> lock(state_mutex);
 
-        initialized = false;
+        initialized.store(false, std::memory_order_release);
         if (yunet_model_path.empty() || gaze_model_path.empty() ||
             eye_openness_model_path.empty() || landmark_model_path.empty())
         {
@@ -306,10 +305,6 @@ namespace Gaze
 
         if (config_dirty)
         {
-            if (face_detector)
-                face_detector->set_config(active_config);
-            if (gaze_estimator)
-                gaze_estimator->set_config(active_config);
             core.set_config(active_config);
             config_dirty = false;
         }

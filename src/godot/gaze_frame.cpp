@@ -7,7 +7,6 @@ namespace godot {
 void GazeFrame::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_left_eye_crop"), &GazeFrame::get_left_eye_crop);
     ClassDB::bind_method(D_METHOD("get_right_eye_crop"), &GazeFrame::get_right_eye_crop);
-    ClassDB::bind_method(D_METHOD("get_full_crop"), &GazeFrame::get_full_crop);
 
     ClassDB::bind_method(D_METHOD("get_camera_size"), &GazeFrame::get_camera_size);
     ClassDB::bind_method(D_METHOD("get_timestamp"), &GazeFrame::get_timestamp);
@@ -53,36 +52,17 @@ GazeFrame::~GazeFrame() {}
 void GazeFrame::initialize_buffers() {
     left_eye_bytes.resize(10800);
     right_eye_bytes.resize(10800);
-    full_crop_bytes.resize(160 * 128 * 3);
 
     // Initialize images using dummy/separate arrays so COW is not triggered on the real buffers
     PackedByteArray dummy_bytes;
     dummy_bytes.resize(10800);
     left_eye_image = Image::create_from_data(60, 60, false, Image::FORMAT_RGB8, dummy_bytes);
     right_eye_image = Image::create_from_data(60, 60, false, Image::FORMAT_RGB8, dummy_bytes);
-
-    PackedByteArray dummy_full;
-    dummy_full.resize(160 * 128 * 3);
-    full_crop_image = Image::create_from_data(160, 128, false, Image::FORMAT_RGB8, dummy_full);
-}
-
-void GazeFrame::resize_full_crop(int width, int height) {
-    int required_size = width * height * 3;
-    if (full_crop_bytes.size() != required_size) {
-        full_crop_bytes.resize(required_size);
-    }
 }
 
 void GazeFrame::post_process() {
     left_eye_image = Image::create_from_data(60, 60, false, Image::FORMAT_RGB8, left_eye_bytes);
     right_eye_image = Image::create_from_data(60, 60, false, Image::FORMAT_RGB8, right_eye_bytes);
-
-    int full_width = 160;
-    int full_height = 128;
-    if (full_crop_bytes.size() > 0) {
-        full_height = full_crop_bytes.size() / (full_width * 3);
-    }
-    full_crop_image = Image::create_from_data(full_width, full_height, false, Image::FORMAT_RGB8, full_crop_bytes);
 }
 
 Ref<Image> GazeFrame::get_left_eye_crop() const {
@@ -91,10 +71,6 @@ Ref<Image> GazeFrame::get_left_eye_crop() const {
 
 Ref<Image> GazeFrame::get_right_eye_crop() const {
     return right_eye_image;
-}
-
-Ref<Image> GazeFrame::get_full_crop() const {
-    return full_crop_image;
 }
 
 } // namespace godot

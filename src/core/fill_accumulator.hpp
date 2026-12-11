@@ -115,14 +115,6 @@ public:
         return error_doubling_distance;
     }
 
-    void set_characteristic_error(double p_error) {
-        set_error_doubling_distance(p_error);
-    }
-
-    double get_characteristic_error() const {
-        return get_error_doubling_distance();
-    }
-
     void process_error_delta(double error, double delta) {
         if (delta <= 0.0) return;
 
@@ -165,10 +157,6 @@ public:
         } else if (fill <= 0.0 && velocity < 0.0) {
             velocity = 0.0;
         }
-    }
-
-    void update(double dt, double error) {
-        process_error_delta(error, dt);
     }
 };
 

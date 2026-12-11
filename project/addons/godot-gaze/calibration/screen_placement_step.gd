@@ -1,6 +1,5 @@
 extends "res://addons/godot-gaze/calibration/gaze_calibration_step.gd"
 
-@onready var info_label: Label = $VBoxContainer/InfoLabel
 @onready var win_pos_label: Label = $VBoxContainer/WinPosLabel
 @onready var fullscreen_btn: Button = $VBoxContainer/FullscreenButton
 @onready var confirm_btn: Button = $VBoxContainer/ButtonContainer/ConfirmButton

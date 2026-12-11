@@ -8,6 +8,8 @@
 #include <godot_cpp/templates/rid_owner.hpp>
 #include "camera_interface.hpp"
 #include "../core/math_defs.hpp"
+#include <memory>
+#include <unordered_map>
 #include <vector>
 
 namespace godot {
@@ -22,7 +24,7 @@ namespace godot {
  * NOTE: The implementation of VisionServer is split across three layers:
  * - src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, and RID registration.
  * - src/godot/vision_server_native.cpp : Implements native camera capture and frame grabbing.
- * - src/godot/vision_server_web.cpp   : Implements Web HTML5 JS/Emscripten canvas capture callbacks.
+ * - src/web/vision_server_web.cpp   : Implements Web HTML5 JS/Emscripten canvas capture callbacks.
  */
 class VisionServer : public Object {
     GDCLASS(VisionServer, Object);
@@ -33,25 +35,20 @@ private:
 protected:
     static void _bind_methods();
 
+    void on_debug_outputs_requested_changed(bool p_requested);
+
     struct CameraData {
         int device_id = 0;
         int width = 640;
         int height = 480;
         double focal_length = -1.0;
         double camera_fov = Gaze::DEFAULT_CAMERA_FOV_DEGREES;
-        Gaze::CameraInterface *camera = nullptr;
+        std::unique_ptr<Gaze::CameraInterface> camera;
         Ref<ImageTexture> current_texture;
         Ref<Image> current_image;
         bool is_active = false;
         bool debug_outputs_requested = false;
         int debug_outputs_refcount = 0;
-        double last_readback_ms = 0.0;
-
-        PackedByteArray mock_frame_bytes;
-        int mock_width = 0;
-        int mock_height = 0;
-        Gaze::PixelFormat mock_format = Gaze::PixelFormat::UNKNOWN;
-        double mock_timestamp = 0.0;
     };
 
     RID_PtrOwner<CameraData, true> camera_owner;
@@ -139,7 +136,6 @@ public:
 
     virtual void camera_set_debug_outputs_requested(RID p_camera, bool p_requested);
     virtual bool camera_is_debug_outputs_requested(RID p_camera);
-    virtual double camera_get_last_readback_ms(RID p_camera);
 
     /**
      * @brief Free the camera resource.
@@ -169,6 +165,17 @@ public:
 class MockVisionServer : public VisionServer {
     GDCLASS(MockVisionServer, VisionServer);
 
+private:
+    struct MockCameraState {
+        PackedByteArray frame_bytes;
+        int width = 0;
+        int height = 0;
+        Gaze::PixelFormat format = Gaze::PixelFormat::UNKNOWN;
+        double timestamp = 0.0;
+    };
+
+    std::unordered_map<uint64_t, MockCameraState> mock_states;
+
 protected:
     static void _bind_methods();
 
@@ -179,6 +186,7 @@ public:
     virtual RID camera_create() override;
     virtual bool camera_start(RID p_camera) override;
     virtual void camera_stop(RID p_camera) override;
+    virtual void camera_free(RID p_camera) override;
     virtual Ref<Texture2D> get_camera_current_texture(RID p_camera) override;
     virtual Ref<Image> camera_get_current_image(RID p_camera) override;
     virtual bool grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease &r_lease) override;

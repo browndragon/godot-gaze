@@ -86,7 +86,7 @@ bool GazeDisplayServer::is_headless() const {
 
 uintptr_t GazeDisplayServer::native_window_handle(int p_window) const {
     DisplayServer *ds = get_godot_display_server();
-    if (!ds || ds->get_name() == "headless") {
+    if (!ds || is_headless()) {
         return 0;
     }
     int64_t handle = ds->window_get_native_handle(DisplayServer::WINDOW_HANDLE, p_window);

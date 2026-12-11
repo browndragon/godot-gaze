@@ -5,11 +5,6 @@
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rd_texture_format.hpp>
 
-#ifdef WEB_ENABLED
-#include <godot_cpp/classes/java_script_bridge.hpp>
-#include <godot_cpp/classes/java_script_object.hpp>
-#endif
-
 #include "../core/log.hpp"
 #include "register_types.hpp"
 
@@ -66,8 +61,7 @@ VisionServer::~VisionServer() {
                 Gaze::log_info(2, "VisionServer_Destructor_CameraRelease_Began");
                 data->camera->release();
                 Gaze::log_info(2, "VisionServer_Destructor_CameraRelease_Finished");
-                delete data->camera;
-                data->camera = nullptr;
+                data->camera.reset();
             }
             data->current_texture.unref();
             data->current_image.unref();
@@ -144,18 +138,7 @@ void VisionServer::camera_set_debug_outputs_requested(RID p_camera, bool p_reque
     bool was_requested = data->debug_outputs_requested;
     data->debug_outputs_requested = (data->debug_outputs_refcount > 0);
     if (data->debug_outputs_requested != was_requested) {
-#ifdef WEB_ENABLED
-        JavaScriptBridge *js = JavaScriptBridge::get_singleton();
-        if (js) {
-            Ref<JavaScriptObject> window = js->get_interface("window");
-            if (window.is_valid()) {
-                Ref<JavaScriptObject> godotGaze = window->get("godotGaze");
-                if (godotGaze.is_valid()) {
-                    godotGaze->set("debugOutputsRequested", data->debug_outputs_requested);
-                }
-            }
-        }
-#endif
+        on_debug_outputs_requested_changed(data->debug_outputs_requested);
     }
 }
 
@@ -163,12 +146,6 @@ bool VisionServer::camera_is_debug_outputs_requested(RID p_camera) {
     CameraData *data = camera_owner.get_or_null(p_camera);
     ERR_FAIL_NULL_V(data, false);
     return data->debug_outputs_requested;
-}
-
-double VisionServer::camera_get_last_readback_ms(RID p_camera) {
-    CameraData *data = camera_owner.get_or_null(p_camera);
-    ERR_FAIL_NULL_V(data, 0.0);
-    return data->last_readback_ms;
 }
 
 void VisionServer::camera_free(RID p_camera) {
@@ -239,6 +216,7 @@ RID MockVisionServer::camera_create() {
     data->device_id = -1;
     RID rid = camera_owner.make_rid(data);
     allocated_cameras.push_back(rid);
+    mock_states[rid.get_id()] = MockCameraState{};
     return rid;
 }
 
@@ -253,6 +231,19 @@ void MockVisionServer::camera_stop(RID p_camera) {
     CameraData *data = camera_owner.get_or_null(p_camera);
     if (!data) return;
     data->is_active = false;
+    auto it = mock_states.find(p_camera.get_id());
+    if (it != mock_states.end()) {
+        it->second.frame_bytes.clear();
+        it->second.width = 0;
+        it->second.height = 0;
+        it->second.format = Gaze::PixelFormat::UNKNOWN;
+        it->second.timestamp = 0.0;
+    }
+}
+
+void MockVisionServer::camera_free(RID p_camera) {
+    mock_states.erase(p_camera.get_id());
+    VisionServer::camera_free(p_camera);
 }
 
 Ref<Texture2D> MockVisionServer::get_camera_current_texture(RID p_camera) {
@@ -271,20 +262,25 @@ bool MockVisionServer::grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease
     r_lease.reset();
     if (!p_camera.is_valid()) return false;
     CameraData *data = camera_owner.get_or_null(p_camera);
-    if (!data || !data->is_active || data->mock_frame_bytes.is_empty() || data->mock_width <= 0 || data->mock_height <= 0) {
+    auto it = mock_states.find(p_camera.get_id());
+    if (!data || !data->is_active || it == mock_states.end()) {
+        return false;
+    }
+    const MockCameraState &mock = it->second;
+    if (mock.frame_bytes.is_empty() || mock.width <= 0 || mock.height <= 0) {
         return false;
     }
 
     struct MockLeaseHolder {
         PackedByteArray bytes;
     };
-    auto *holder = new MockLeaseHolder{data->mock_frame_bytes};
+    auto *holder = new MockLeaseHolder{mock.frame_bytes};
     r_lease.view = Gaze::RawFrameView::from_packed_buffer(
-        data->mock_format,
+        mock.format,
         holder->bytes.ptr(),
         static_cast<size_t>(holder->bytes.size()),
-        data->mock_width,
-        data->mock_height,
+        mock.width,
+        mock.height,
         0,
         false
     );
@@ -292,7 +288,7 @@ bool MockVisionServer::grab_camera_frame_lease(RID p_camera, Gaze::RawFrameLease
         delete holder;
         return false;
     }
-    r_lease.timestamp = data->mock_timestamp;
+    r_lease.timestamp = mock.timestamp;
     r_lease.native_handle = holder;
     r_lease.release_fn = [](void *handle) {
         delete static_cast<MockLeaseHolder *>(handle);
@@ -323,21 +319,22 @@ void MockVisionServer::inject_texture(RID p_camera, const Ref<Texture2D> &p_text
         raw_fmt = Gaze::PixelFormat::RGB8;
     }
 
+    MockCameraState &mock = mock_states[p_camera.get_id()];
     data->current_image = src_img;
     data->current_texture = p_texture;
-    data->mock_frame_bytes = src_img->get_data();
-    data->mock_width = src_img->get_width();
-    data->mock_height = src_img->get_height();
-    data->mock_format = raw_fmt;
+    mock.frame_bytes = src_img->get_data();
+    mock.width = src_img->get_width();
+    mock.height = src_img->get_height();
+    mock.format = raw_fmt;
 
     double ts = 0.0;
     if (Time::get_singleton()) {
         ts = static_cast<double>(Time::get_singleton()->get_ticks_usec()) / 1000000.0;
     }
-    if (ts <= data->mock_timestamp) {
-        ts = data->mock_timestamp + 1e-6;
+    if (ts <= mock.timestamp) {
+        ts = mock.timestamp + 1e-6;
     }
-    data->mock_timestamp = ts;
+    mock.timestamp = ts;
 }
 
 } // namespace godot

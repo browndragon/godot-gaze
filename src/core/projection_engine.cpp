@@ -4,14 +4,6 @@
 namespace Gaze
 {
 
-    double ProjectionEngine::estimate_depth_z(double eye_distance_px, double ipd_mm) const
-    {
-        if (eye_distance_px <= 0.0)
-            return 0.0;
-        return (ipd_mm * camera_focal_length_px) / eye_distance_px;
-    }
-
-
     bool ProjectionEngine::project_gaze(const GodotCameraVector3 &gaze_origin_cam,
                                         const GodotCameraVector3 &raw_gaze_dir_cam,
                                         GodotDisplayVector2 &out_pixel) const
@@ -85,8 +77,8 @@ namespace Gaze
             break;
         }
 
-        out_pixel.x = x_vp_mm * scale_x - window_offset_pixels.x;
-        out_pixel.y = y_vp_mm * scale_y - window_offset_pixels.y;
+        out_pixel.x = x_vp_mm * scale_x;
+        out_pixel.y = y_vp_mm * scale_y;
         return true;
     }
 

@@ -116,7 +116,7 @@ bool GazePipelineCore::begin_frame(GazeFrameData *data, bool &out_needs_yunet)
     {
         const double focal = (data->camera_focal_length_px > 0.0)
             ? data->camera_focal_length_px
-            : calculate_default_focal_length(static_cast<double>(data->camera_width));
+            : get_focal_length_px(static_cast<double>(data->camera_width), DEFAULT_CAMERA_FOV_DEGREES);
         const double cx = data->camera_width * 0.5;
         const double cy = data->camera_height * 0.5;
 
@@ -148,7 +148,6 @@ bool GazePipelineCore::begin_frame(GazeFrameData *data, bool &out_needs_yunet)
                 box_h);
             data->face_detected = true;
             data->tracking_mode = PipelineTrackingMode::TRACKING;
-            data->is_temporal_tracking = true;
             out_needs_yunet = false;
             return true;
         }
@@ -157,7 +156,6 @@ bool GazePipelineCore::begin_frame(GazeFrameData *data, bool &out_needs_yunet)
     }
 
     data->tracking_mode = PipelineTrackingMode::SEEKING;
-    data->is_temporal_tracking = false;
     out_needs_yunet = true;
     return yunet_preprocess_raw(
         data->raw_frame.view,
@@ -230,7 +228,7 @@ bool GazePipelineCore::solve_head_pose(
 
     const double focal = (data->camera_focal_length_px > 0.0)
         ? data->camera_focal_length_px
-        : calculate_default_focal_length(static_cast<double>(data->camera_width));
+        : get_focal_length_px(static_cast<double>(data->camera_width), DEFAULT_CAMERA_FOV_DEGREES);
     const double cx = data->camera_width * 0.5;
     const double cy = data->camera_height * 0.5;
     static const auto model_35pt = FaceModelGeometry::get_canonical_35pt_model_points();
@@ -315,7 +313,6 @@ bool GazePipelineCore::finish_landmarks_and_solve_pose(
     {
         reset_face_tracking();
         data->tracking_mode = PipelineTrackingMode::SEEKING;
-        data->is_temporal_tracking = false;
         yunet_preprocess_raw(
             data->raw_frame.view,
             data->camera_roll_deg,
@@ -359,16 +356,12 @@ void GazePipelineCore::extract_eye_crops(
     data->left_eye_box_sz = l_box_sz;
     data->eye_box_sz = std::max(r_box_sz, l_box_sz);
 
-    data->eye_crops.face_detected = true;
-    data->eye_crops.head_pose_translation = tvec;
-    data->eye_crops.head_pose_rotation = rvec;
-
     SpacedBasis<Space::OpenCVFaceModel, Space::OpenCVCamera> head_rot =
         rodrigues_to_basis<Space::OpenCVFaceModel, Space::OpenCVCamera>(rvec);
     OpenCVCameraVector3 right_eye_cv = head_rot.transform(FaceModelGeometry::get_right_eye_origin_cv()) + tvec;
     OpenCVCameraVector3 left_eye_cv = head_rot.transform(FaceModelGeometry::get_left_eye_origin_cv()) + tvec;
-    data->eye_crops.right_eye_center_cam = CoordinateConversions::to_godot_camera(right_eye_cv);
-    data->eye_crops.left_eye_center_cam = CoordinateConversions::to_godot_camera(left_eye_cv);
+    data->right_eye_center_cam = CoordinateConversions::to_godot_camera(right_eye_cv);
+    data->left_eye_center_cam = CoordinateConversions::to_godot_camera(left_eye_cv);
 
     if (adas_left_eye_60_tensor.size() != 3 * 60 * 60) adas_left_eye_60_tensor.assign(3 * 60 * 60, 0.0f);
     if (adas_right_eye_60_tensor.size() != 3 * 60 * 60) adas_right_eye_60_tensor.assign(3 * 60 * 60, 0.0f);
@@ -412,21 +405,6 @@ void GazePipelineCore::extract_eye_crops(
         if (data->right_eye_buffer)
         {
             pack_bgr_nchw_f32_to_rgb8(adas_left_eye_60_tensor.data(), data->right_eye_buffer, 60, 60);
-            data->has_debug_crops = true;
-        }
-        if (data->full_crop_buffer && data->full_crop_bytes >= 160 * 128 * 3)
-        {
-            sample_raw_to_rgb8(
-                data->raw_frame.view,
-                data->camera_roll_deg,
-                data->face_bbox.x,
-                data->face_bbox.y,
-                data->face_bbox.width,
-                data->face_bbox.height,
-                static_cast<double>(data->roll_hint_rad),
-                data->full_crop_buffer,
-                160,
-                128);
             data->has_debug_crops = true;
         }
     }
@@ -492,8 +470,8 @@ void GazePipelineCore::unroll_to_canonical_godot_camera(GazeFrameData *data)
             data->gaze_direction = R_roll.transform(data->gaze_direction).normalized();
             data->gaze_origin = R_roll.transform(data->gaze_origin);
         }
-        data->eye_crops.left_eye_center_cam = R_roll.transform(data->eye_crops.left_eye_center_cam);
-        data->eye_crops.right_eye_center_cam = R_roll.transform(data->eye_crops.right_eye_center_cam);
+        data->left_eye_center_cam = R_roll.transform(data->left_eye_center_cam);
+        data->right_eye_center_cam = R_roll.transform(data->right_eye_center_cam);
     }
 
     GodotCameraImageVector2 center_work(
@@ -555,7 +533,7 @@ void GazePipelineCore::finish_frame(
         {
             data->gaze_success = true;
             data->gaze_direction = CoordinateConversions::to_godot_camera(raw_gaze_ov).normalized();
-            data->gaze_origin = (data->eye_crops.right_eye_center_cam + data->eye_crops.left_eye_center_cam) * 0.5;
+            data->gaze_origin = (data->right_eye_center_cam + data->left_eye_center_cam) * 0.5;
         }
         else
         {
@@ -576,7 +554,7 @@ void GazePipelineCore::finish_frame(
     {
         const double focal = (data->camera_focal_length_px > 0.0)
             ? data->camera_focal_length_px
-            : calculate_default_focal_length(static_cast<double>(data->camera_width));
+            : get_focal_length_px(static_cast<double>(data->camera_width), DEFAULT_CAMERA_FOV_DEGREES);
         const double cx = data->camera_width * 0.5;
         const double cy = data->camera_height * 0.5;
 
@@ -605,7 +583,6 @@ void GazePipelineCore::finish_frame(
         last_roll_hint_rad = data->roll_hint_rad;
         tracking_mode = PipelineTrackingMode::TRACKING;
         face_found = true;
-        data->is_temporal_tracking = true;
     }
     else
     {

@@ -4,13 +4,9 @@
 
 // Forward declaration of the NNAPI C-API function from ONNX Runtime.
 // This is to avoid header search path issues across platform toolchains.
-#ifdef __cplusplus
 extern "C" {
-#endif
 ORT_API_STATUS(OrtSessionOptionsAppendExecutionProvider_Nnapi, _In_ OrtSessionOptions* options, uint32_t nnapi_flags);
-#ifdef __cplusplus
 }
-#endif
 
 namespace Gaze {
 

@@ -434,4 +434,8 @@ void V4L2Camera::release() {
     }
 }
 
+std::unique_ptr<CameraInterface> create_platform_camera(int device_id) {
+    return std::make_unique<V4L2Camera>(device_id);
+}
+
 } // namespace Gaze

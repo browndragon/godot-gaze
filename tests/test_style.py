@@ -44,14 +44,22 @@ def assert_c_style(filepath, filename, violations):
         if ("* scale" in line or "* screen_scale" in line) and any(kw in line for kw in ("win_pos", "mouse_pos", "local_pos")):
             violations.append((filepath, idx, f"Coordinate multiplication by scale anti-pattern: {stripped}"))
 
-def main():
-    src_dirs = ["src/godot", "src/web"]
-    violations = []
+        # Rule 4: Multiplatform isolation - ban inline platform/compiler #if* switches across src/
+        # Platform-specific code belongs in dedicated per-platform files selected by SCons.
+        if re.match(r"^\s*#\s*(if|ifdef|ifndef|elif)\b", line):
+            rel = os.path.relpath(filepath).replace("\\", "/")
+            is_include_guard = filepath.endswith((".hpp", ".h")) and idx <= 3 and re.match(r"^\s*#\s*ifndef\s+[A-Z0-9_]+_HPP\b", line)
+            is_web_keepalive = (rel == "src/web/gaze_worker_core.cpp") and ("__EMSCRIPTEN__" in line)
+            is_win_nominmax = (rel == "src/windows/gaze_display_windows.cpp") and ("NOMINMAX" in line)
+            if not (is_include_guard or is_web_keepalive or is_win_nominmax):
+                violations.append((filepath, idx, f"Prohibited preprocessor conditional (isolate in per-platform file): {stripped}"))
 
-    for src_dir in src_dirs:
-        if not os.path.exists(src_dir):
-            continue
-        for root, _, files in os.walk(src_dir):
+def main():
+    violations = []
+    if os.path.exists("src"):
+        for root, dirs, files in os.walk("src"):
+            if os.path.relpath(root).replace("\\", "/").startswith("src/gen"):
+                continue
             for file in files:
                 if file.endswith((".cpp", ".hpp", ".h", ".mm")):
                     filepath = os.path.join(root, file)

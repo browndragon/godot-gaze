@@ -27,13 +27,11 @@ public:
     virtual bool grab_frame_lease(RawFrameLease &out_lease) override;
     virtual void release() override;
 
-#if defined(__APPLE__)
     static bool wrap_cv_pixel_buffer_lease(
         void *cv_pixel_buffer_ref,
         double timestamp,
         RawFrameLease &out_lease
     );
-#endif
 };
 
 } // namespace Gaze

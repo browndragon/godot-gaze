@@ -4,10 +4,6 @@
  */
 #pragma once
 
-#include "../core/camera_interface.hpp"
-#include "../core/pipeline_config.hpp"
-#include "../core/opencv_space_conversions.hpp"
-#include "../core/math_defs.hpp"
 #include "../core/model_codecs.hpp"
 #include <onnxruntime_cxx_api.h>
 #include <memory>
@@ -43,22 +39,12 @@ namespace Gaze
             "kps_8", "kps_16", "kps_32"
         };
 
-        PipelineConfig config;
-
-        std::vector<Anchor> generate_anchors(int width, int height);
-
-        // Preallocated zero-churn inference buffers
-        std::vector<Anchor> cached_anchors;
-        std::vector<float> cached_input_tensor_data;
-        std::vector<unsigned char> cached_resized_bgr;
-
     public:
         ORTYuNetDetector(const std::string &p_model_path, float score_thresh = 0.25f, float nms_thresh = 0.3f);
         ORTYuNetDetector(const std::vector<uint8_t> &p_model_buffer, float score_thresh = 0.25f, float nms_thresh = 0.3f);
         ~ORTYuNetDetector() = default;
 
         bool initialize();
-        void set_config(const PipelineConfig &p_config);
 
         bool infer_from_tensor(
             const float *input_tensor_data,
@@ -68,11 +54,6 @@ namespace Gaze
             float roll_deg,
             const std::vector<Anchor> &anchors,
             YuNetResult &out_result);
-
-        bool process_frame_single_pass(const Frame &frame, YuNetResult &out_result, float roll_deg);
-        bool process_frame(const Frame &frame, YuNetResult &out_result, float roll_hint_rad = 0.0f);
-
-        std::vector<GodotFaceVector3> get_canonical_godot_model_points() const;
     };
 
 } // namespace Gaze

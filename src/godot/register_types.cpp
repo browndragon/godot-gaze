@@ -26,17 +26,9 @@
 #include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
-#ifdef WEB_ENABLED
-#include "web_binding_state.hpp"
-#endif
 #include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include "log.hpp"
-#include <cstring>
-
-namespace Gaze {
-bool g_is_exiting = false;
-}
 
 namespace godot {
 
@@ -44,6 +36,15 @@ static bool singletons_initialized = false;
 static VisionServer* vision_server_singleton = nullptr;
 static GazeServer* gaze_server_singleton = nullptr;
 static GazeDisplayServer* gaze_display_server_singleton = nullptr;
+
+static bool is_headless_display() {
+    Engine *engine = Engine::get_singleton();
+    if (!engine || !engine->has_singleton("DisplayServer")) {
+        return false;
+    }
+    DisplayServer *ds = DisplayServer::get_singleton();
+    return ds && ds->get_name() == "headless";
+}
 
 static void register_gaze_project_settings() {
     ProjectSettings *ps = ProjectSettings::get_singleton();
@@ -243,24 +244,16 @@ void setup_gaze_singletons() {
     }
     singletons_initialized = true;
 
-    bool is_headless = false;
-    if (Engine::get_singleton()->has_singleton("DisplayServer")) {
-        DisplayServer *ds = DisplayServer::get_singleton();
-        if (ds && ds->get_name() == "headless") {
-            is_headless = true;
-        }
-    }
-
     bool use_mock_display = false;
-    bool use_mock_vision = is_headless;
+    bool use_mock_vision = is_headless_display();
     bool explicit_cli_native = false;
     bool explicit_cli_mock = false;
     bool explicit_env_native = false;
     bool explicit_env_mock = false;
 
-    // Canonical vision driver precedence: CLI (--mock-camera / --native-camera) > GAZE_VISION_DRIVER > *_test feature / headless auto-default
+    // Canonical vision driver precedence: CLI (--mock-camera / --native-camera) > GAZE_VISION_DRIVER > gaze_mock_vision feature / headless auto-default
     OS *os = OS::get_singleton();
-    if (os && (os->has_feature("web_test") || os->has_feature("android_test") || os->has_feature("ios_test") || os->has_feature("linux_test"))) {
+    if (os && os->has_feature("gaze_mock_vision")) {
         use_mock_vision = true;
     }
     if (os) {
@@ -322,12 +315,19 @@ void setup_gaze_singletons() {
 void initialize_gaze_module(ModuleInitializationLevel p_level) {
     if (p_level == MODULE_INITIALIZATION_LEVEL_SERVERS) {
         // Redirect gaze library logging messages to Godot output console
-        Gaze::register_log_handler([](bool is_error, const char* msg) {
+        Gaze::register_log_handler([](Gaze::LogLevel level, const char* msg) {
             String godot_msg = String(msg);
-            if (is_error) {
-                UtilityFunctions::printerr(godot_msg);
-            } else {
-                UtilityFunctions::print(godot_msg);
+            switch (level) {
+                case Gaze::LogLevel::ERROR:
+                    UtilityFunctions::printerr(godot_msg);
+                    break;
+                case Gaze::LogLevel::WARNING:
+                    WARN_PRINT(godot_msg);
+                    break;
+                case Gaze::LogLevel::INFO:
+                default:
+                    UtilityFunctions::print(godot_msg);
+                    break;
             }
         });
 
@@ -380,9 +380,7 @@ void initialize_gaze_module(ModuleInitializationLevel p_level) {
     // Register Scene / Node classes
     ClassDB::register_class<GazeTracker>();
     ClassDB::register_class<FillAccumulator>();
-#ifdef WEB_ENABLED
-    ClassDB::register_class<WebBindingState>();
-#endif
+    register_platform_classes();
 
     setup_gaze_singletons();
 }
@@ -390,7 +388,6 @@ void initialize_gaze_module(ModuleInitializationLevel p_level) {
 void uninitialize_gaze_module(ModuleInitializationLevel p_level) {
     if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
         Gaze::log_info("uninitialize_gaze_module_level_scene_began");
-        Gaze::g_is_exiting = true;
 
         Input *input = Input::get_singleton();
         if (input) {

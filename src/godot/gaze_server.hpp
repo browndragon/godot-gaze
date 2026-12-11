@@ -14,9 +14,6 @@
 #include "gaze_event_factory.hpp"
 #include "gaze_frame.hpp"
 #include "gaze_pipeline_config.hpp"
-#include "gaze_pipeline_runner.hpp"
-#include "gaze_pointer_controller.hpp"
-#include "gaze_tracking_state.hpp"
 #include "input_event_gaze.hpp"
 #include "smoother.hpp"
 
@@ -25,6 +22,9 @@
 namespace godot {
 
 class CanvasItem;
+class GazePipelineRunner;
+class GazePointerController;
+class GazeTrackingState;
 
 class GazeServer : public Object {
     GDCLASS(GazeServer, Object);
@@ -37,7 +37,6 @@ private:
     std::unique_ptr<GazePointerController> pointer_controller;
 
     void disconnect_process_if_connected();
-    void dispatch_pointer_actions(const GazePointerController::PointerDispatchActions &p_actions);
 
 protected:
     static void _bind_methods();
@@ -93,8 +92,6 @@ public:
     bool is_temporal_tracking() const;
     void set_is_temporal_tracking(bool p_temporal);
 
-    PackedVector3Array get_face_model_points() const;
-
     void set_roll_hint(float p_roll_hint_rad);
     float get_roll_hint() const;
     void set_auto_roll_enabled(bool p_enabled);
@@ -123,7 +120,6 @@ public:
     Vector2i get_camera_size() const;
     void set_debug_outputs_requested(bool p_requested);
     bool is_debug_outputs_requested() const;
-    void emit_camera_frame_ready(RID p_vision_camera);
 
     // --- Telemetry & Diagnostics ---
     Dictionary get_pipeline_stage_timings() const;
@@ -176,9 +172,6 @@ public:
      * @return Ref<GazeEventFactory> The current event factory.
      */
     Ref<GazeEventFactory> get_event_factory();
-
-    void initialize_scene_resources();
-    void _ensure_event_factory_loaded();
 
     /**
      * @brief Instantiates a default InputEventGaze populated with the latest tracking frame data.
@@ -294,10 +287,6 @@ public:
      */
     float get_mouse_emulation_transition_sec() const;
 
-#ifdef WEB_ENABLED
-    void feed_gaze_web_raw(const Array &args);
-#endif
-
     void set_verbosity(int level);
     int get_verbosity() const;
 
@@ -305,7 +294,6 @@ public:
     static bool is_synthetic_mouse_event(const Ref<InputEvent> &p_event);
 
     static String get_build_info();
-    static String get_build_timestamp();
 };
 
 } // namespace godot

@@ -1,13 +1,14 @@
 #include "web_binding_state.hpp"
-#include "gaze_server.hpp"
-#include "log.hpp"
-
-#ifdef WEB_ENABLED
+#include "web_bridge_helpers.hpp"
 #include "../core/gaze_frame_data.hpp"
+#include "../core/log.hpp"
+
+#include <cstring>
 #include <emscripten.h>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/java_script_bridge.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <utility>
 
 namespace godot {
 
@@ -20,6 +21,10 @@ void WebBindingState::_bind_methods() {
 
 WebBindingState::~WebBindingState() {
     cleanup();
+}
+
+void WebBindingState::set_result_handler(std::function<void(const WebResultPayload &)> handler) {
+    result_handler = std::move(handler);
 }
 
 void WebBindingState::setup_callbacks() {
@@ -86,12 +91,6 @@ bool WebBindingState::init_models(
                 pending.eyeState = eyeArr;
                 pending.gaze = gazeArr;
                 window.__gaze_pending_models = pending;
-                if (!document.querySelector('script[data-gaze-bridge="1"]')) {
-                    const s = document.createElement("script");
-                    s.src = "web/gaze_bridge.js";
-                    s.dataset.gazeBridge = "1";
-                    document.head.appendChild(s);
-                }
             }
         },
         yunet.data(),
@@ -103,6 +102,7 @@ bool WebBindingState::init_models(
         gaze.data(),
         static_cast<int>(gaze.size())
     );
+    ensure_web_bridge_script_injected();
     return true;
 }
 
@@ -356,14 +356,18 @@ void WebBindingState::cleanup() {
     callbacks_initialized = false;
 }
 
-void WebBindingState::feed_gaze_web_raw(const Array &args) {
-    GazeServer *gs = GazeServer::get_singleton();
-    if (gs) {
-        gs->feed_gaze_web_raw(args);
+void WebBindingState::feed_gaze_web_raw(const Array & /*args*/) {
+    WebResultPayload payload;
+    if (!extract_latest_result(payload) || !payload.has_packet) {
+        Gaze::log_error("GazeServer_FeedWebRaw_ExtractFailed");
+        return;
+    }
+    if (result_handler) {
+        result_handler(payload);
     }
 }
 
-void WebBindingState::on_sidecar_ready(const Array &args) {
+void WebBindingState::on_sidecar_ready(const Array & /*args*/) {
     Gaze::log_info("WebBindingState_WorkerReady");
 }
 
@@ -378,4 +382,3 @@ void WebBindingState::on_worker_error(const Array &args) {
 }
 
 } // namespace godot
-#endif

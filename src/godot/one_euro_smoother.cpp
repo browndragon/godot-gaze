@@ -2,6 +2,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <cmath>
+#include <memory>
 
 namespace godot {
 
@@ -11,21 +12,15 @@ void OneEuroFilterState::_bind_methods() {
     // Internal helper state class; no methods need to be bound.
 }
 
-OneEuroFilterState::OneEuroFilterState() {
-    impl = new OneEuroFilter(
-        60.0,
-        OneEuroSmoother::DEFAULT_MIN_CUTOFF,
-        OneEuroSmoother::DEFAULT_BETA,
-        OneEuroSmoother::DEFAULT_D_CUTOFF
-    );
+OneEuroFilterState::OneEuroFilterState()
+    : impl(std::make_unique<OneEuroFilter>(
+          60.0,
+          OneEuroSmoother::DEFAULT_MIN_CUTOFF,
+          OneEuroSmoother::DEFAULT_BETA,
+          OneEuroSmoother::DEFAULT_D_CUTOFF)) {
 }
 
-OneEuroFilterState::~OneEuroFilterState() {
-    if (impl) {
-        delete impl;
-        impl = nullptr;
-    }
-}
+OneEuroFilterState::~OneEuroFilterState() = default;
 
 
 // --- OneEuroSmoother ---

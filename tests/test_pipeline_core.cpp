@@ -304,3 +304,73 @@ TEST_CASE("GazeTrackingPipeline Integrated Sequential Multi-Frame Tracking Parit
     CHECK(d2.tracking_mode == PipelineTrackingMode::TRACKING);
     CHECK((d2.gaze_direction - d1.gaze_direction).length() < 0.05);
 }
+
+TEST_CASE("GazePipelineCore: Debug Preview Preserves Camera Aspect Ratio Within Bounding Box") {
+    GazePipelineCore core;
+    PipelineConfig cfg;
+    cfg.debug_preview_width = 320;
+    cfg.debug_preview_height = 240;
+    core.set_config(cfg);
+
+    // 1. 16:9 (1280x720) fits inside 320x240 as 320x180 without horizontal squishing.
+    constexpr int W16 = 1280;
+    constexpr int H16 = 720;
+    std::vector<uint8_t> bgr_16_9(static_cast<size_t>(W16) * H16 * 3, 20);
+    // Draw a centered 200x200 bright square [540..739, 260..459] in the 1280x720 frame.
+    for (int y = 260; y < 460; ++y) {
+        for (int x = 540; x < 740; ++x) {
+            const size_t idx = (static_cast<size_t>(y) * W16 + x) * 3;
+            bgr_16_9[idx + 0] = 240;
+            bgr_16_9[idx + 1] = 240;
+            bgr_16_9[idx + 2] = 240;
+        }
+    }
+
+    GazeFrameData d16;
+    d16.set_cpu_frame(bgr_16_9.data(), W16, H16, PixelFormat::BGR8, 0.033);
+    d16.capture_debug_outputs = true;
+    bool needs_yunet = false;
+    REQUIRE(core.begin_frame(&d16, needs_yunet) == true);
+    CHECK(d16.has_debug_preview == true);
+    CHECK(d16.debug_preview_width == 320);
+    CHECK(d16.debug_preview_height == 180);
+    REQUIRE(d16.debug_preview_rgb.size() == 320 * 180 * 3);
+
+    int min_x = d16.debug_preview_width, max_x = -1;
+    int min_y = d16.debug_preview_height, max_y = -1;
+    for (int y = 0; y < d16.debug_preview_height; ++y) {
+        for (int x = 0; x < d16.debug_preview_width; ++x) {
+            const size_t idx = (static_cast<size_t>(y) * d16.debug_preview_width + x) * 3;
+            if (d16.debug_preview_rgb[idx] > 180) {
+                min_x = std::min(min_x, x);
+                max_x = std::max(max_x, x);
+                min_y = std::min(min_y, y);
+                max_y = std::max(max_y, y);
+            }
+        }
+    }
+    const int box_w = max_x - min_x + 1;
+    const int box_h = max_y - min_y + 1;
+    CHECK(box_w == box_h);
+    CHECK(box_w >= 48);
+    CHECK(box_w <= 52);
+
+    // 2. 9:16 portrait (1920x1080 rotated -90 -> 1080x1920) fits inside 320x240 as 135x240.
+    std::vector<uint8_t> bgr_portrait(static_cast<size_t>(1920) * 1080 * 3, 40);
+    GazeFrameData d9;
+    d9.set_cpu_frame(bgr_portrait.data(), 1920, 1080, PixelFormat::BGR8, 0.066);
+    d9.camera_roll_deg = -90.0;
+    d9.capture_debug_outputs = true;
+    REQUIRE(core.begin_frame(&d9, needs_yunet) == true);
+    CHECK(d9.debug_preview_width == 135);
+    CHECK(d9.debug_preview_height == 240);
+
+    // 3. 4:3 (640x480) fits inside 320x240 as exact 320x240.
+    std::vector<uint8_t> bgr_4_3(static_cast<size_t>(640) * 480 * 3, 40);
+    GazeFrameData d4;
+    d4.set_cpu_frame(bgr_4_3.data(), 640, 480, PixelFormat::BGR8, 0.099);
+    d4.capture_debug_outputs = true;
+    REQUIRE(core.begin_frame(&d4, needs_yunet) == true);
+    CHECK(d4.debug_preview_width == 320);
+    CHECK(d4.debug_preview_height == 240);
+}

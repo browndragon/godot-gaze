@@ -116,16 +116,28 @@ Ref<GazeDeviceProfile> GazeDeviceProfile::create_system_guess() {
     Ref<GazeDeviceProfile> profile;
     profile.instantiate();
 
+    bool applied_system_metrics = false;
     GazeDisplayServer* gds = GazeDisplayServer::get_singleton();
     if (gds) {
         Vector2 size_px = gds->get_screen_size_pixels();
         Vector2 pitch = gds->get_pixel_pitch_mm();
         Vector3 cam_offset = gds->get_default_camera_offset_mm();
 
-        profile->set_logical_size_px(Vector2i((int)size_px.x, (int)size_px.y));
-        profile->set_pixel_pitch_mm(pitch);
-        profile->set_camera_offset_mm(cam_offset);
-    } else {
+        if (size_px.x >= 1.0f && size_px.y >= 1.0f &&
+            std::isfinite(pitch.x) && std::isfinite(pitch.y) &&
+            pitch.x > 0.0f && pitch.y > 0.0f) {
+            profile->set_logical_size_px(Vector2i((int)size_px.x, (int)size_px.y));
+            profile->set_pixel_pitch_mm(pitch);
+            if (std::isfinite(cam_offset.x) && std::isfinite(cam_offset.y) && std::isfinite(cam_offset.z)) {
+                profile->set_camera_offset_mm(cam_offset);
+            } else {
+                profile->set_camera_offset_mm(Vector3(0.0, 0.0, 0.0));
+            }
+            applied_system_metrics = true;
+        }
+    }
+
+    if (!applied_system_metrics) {
         profile->set_logical_size_px(Vector2i(1920, 1080));
         profile->set_pixel_pitch_mm(Vector2(0.26458, 0.26458));
         profile->set_camera_offset_mm(Vector3(0.0, 0.0, 0.0));

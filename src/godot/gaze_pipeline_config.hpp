@@ -24,6 +24,7 @@ public:
     void set_desired_camera_size(Vector2i size);
     Vector2i get_desired_camera_size() const;
 
+    /** Maximum aspect-preserving bounding box (pixels) for debug camera previews. */
     void set_debug_preview_size(Vector2i size);
     Vector2i get_debug_preview_size() const;
 

@@ -3,13 +3,13 @@
 	<brief_description>Singleton server coordinating all platform camera configurations and image capture operations.</brief_description>
 	<description>VisionServer manages hardware camera feeds (Godot CameraFeed, WMF, or Web) using an RID-based resource model. It provides double-buffered frame texture cache queries to GDScript client nodes.
 
-NOTE: The implementation of VisionServer is split across three layers:src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, and RID registration.src/godot/vision_server_native.cpp : Implements native camera capture and frame grabbing.src/godot/vision_server_web.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks.
+NOTE: The implementation of VisionServer is split across three layers:src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, and RID registration.src/godot/vision_server_native.cpp : Implements native camera capture and frame grabbing.src/web/vision_server_web.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks.
 
 src/godot/vision_server.cpp : Handles generic ClassDB binding, lifecycle, and RID registration.
 
 src/godot/vision_server_native.cpp : Implements native camera capture and frame grabbing.
 
-src/godot/vision_server_web.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks.</description>
+src/web/vision_server_web.cpp : Implements Web HTML5 JS/Emscripten canvas capture callbacks.</description>
 	<tutorials></tutorials>
 	<methods>
 		<method name="get_raw_acceleration">
@@ -93,19 +93,14 @@ True if started successfully, false otherwise.</description>
 			<param index="0" name="p_camera" type="RID"></param>
 			<description>Retrieve the latest captured CPU image resource.</description>
 		</method>
-		<method name="camera_set_preview_requested">
+		<method name="camera_set_debug_outputs_requested">
 			<return type="void"></return>
 			<param index="0" name="p_camera" type="RID"></param>
 			<param index="1" name="p_requested" type="bool"></param>
 			<description></description>
 		</method>
-		<method name="camera_is_preview_requested">
+		<method name="camera_is_debug_outputs_requested">
 			<return type="bool"></return>
-			<param index="0" name="p_camera" type="RID"></param>
-			<description></description>
-		</method>
-		<method name="camera_get_last_readback_ms">
-			<return type="double"></return>
 			<param index="0" name="p_camera" type="RID"></param>
 			<description></description>
 		</method>
@@ -114,23 +109,31 @@ True if started successfully, false otherwise.</description>
 			<param index="0" name="p_camera" type="RID"></param>
 			<description>Free the camera resource.</description>
 		</method>
-		<method name="get_camera_current_frame">
+		<method name="grab_camera_frame_lease">
 			<return type="bool"></return>
 			<param index="0" name="p_camera" type="RID"></param>
-			<param index="1" name="r_frame" type="Gaze::Frame &amp;"></param>
-			<description>Retrieve the raw frame data for GazeServer or background pipeline threads.
+			<param index="1" name="r_lease" type="Gaze::RawFrameLease &amp;"></param>
+			<description>Retrieve a move-only zero-copy lease over the latest raw camera frame.
 
 p_camera
 The camera RID.
-r_frame
-Frame structure to populate.
+r_lease
+Lease structure to populate.
 True if a new frame was grabbed successfully, false otherwise.
 
 The camera RID.
 
-Frame structure to populate.
+Lease structure to populate.
 
 True if a new frame was grabbed successfully, false otherwise.</description>
+		</method>
+		<method name="update_preview_rgb">
+			<return type="void"></return>
+			<param index="0" name="p_camera" type="RID"></param>
+			<param index="1" name="p_rgb" type="const uint8_t *"></param>
+			<param index="2" name="p_width" type="int"></param>
+			<param index="3" name="p_height" type="int"></param>
+			<description>Update the main-thread debug preview image/texture from worker-sampled RGB8 bytes.</description>
 		</method>
 		<method name="get_singleton">
 			<return type="VisionServer *"></return>

@@ -251,7 +251,7 @@ async function run() {
       sendCommand,
       `window.runFixture("self_center.jpg", { debugOutputsRequested: true })`
     );
-    assert(withMedia.hasPreview && withMedia.previewW === 320 && withMedia.previewH === 240 && withMedia.previewLen === 320 * 240 * 3, "Expected default 320x240 RGB preview buffer");
+    assert(withMedia.hasPreview && withMedia.previewW === 320 && withMedia.previewH === 213 && withMedia.previewLen === 320 * 213 * 3, "Expected aspect-preserving 320x213 RGB preview buffer for 1440x960 fixture");
     assert(withMedia.hasCrops && withMedia.leftCropLen === 10800 && withMedia.rightCropLen === 10800, "Expected 60x60 RGB eye crops");
 
     const vfRes = await evalAsync(
@@ -260,7 +260,7 @@ async function run() {
     );
     if (!vfRes.unsupported) {
       assert(vfRes.faceDetected && vfRes.gazeSuccess, "VideoFrame zero-copy path must detect face and gaze");
-      assert(vfRes.hasPreview && vfRes.previewLen === 320 * 240 * 3, "VideoFrame path must emit RGB debug preview");
+      assert(vfRes.hasPreview && vfRes.previewW === 320 && vfRes.previewH === 213 && vfRes.previewLen === 320 * 213 * 3, "VideoFrame path must emit aspect-preserving 320x213 RGB debug preview");
       assert(vfRes.hasCrops && vfRes.leftCropLen === 10800 && vfRes.rightCropLen === 10800, "VideoFrame path must emit eye crops");
       console.log("  WebCodecs VideoFrame zero-copy path verified.");
     }
@@ -269,7 +269,7 @@ async function run() {
       sendCommand,
       `window.runFixture("self_center.jpg", { debugOutputsRequested: true, debugPreviewWidth: 160, debugPreviewHeight: 120 })`
     );
-    assert(customMedia.hasPreview && customMedia.previewW === 160 && customMedia.previewH === 120 && customMedia.previewLen === 160 * 120 * 3, "Expected custom 160x120 RGB preview buffer");
+    assert(customMedia.hasPreview && customMedia.previewW === 160 && customMedia.previewH === 107 && customMedia.previewLen === 160 * 107 * 3, "Expected aspect-preserving 160x107 RGB preview buffer for 1440x960 fixture");
     assert(customMedia.hasCrops && customMedia.leftCropLen === 10800 && customMedia.rightCropLen === 10800, "Expected 60x60 BGR eye crops with custom preview size");
 
     const withoutMedia = await evalAsync(

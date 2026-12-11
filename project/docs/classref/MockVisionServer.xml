@@ -22,6 +22,11 @@ True if started successfully, false otherwise.</description>
 			<param index="0" name="p_camera" type="RID"></param>
 			<description>Stop frame capture and release hardware resources.</description>
 		</method>
+		<method name="camera_free">
+			<return type="void"></return>
+			<param index="0" name="p_camera" type="RID"></param>
+			<description>Free the camera resource.</description>
+		</method>
 		<method name="get_camera_current_texture">
 			<return type="Ref&lt; Texture2D &gt;"></return>
 			<param index="0" name="p_camera" type="RID"></param>
@@ -32,23 +37,31 @@ True if started successfully, false otherwise.</description>
 			<param index="0" name="p_camera" type="RID"></param>
 			<description>Retrieve the latest captured CPU image resource.</description>
 		</method>
-		<method name="get_camera_current_frame">
+		<method name="grab_camera_frame_lease">
 			<return type="bool"></return>
 			<param index="0" name="p_camera" type="RID"></param>
-			<param index="1" name="r_frame" type="Gaze::Frame &amp;"></param>
-			<description>Retrieve the raw frame data for GazeServer or background pipeline threads.
+			<param index="1" name="r_lease" type="Gaze::RawFrameLease &amp;"></param>
+			<description>Retrieve a move-only zero-copy lease over the latest raw camera frame.
 
 p_camera
 The camera RID.
-r_frame
-Frame structure to populate.
+r_lease
+Lease structure to populate.
 True if a new frame was grabbed successfully, false otherwise.
 
 The camera RID.
 
-Frame structure to populate.
+Lease structure to populate.
 
 True if a new frame was grabbed successfully, false otherwise.</description>
+		</method>
+		<method name="update_preview_rgb">
+			<return type="void"></return>
+			<param index="0" name="p_camera" type="RID"></param>
+			<param index="1" name="p_rgb" type="const uint8_t *"></param>
+			<param index="2" name="p_width" type="int"></param>
+			<param index="3" name="p_height" type="int"></param>
+			<description>Update the main-thread debug preview image/texture from worker-sampled RGB8 bytes.</description>
 		</method>
 		<method name="set_simulated_acceleration">
 			<return type="void"></return>

@@ -17,10 +17,6 @@
 			<return type="String"></return>
 			<description></description>
 		</method>
-		<method name="get_build_timestamp">
-			<return type="String"></return>
-			<description></description>
-		</method>
 		<method name="start_tracking">
 			<return type="bool"></return>
 			<description></description>
@@ -163,10 +159,6 @@
 			<param index="0" name="p_temporal" type="bool"></param>
 			<description></description>
 		</method>
-		<method name="get_face_model_points">
-			<return type="PackedVector3Array"></return>
-			<description></description>
-		</method>
 		<method name="set_roll_hint">
 			<return type="void"></return>
 			<param index="0" name="p_roll_hint_rad" type="float"></param>
@@ -236,15 +228,6 @@
 			<return type="Ref&lt; Smoother &gt;"></return>
 			<description></description>
 		</method>
-		<method name="set_crop_requested">
-			<return type="void"></return>
-			<param index="0" name="p_requested" type="bool"></param>
-			<description></description>
-		</method>
-		<method name="is_crop_requested">
-			<return type="bool"></return>
-			<description></description>
-		</method>
 		<method name="get_eye_crops">
 			<return type="Array"></return>
 			<description></description>
@@ -259,18 +242,17 @@
 			<return type="Ref&lt; Texture2D &gt;"></return>
 			<description></description>
 		</method>
-		<method name="set_camera_preview_requested">
+		<method name="get_camera_size">
+			<return type="Vector2i"></return>
+			<description></description>
+		</method>
+		<method name="set_debug_outputs_requested">
 			<return type="void"></return>
 			<param index="0" name="p_requested" type="bool"></param>
 			<description></description>
 		</method>
-		<method name="is_camera_preview_requested">
+		<method name="is_debug_outputs_requested">
 			<return type="bool"></return>
-			<description></description>
-		</method>
-		<method name="emit_camera_frame_ready">
-			<return type="void"></return>
-			<param index="0" name="p_vision_camera" type="RID"></param>
 			<description></description>
 		</method>
 		<method name="get_pipeline_stage_timings">
@@ -357,10 +339,6 @@ Custom GazeEventFactory instance or null to restore default factory.</descriptio
 Ref&lt;GazeEventFactory&gt; The current event factory.
 
 Ref&lt;GazeEventFactory&gt; The current event factory.</description>
-		</method>
-		<method name="initialize_scene_resources">
-			<return type="void"></return>
-			<description></description>
 		</method>
 		<method name="create_default_event">
 			<return type="Ref&lt; InputEventGaze &gt;"></return>

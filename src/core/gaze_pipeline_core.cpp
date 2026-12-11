@@ -91,8 +91,13 @@ bool GazePipelineCore::begin_frame(GazeFrameData *data, bool &out_needs_yunet)
     data->has_debug_crops = false;
     if (data->capture_debug_outputs)
     {
-        const int pw = active_config.debug_preview_width > 0 ? active_config.debug_preview_width : 320;
-        const int ph = active_config.debug_preview_height > 0 ? active_config.debug_preview_height : 240;
+        const int max_pw = active_config.debug_preview_width > 0 ? active_config.debug_preview_width : 320;
+        const int max_ph = active_config.debug_preview_height > 0 ? active_config.debug_preview_height : 240;
+        const double preview_scale = std::min(
+            static_cast<double>(max_pw) / static_cast<double>(data->camera_width),
+            static_cast<double>(max_ph) / static_cast<double>(data->camera_height));
+        const int pw = std::max(1, std::min(max_pw, static_cast<int>(std::lround(data->camera_width * preview_scale))));
+        const int ph = std::max(1, std::min(max_ph, static_cast<int>(std::lround(data->camera_height * preview_scale))));
         data->debug_preview_width = pw;
         data->debug_preview_height = ph;
         data->debug_preview_rgb.resize(static_cast<size_t>(pw) * static_cast<size_t>(ph) * 3);

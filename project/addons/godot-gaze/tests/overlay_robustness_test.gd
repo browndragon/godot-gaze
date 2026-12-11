@@ -74,6 +74,10 @@ func _init():
 	var overlay3 = overlay_scene.instantiate()
 	root.add_child(overlay3)
 	var cam_rect_3 = overlay3.get_texture_rect("CameraFeedRect")
+	if cam_rect_3.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_CENTERED:
+		printerr("FAIL: CameraFeedRect must default to STRETCH_KEEP_ASPECT_CENTERED (5), got ", cam_rect_3.stretch_mode)
+		quit(1)
+		return
 	if cam_rect_3.get_parent():
 		cam_rect_3.get_parent().remove_child(cam_rect_3)
 	cam_rect_3.custom_minimum_size = Vector2(0, 0)

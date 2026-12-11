@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="WebBindingState" inherits="RefCounted">
+	<brief_description></brief_description>
+	<description></description>
+	<tutorials></tutorials>
+	<methods>
+		<method name="set_result_handler">
+			<return type="void"></return>
+			<param index="0" name="handler" type="std::function&lt; void(const WebResultPayload &amp;)&gt;"></param>
+			<description></description>
+		</method>
+		<method name="setup_callbacks">
+			<return type="void"></return>
+			<description></description>
+		</method>
+		<method name="init_models">
+			<return type="bool"></return>
+			<param index="0" name="yunet" type="const std::vector&lt; uint8_t &gt; &amp;"></param>
+			<param index="1" name="landmarks" type="const std::vector&lt; uint8_t &gt; &amp;"></param>
+			<param index="2" name="eye_state" type="const std::vector&lt; uint8_t &gt; &amp;"></param>
+			<param index="3" name="gaze" type="const std::vector&lt; uint8_t &gt; &amp;"></param>
+			<description></description>
+		</method>
+		<method name="set_flags">
+			<return type="void"></return>
+			<param index="0" name="focal_length_px" type="double"></param>
+			<param index="1" name="camera_roll_deg" type="double"></param>
+			<param index="2" name="auto_roll_enabled" type="bool"></param>
+			<param index="3" name="roll_hint_rad" type="float"></param>
+			<param index="4" name="debug_outputs_requested" type="bool"></param>
+			<param index="5" name="debug_preview_width" type="int"></param>
+			<param index="6" name="debug_preview_height" type="int"></param>
+			<param index="7" name="debug_image_throttle_interval" type="int"></param>
+			<description></description>
+		</method>
+		<method name="submit_raw_frame">
+			<return type="bool"></return>
+			<param index="0" name="view" type="const Gaze::RawFrameView &amp;"></param>
+			<param index="1" name="timestamp_sec" type="double"></param>
+			<description></description>
+		</method>
+		<method name="reset_worker">
+			<return type="void"></return>
+			<description></description>
+		</method>
+		<method name="is_worker_ready">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="is_worker_busy">
+			<return type="bool"></return>
+			<description></description>
+		</method>
+		<method name="cleanup">
+			<return type="void"></return>
+			<description></description>
+		</method>
+		<method name="feed_gaze_web_raw">
+			<return type="void"></return>
+			<param index="0" name="args" type="const Array &amp;"></param>
+			<description></description>
+		</method>
+		<method name="on_sidecar_ready">
+			<return type="void"></return>
+			<param index="0" name="args" type="const Array &amp;"></param>
+			<description></description>
+		</method>
+		<method name="on_permission_result">
+			<return type="void"></return>
+			<param index="0" name="args" type="const Array &amp;"></param>
+			<description></description>
+		</method>
+		<method name="on_worker_error">
+			<return type="void"></return>
+			<param index="0" name="args" type="const Array &amp;"></param>
+			<description></description>
+		</method>
+		<method name="extract_latest_result">
+			<return type="bool"></return>
+			<param index="0" name="out_payload" type="WebResultPayload &amp;"></param>
+			<description></description>
+		</method>
+	</methods>
+	<members></members>
+	<signals></signals>
+</class>

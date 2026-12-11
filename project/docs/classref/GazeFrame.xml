@@ -20,30 +20,12 @@
 			<return type="Ref&lt; Image &gt;"></return>
 			<description></description>
 		</method>
-		<method name="get_full_crop">
-			<return type="Ref&lt; Image &gt;"></return>
-			<description></description>
-		</method>
 		<method name="get_left_eye_buffer_ptr">
 			<return type="uint8_t *"></return>
 			<description></description>
 		</method>
 		<method name="get_right_eye_buffer_ptr">
 			<return type="uint8_t *"></return>
-			<description></description>
-		</method>
-		<method name="get_full_crop_buffer_ptr">
-			<return type="uint8_t *"></return>
-			<description></description>
-		</method>
-		<method name="get_full_crop_bytes_size">
-			<return type="size_t"></return>
-			<description></description>
-		</method>
-		<method name="resize_full_crop">
-			<return type="void"></return>
-			<param index="0" name="width" type="int"></param>
-			<param index="1" name="height" type="int"></param>
 			<description></description>
 		</method>
 		<method name="set_camera_size">

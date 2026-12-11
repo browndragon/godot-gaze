@@ -5,7 +5,7 @@
 	<tutorials></tutorials>
 	<methods></methods>
 	<members>
-		<member name="impl" type="OneEuroFilter *" default="nullptr"></member>
+		<member name="impl" type="std::unique_ptr&lt; OneEuroFilter &gt;"></member>
 	</members>
 	<signals></signals>
 </class>

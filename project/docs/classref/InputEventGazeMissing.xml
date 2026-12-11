@@ -35,10 +35,6 @@ MissingReason Enum value indicating the cause.</description>
 			<param index="0" name="p_other" type="const Ref&lt; InputEventGazeBase &gt; &amp;"></param>
 			<description></description>
 		</method>
-		<method name="as_text">
-			<return type="String"></return>
-			<description></description>
-		</method>
 	</methods>
 	<members></members>
 	<signals></signals>

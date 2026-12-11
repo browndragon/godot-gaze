@@ -14,7 +14,7 @@ struct PipelineConfig {
     int desired_camera_width = 640;
     int desired_camera_height = 480;
 
-    // Debug camera preview dimensions (used when debug outputs are requested)
+    // Maximum bounding box for the aspect-preserving debug camera preview (when debug outputs are requested)
     int debug_preview_width = 320;
     int debug_preview_height = 240;
 

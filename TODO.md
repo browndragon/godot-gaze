@@ -47,7 +47,7 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 ## 7. CI/CD Cross-Platform Compilation, Testing & Release Pipeline [DONE]
 
 - **Objective**: Keep one unified GitHub Actions workflow (`.github/workflows/build.yml`) triggered solely on `v*` tag pushes and `workflow_dispatch` (never PRs or regular branch pushes) to build `template_debug`/`template_release` binaries and gate release packaging on the local + platform test superset.
-- **Status**: Completed. Automated release jobs run `scons tests`, portable `--rendering-driver opengl3` `scons tests/godot/windowed` (including `Xvfb` + `openbox` on Linux), `template_release tests/native`, `scons platform=web tests/web`, and `scons tests/ios/native` across all target architectures (plus Android `arm64`/`x86_64` builds), gating `scripts/package_release.py` packaging.
+- **Status**: Completed. Automated release jobs run `scons tests`, portable `--rendering-driver opengl3` `scons tests/godot/windowed` (including `Xvfb` + `openbox` on Linux), `template_release tests/native`, `scons platform=web tests/web` (`threads=no`), and `scons tests/ios/native` across the release targets (plus Android `arm64` builds), gating `scripts/package_release.py` packaging.
 
 ## 8. Zero-Copy Native Capture & Sparse Lazy Sampling [DONE]
 

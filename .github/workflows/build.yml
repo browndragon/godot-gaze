@@ -74,16 +74,16 @@ jobs:
       - name: Clean Pre-Existing Binaries
         run: rm -rf project/addons/godot-gaze/bin/*
 
-      - name: Build & Verify template_release
-        run: |
-          scons platform=macos target=template_release arch=arm64
-          scons platform=macos target=template_release arch=arm64 tests/native
-
       - name: Build & Run Full macOS Test Suite
         run: |
           scons platform=macos target=template_debug arch=arm64
           scons tests
           scons tests/godot/windowed
+
+      - name: Build & Verify template_release
+        run: |
+          scons platform=macos target=template_release arch=arm64
+          scons platform=macos target=template_release arch=arm64 tests/native
 
       - name: Clean Intermediate Artifacts Before Upload
         run: |
@@ -291,7 +291,7 @@ jobs:
           if-no-files-found: error
 
   release-web:
-    name: Release Web (WASM 4 Variants & Chrome Tests)
+    name: Release Web (WASM & Chrome Tests)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -370,9 +370,7 @@ jobs:
 
       - name: Build Web Release & Debug Variants
         run: |
-          scons platform=web target=template_release threads=yes
           scons platform=web target=template_release threads=no
-          scons platform=web target=template_debug threads=yes
           scons platform=web target=template_debug threads=no
 
       - name: Run Chrome Web Worker Parity & Exported WebTest E2E
@@ -450,12 +448,8 @@ jobs:
           if-no-files-found: error
 
   release-android:
-    name: Release Android (${{ matrix.arch }} Debug + Release)
+    name: Release Android (arm64 Debug + Release)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [arm64, x86_64]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -474,15 +468,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/godot-cpp
-          key: rel-godot-cpp-android-${{ matrix.arch }}-${{ hashFiles('.gitmodules', 'SConstruct', 'tools/scons/*.py') }}
-          restore-keys: rel-godot-cpp-android-${{ matrix.arch }}-
+          key: rel-godot-cpp-android-arm64-${{ hashFiles('.gitmodules', 'SConstruct', 'tools/scons/*.py') }}
+          restore-keys: rel-godot-cpp-android-arm64-
 
       - name: Cache ONNX Runtime
         uses: actions/cache@v4
         with:
           path: build/ort
-          key: rel-ort-android-${{ matrix.arch }}-${{ hashFiles('.gitmodules', 'scripts/required_operators.config', 'tools/scons/onnxruntime.py') }}
-          restore-keys: rel-ort-android-${{ matrix.arch }}-
+          key: rel-ort-android-arm64-${{ hashFiles('.gitmodules', 'scripts/required_operators.config', 'tools/scons/onnxruntime.py') }}
+          restore-keys: rel-ort-android-arm64-
 
       - name: Ensure Android NDK Installed
         run: |
@@ -497,13 +491,13 @@ jobs:
 
       - name: Build Android template_release & template_debug
         run: |
-          scons platform=android target=template_release arch=${{ matrix.arch }}
-          scons platform=android target=template_debug arch=${{ matrix.arch }}
+          scons platform=android target=template_release arch=arm64
+          scons platform=android target=template_debug arch=arm64
 
       - name: Upload Android Release Binaries
         uses: actions/upload-artifact@v4
         with:
-          name: bin-android-${{ matrix.arch }}
+          name: bin-android-arm64
           path: project/addons/godot-gaze/bin/
           if-no-files-found: error
 

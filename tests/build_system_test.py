@@ -461,5 +461,28 @@ def test_ci_workflow_is_tag_only_release_gate():
             f"'package' job must depend on '{required_job}'"
         )
 
+    mac_match = re.search(r"(?ms)^  release-macos:\n(.*?)(?=^  \S|\Z)", text)
+    assert mac_match is not None, "Workflow missing 'release-macos' job"
+    mac_block = mac_match.group(1)
+    debug_idx = mac_block.find("target=template_debug")
+    release_idx = mac_block.find("target=template_release")
+    assert debug_idx != -1 and release_idx != -1, "release-macos must build both debug and release targets"
+    assert debug_idx < release_idx, (
+        "release-macos must build template_release last so stripped libonnxruntime.dylib is not overwritten"
+    )
+
+    web_match = re.search(r"(?ms)^  release-web:\n(.*?)(?=^  \S|\Z)", text)
+    assert web_match is not None and "threads=yes" not in web_match.group(1), (
+        "release-web must omit threads=yes builds from release artifacts"
+    )
+    android_match = re.search(r"(?ms)^  release-android:\n(.*?)(?=^  \S|\Z)", text)
+    assert android_match is not None and "x86_64" not in android_match.group(1), (
+        "release-android must omit x86_64 builds from release artifacts"
+    )
+
+    gdext_text = (REPO_ROOT / "project" / "addons" / "godot-gaze" / "gaze.gdextension").read_text(encoding="utf-8")
+    for omitted in ("android.debug.x86_64", "android.release.x86_64", "web.debug.wasm32.threads", "web.release.wasm32.threads"):
+        assert omitted not in gdext_text, f"Trimmed variant '{omitted}' must be removed from gaze.gdextension"
+
 
 

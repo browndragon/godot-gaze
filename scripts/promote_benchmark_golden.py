@@ -11,7 +11,6 @@ explicitly reviewed and approved by human project leadership.
 
 import os
 import sys
-import shutil
 import json
 
 def main():

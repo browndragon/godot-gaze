@@ -14,7 +14,7 @@
  *   `scons web/worker`) compiling the exact same pure-C++ `GazePipelineCore` (`src/core/`) and
  *   `model_codecs` as Native platforms (35-pt ADAS landmarks, SQPnP head pose, eye-state, ADAS gaze).
  * - `src/web/gaze_display_server_web.cpp`: Zero-Godot CSS logical-pixel (`lpix`) display/mouse queries.
- * - `src/godot/web_binding_state.{hpp,cpp}`: Godot-layer Emscripten `JavaScriptBridge` / `EM_ASM` bindings
+ * - `src/web/web_binding_state.{hpp,cpp}`: Web-layer Emscripten `JavaScriptBridge` / `EM_ASM` bindings
  *   transferring the 128-float inference packet plus on-demand preview/eye-crop buffers into `GazePipelineRunner`.
  */
 

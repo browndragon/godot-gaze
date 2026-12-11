@@ -6,7 +6,7 @@ This document records the empirical benchmarking, architectural analysis, and mo
 
 ## 1. Executive Summary & Benchmark Matrix
 
-All models were evaluated on host hardware (**Apple Silicon M1, 8 CPU cores**, single-threaded ONNX Runtime CPU execution) against our canonical test fixture suite (`tests/resources/*.jpg`) using our automated benchmark harness (`scons tools/benchmark_models`).
+All models were evaluated on host hardware (**Apple Silicon M1, 8 CPU cores**, single-threaded ONNX Runtime CPU execution) against our canonical test fixture suite (`tests/resources/*.jpg`).
 
 | Model Name | Architecture / Backbone | Input Shape | Disk Size | Mean Latency | p95 Latency | Throughput | Horiz. Dynamic Span | Head/Gaze Decoupling |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -112,5 +112,5 @@ flowchart TD
    - `ADASGazeEstimator`: Wraps existing `ORTLandmarkModel` + `PnPSolver` + `ORTGazeModel`.
    - `DirectFaceGazeEstimator`: Takes the face bounding box directly from `ORTYuNetDetector`, crops and normalizes the face patch, and invokes `mobileone_s0_gaze.onnx` or `eth_xgaze.onnx`.
 3. **Reproducibility & Weight Provenance**:
-   - Refer to [`test_assets/models/README.md`](../test_assets/models/README.md) for automated download scripts, PyTorch-to-ONNX conversion instructions, and the repeatable benchmark harness (`scons tools/benchmark_models`).
+   - Refer to [`test_assets/models/README.md`](../test_assets/models/README.md) for automated download scripts and PyTorch-to-ONNX conversion instructions.
 

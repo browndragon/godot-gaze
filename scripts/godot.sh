@@ -89,18 +89,20 @@ while [[ $# -gt 0 ]]; do
             ;;
         *)
             ARG="$1"
-            if [[ -d "$PROJECT_PATH" ]]; then
-                ABS_PROJ="$(cd "$PROJECT_PATH" && pwd)"
-                if [[ "$ARG" == "$ABS_PROJ/"* ]]; then
-                    ARG="res://${ARG#$ABS_PROJ/}"
+            if [[ "$ARG" != "res://"* ]]; then
+                if [[ -d "$PROJECT_PATH" ]]; then
+                    ABS_PROJ="$(cd "$PROJECT_PATH" && pwd)"
+                    if [[ "$ARG" == "$ABS_PROJ/"* ]]; then
+                        ARG="res://${ARG#$ABS_PROJ/}"
+                    fi
                 fi
-            fi
-            if [[ "$ARG" == "project/"* && ("$PROJECT_PATH" == "project" || "$PROJECT_PATH" == *"/project") ]]; then
-                ARG="res://${ARG#project/}"
-            elif [[ "$ARG" == "addons/"* ]]; then
-                ARG="res://${ARG}"
-            elif [[ "$ARG" == *".tscn" || "$ARG" == *".scn" ]]; then
-                ARG="res://${ARG}"
+                if [[ "$ARG" == "project/"* && ("$PROJECT_PATH" == "project" || "$PROJECT_PATH" == *"/project") ]]; then
+                    ARG="res://${ARG#project/}"
+                elif [[ "$ARG" == "addons/"* ]]; then
+                    ARG="res://${ARG}"
+                elif [[ "$ARG" == *".tscn" || "$ARG" == *".scn" ]]; then
+                    ARG="res://${ARG}"
+                fi
             fi
             if [[ "$ARG" == *".tscn" || "$ARG" == *".scn" ]]; then
                 TEST_MODE=false
@@ -151,6 +153,13 @@ fi
 
 # 3. Script flag precedence (-s arg, --notest, or default to GUT)
 if [[ -n "$EXPLICIT_S" ]]; then
+    if [[ "$EXPLICIT_S" != "res://"* ]]; then
+        if [[ "$EXPLICIT_S" == "project/"* && ("$PROJECT_PATH" == "project" || "$PROJECT_PATH" == *"/project") ]]; then
+            EXPLICIT_S="res://${EXPLICIT_S#project/}"
+        elif [[ "$EXPLICIT_S" == "addons/"* ]]; then
+            EXPLICIT_S="res://${EXPLICIT_S}"
+        fi
+    fi
     FINAL_ARGS+=("-s" "$EXPLICIT_S")
 elif [[ "$TEST_MODE" == "true" ]]; then
     FINAL_ARGS+=("-s" "res://addons/gut/gut_cmdln.gd")

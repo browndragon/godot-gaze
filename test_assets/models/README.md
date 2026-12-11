@@ -67,15 +67,9 @@ bash weights/download_weights.sh
 
 ---
 
-## 4. Running the Benchmark Harness
+## 4. Production Regression Benchmarking
 
-Pass the path to your downloaded weights via the `--weights-dir` argument:
+To verify the canonical `.ort` pipeline against the golden baseline across all 29 fixtures:
 ```bash
-python3 tools/benchmark_gaze_models.py --weights-dir /path/to/weights/
-# Or run via SCons:
-scons tools/benchmark_models
+scons tests/benchmark
 ```
-
-Results and visual comparison charts will be output to:
-* `build/tests/artifacts/gaze_model_comparison.json`
-* `build/tests/artifacts/gaze_model_comparison.html`

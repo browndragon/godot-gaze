@@ -1,7 +1,19 @@
 #!/usr/bin/env python3
-import os
 import glob
+import os
+import re
 import xml.etree.ElementTree as ET
+
+
+def collect_registered_gdclasses():
+    gdclasses = set()
+    for header_dir in ("src/godot", "src/web"):
+        for header in glob.glob(os.path.join(header_dir, "*.hpp")):
+            with open(header, "r", encoding="utf-8") as fh:
+                text = fh.read()
+            for match in re.finditer(r"GDCLASS\(\s*([A-Za-z0-9_]+)\s*,", text):
+                gdclasses.add(match.group(1))
+    return gdclasses
 
 def get_text_recursive(node):
     if node is None:
@@ -33,7 +45,15 @@ def main():
         print(f"No class XML files found in {xml_dir}")
         return
 
-    print(f"Converting {len(xml_files)} Doxygen C++ class XMLs to Godot class refs...")
+    registered_gdclasses = collect_registered_gdclasses()
+    # Clean out stale non-GDCLASS XML files if previously generated
+    for existing_xml in glob.glob(os.path.join(out_dir, "*.xml")):
+        stem = os.path.splitext(os.path.basename(existing_xml))[0]
+        if stem not in registered_gdclasses:
+            os.remove(existing_xml)
+            print(f"Removed non-GDCLASS XML: {existing_xml}")
+
+    print(f"Scanning {len(xml_files)} Doxygen C++ class XMLs for {len(registered_gdclasses)} Godot classes...")
 
     for fpath in xml_files:
         try:
@@ -49,6 +69,8 @@ def main():
 
         cpp_name = compounddef.find("compoundname").text
         class_name = cpp_name.replace("godot::", "")
+        if class_name not in registered_gdclasses:
+            continue
         
         base_node = compounddef.find("basecompoundref")
         inherits = base_node.text if base_node is not None else ""

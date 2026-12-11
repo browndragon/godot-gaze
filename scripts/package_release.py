@@ -90,7 +90,7 @@ def _verify_models_dir(addon_dir: Path) -> None:
     models_dir = addon_dir / "models"
     if not models_dir.is_dir():
         raise ValueError(f"Models directory missing: {models_dir}")
-    actual = {p.name for p in models_dir.iterdir()}
+    actual = {p.name for p in models_dir.iterdir() if p.name != ".DS_Store"}
     if actual != CANONICAL_MODEL_FILES:
         missing = sorted(CANONICAL_MODEL_FILES - actual)
         extra = sorted(actual - CANONICAL_MODEL_FILES)

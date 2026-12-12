@@ -409,6 +409,7 @@ func test_emulated_mouse_nan_resilience_velocity_and_dpi_invariance():
 		p.set_physical_size_mm(Vector2(384.0, 216.0))
 		p.set_camera_offset_mm(Vector3.ZERO)
 		gs.set_device_profile(p)
+		vs.inject_texture(cam_rid, tex_center)
 		gs.reset()
 		assert_true(gs.start_tracking(), "Fresh tracking start must succeed for DPI invariance run")
 		mock_gds.clear_emitted_mouse_events()
@@ -426,18 +427,22 @@ func test_emulated_mouse_nan_resilience_velocity_and_dpi_invariance():
 		var prev_ev = gs.get_most_recent_event()
 		if prev_ev:
 			prev_id = prev_ev.get_frame_id()
+		var t0_usec: int = Time.get_ticks_usec()
 		OS.delay_msec(60)
 		for _poll in range(80):
 			gs.trigger_process()
 			var cur_ev = gs.get_most_recent_event()
 			if cur_ev and cur_ev.get_frame_id() != prev_id:
 				prev_id = cur_ev.get_frame_id()
+				t0_usec = Time.get_ticks_usec()
 				break
 			OS.delay_msec(5)
 
-		# Sample tex_left after a uniform 120ms delay (> ~50ms VM inference) so both DPIs filter with matching dt.
+		# Sample tex_left after a tight 120ms dt target so both DPIs filter with matching dt on shared VMs.
 		mock_gds.clear_emitted_mouse_events()
-		OS.delay_msec(120)
+		OS.delay_msec(90)
+		while Time.get_ticks_usec() - t0_usec < 120000:
+			pass
 		for _poll in range(80):
 			gs.trigger_process()
 			var cur_ev = gs.get_most_recent_event()

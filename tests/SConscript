@@ -357,7 +357,7 @@ for f in Glob("#project/addons/godot-gaze/tests/windowed/*.gd"):
         f"#build/tests/logs/tests.godot.windowed.{test_basename}.log",
         [library],
         Action(run_command_and_log, varlist=["TEST_CMD"]),
-        TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-driver", "opengl3", "-s", rel_path]
+        TEST_CMD=["./scripts/godot.sh", "--no-headless", "--audio-driver", "Dummy", "--rendering-driver", "opengl3", "-s", rel_path]
     )
     env.SideEffect("#build/tests/.godot_serial.lock", w_run)
     env.AlwaysBuild(w_run)
@@ -369,7 +369,7 @@ godot_windowed_run = env.Command(
     "#build/tests/logs/tests.godot.windowed.log",
     [library],
     Action(run_command_and_log, varlist=["TEST_CMD"]),
-    TEST_CMD=["./scripts/godot.sh", "--no-headless", "--rendering-driver", "opengl3", "-s", "addons/godot-gaze/tests/windowed_test.gd", "--mock-camera"]
+    TEST_CMD=["./scripts/godot.sh", "--no-headless", "--audio-driver", "Dummy", "--rendering-driver", "opengl3", "-s", "addons/godot-gaze/tests/windowed_test.gd", "--mock-camera"]
 )
 env.SideEffect("#build/tests/.godot_serial.lock", godot_windowed_run)
 env.AlwaysBuild(godot_windowed_run)

@@ -724,10 +724,11 @@ func run_tests():
 		var focal = float(w) * 1.5625
 		vs.camera_set_resolution(cam_rid, w, h)
 		vs.camera_set_focal_length(cam_rid, focal)
+		var tex = ImageTexture.create_from_image(img)
+		vs.inject_texture(cam_rid, tex)
+		gs.reset()
 		var prev_ev_e2e = gs.get_most_recent_event()
 		var prev_ev_id: int = prev_ev_e2e.frame_id if prev_ev_e2e != null else -1
-		gs.reset()
-		var tex = ImageTexture.create_from_image(img)
 		var post_reset_frames := 0
 		var last_seen_id := prev_ev_id
 		for k in range(60):
@@ -738,7 +739,7 @@ func run_tests():
 			if cur_ev != null and cur_ev.frame_id > last_seen_id:
 				last_seen_id = cur_ev.frame_id
 				post_reset_frames += 1
-			if k >= 10 and gs.is_face_detected() and post_reset_frames >= 2:
+			if gs.is_face_detected() and post_reset_frames >= 2:
 				break
 		gs.trigger_process()
 		var head_trans = gs.get_head_position()

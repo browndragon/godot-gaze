@@ -3,7 +3,7 @@
 
 # Project Settings (PROJECT_NUMBER is overridden dynamically from plugin.cfg by scripts/generate_docs.sh)
 PROJECT_NAME           = "Godot Gaze"
-PROJECT_NUMBER         = "0.1.0"
+PROJECT_NUMBER         = "0.1.1"
 PROJECT_BRIEF          = "Advanced Gaze and Head Pose Tracking GDExtension for Godot Engine"
 OUTPUT_DIRECTORY       = "docs/doxygen"
 CREATE_SUBDIRS         = NO

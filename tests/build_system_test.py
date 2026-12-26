@@ -550,4 +550,42 @@ def test_ci_workflow_is_tag_only_release_gate():
         assert omitted not in gdext_text, f"Trimmed variant '{omitted}' must be removed from gaze.gdextension"
 
 
+def test_ci_workflow_uses_node24_actions():
+    workflow_path = REPO_ROOT / ".github" / "workflows" / "build.yml"
+    text = workflow_path.read_text(encoding="utf-8")
+
+    deprecated_pins = (
+        "actions/checkout@v4",
+        "actions/setup-python@v5",
+        "actions/setup-node@v4",
+        "actions/cache@v4",
+        "actions/cache/restore@v4",
+        "actions/cache/save@v4",
+        "actions/upload-artifact@v4",
+        "actions/download-artifact@v4",
+        "mymindstorm/setup-emsdk@v14",
+        "softprops/action-gh-release@v2",
+    )
+    for pin in deprecated_pins:
+        assert pin not in text, f"Deprecated Node 20 action pin found in build.yml: {pin}"
+
+    required_pins = (
+        "actions/checkout@v7",
+        "actions/setup-python@v7",
+        "actions/setup-node@v7",
+        "actions/cache@v6",
+        "actions/cache/restore@v6",
+        "actions/cache/save@v6",
+        "actions/upload-artifact@v7",
+        "actions/download-artifact@v8",
+        "emscripten-core/setup-emsdk@v15",
+        "softprops/action-gh-release@v3",
+    )
+    for pin in required_pins:
+        assert pin in text, f"Expected Node 24 action pin missing from build.yml: {pin}"
+
+    assert "node-version: '20'" not in text, "release-web must not pin deprecated Node 20"
+    assert "node-version: '24'" in text, "release-web must pin Node 24"
+
+
 

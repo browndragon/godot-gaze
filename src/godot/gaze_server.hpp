@@ -97,6 +97,21 @@ public:
     void set_auto_roll_enabled(bool p_enabled);
     bool is_auto_roll_enabled() const;
 
+    /** @brief Sets auto-roll hint hysteresis deadzone in degrees (0.0 disables hysteresis). */
+    void set_roll_hint_hysteresis_deg(float p_deg);
+    /** @brief Returns auto-roll hint hysteresis deadzone in degrees. */
+    float get_roll_hint_hysteresis_deg() const;
+
+    /** @brief Sets minimum acceptable landmark-span / face-bbox ratio during temporal TRACKING. */
+    void set_tracking_roi_lm_ratio_min(float p_min);
+    /** @brief Returns minimum acceptable landmark-span / face-bbox ratio during temporal TRACKING. */
+    float get_tracking_roi_lm_ratio_min() const;
+
+    /** @brief Sets maximum acceptable landmark-span / face-bbox ratio during temporal TRACKING. */
+    void set_tracking_roi_lm_ratio_max(float p_max);
+    /** @brief Returns maximum acceptable landmark-span / face-bbox ratio during temporal TRACKING. */
+    float get_tracking_roi_lm_ratio_max() const;
+
     // --- Eye & Gaze Tracking ---
     bool is_gaze_detected() const;
     Vector3 get_gaze_origin() const;

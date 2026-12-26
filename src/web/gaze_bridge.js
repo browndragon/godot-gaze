@@ -110,6 +110,9 @@
       autoRollEnabled: true,
       rollHintRad: 0.0,
       focalLengthPx: -1.0,
+      rollHintHysteresisDeg: 1.0,
+      trackingRoiLmRatioMin: 0.55,
+      trackingRoiLmRatioMax: 1.15,
     },
     debugFrameSeq: 0,
 
@@ -317,6 +320,18 @@
       if (partialFlags.focalLengthPx !== undefined) {
         this.flags.focalLengthPx = Number(partialFlags.focalLengthPx);
       }
+      if (partialFlags.rollHintHysteresisDeg !== undefined) {
+        const h = Number(partialFlags.rollHintHysteresisDeg);
+        if (Number.isFinite(h) && h >= 0.0) this.flags.rollHintHysteresisDeg = h;
+      }
+      if (partialFlags.trackingRoiLmRatioMin !== undefined) {
+        const lo = Number(partialFlags.trackingRoiLmRatioMin);
+        if (Number.isFinite(lo) && lo > 0.0) this.flags.trackingRoiLmRatioMin = lo;
+      }
+      if (partialFlags.trackingRoiLmRatioMax !== undefined) {
+        const hi = Number(partialFlags.trackingRoiLmRatioMax);
+        if (Number.isFinite(hi) && hi > 0.0) this.flags.trackingRoiLmRatioMax = hi;
+      }
     },
 
     _nextDebugEmit: function () {
@@ -383,6 +398,9 @@
           debugOutputsRequested: emitDebugOutputs,
           debugPreviewWidth: this.flags.debugPreviewWidth | 0,
           debugPreviewHeight: this.flags.debugPreviewHeight | 0,
+          rollHintHysteresisDeg: this.flags.rollHintHysteresisDeg,
+          trackingRoiLmRatioMin: this.flags.trackingRoiLmRatioMin,
+          trackingRoiLmRatioMax: this.flags.trackingRoiLmRatioMax,
         },
         [transferBuf]
       );
@@ -428,6 +446,9 @@
             debugOutputsRequested: emitDebugOutputs,
             debugPreviewWidth: this.flags.debugPreviewWidth | 0,
             debugPreviewHeight: this.flags.debugPreviewHeight | 0,
+            rollHintHysteresisDeg: this.flags.rollHintHysteresisDeg,
+            trackingRoiLmRatioMin: this.flags.trackingRoiLmRatioMin,
+            trackingRoiLmRatioMax: this.flags.trackingRoiLmRatioMax,
           },
           [videoFrame]
         );

@@ -100,6 +100,7 @@ func _run_movie_tests() -> void:
 		var left_opens: Array[float] = []
 		var right_opens: Array[float] = []
 		var tracked_frames = 0
+		var fallback_count = 0
 		var total_frames = 0
 
 		gs.reset()
@@ -126,6 +127,8 @@ func _run_movie_tests() -> void:
 
 			if gs.is_face_detected():
 				tracked_frames += 1
+				if f_idx > 0 and not gs.is_temporal_tracking():
+					fallback_count += 1
 				var head_pos = gs.get_head_position()
 				head_zs.append(head_pos.z)
 
@@ -145,7 +148,7 @@ func _run_movie_tests() -> void:
 			f_idx += 1
 
 		var lock_rate = float(tracked_frames) / float(max(1, total_frames))
-		print("    Tracked: %d/%d frames (Lock Rate: %.1f%%)" % [tracked_frames, total_frames, lock_rate * 100.0])
+		print("    Tracked: %d/%d frames (Lock Rate: %.1f%%, Fallbacks: %d)" % [tracked_frames, total_frames, lock_rate * 100.0, fallback_count])
 
 		var seq_passed = true
 

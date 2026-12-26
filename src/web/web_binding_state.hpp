@@ -60,7 +60,10 @@ public:
         bool debug_outputs_requested,
         int debug_preview_width,
         int debug_preview_height,
-        int debug_image_throttle_interval
+        int debug_image_throttle_interval,
+        float roll_hint_hysteresis_deg,
+        float tracking_roi_lm_ratio_min,
+        float tracking_roi_lm_ratio_max
     );
     bool submit_raw_frame(const Gaze::RawFrameView &view, double timestamp_sec);
     void reset_worker();

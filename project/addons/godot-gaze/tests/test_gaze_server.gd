@@ -896,6 +896,52 @@ func test_camera_placement_step_claims_and_releases_debug_outputs() -> void:
 	assert_false(gs.is_debug_outputs_requested(), "CameraPlacementStep.cancel_step must release debug outputs")
 
 
+func test_tracking_stability_settings_and_server_overrides() -> void:
+	var gs = Engine.get_singleton("GazeServer")
+	assert_not_null(gs)
+
+	assert_true(ProjectSettings.has_setting("gaze/config/roll_hint_hysteresis_deg"))
+	assert_true(ProjectSettings.has_setting("gaze/config/tracking_roi_lm_ratio_min"))
+	assert_true(ProjectSettings.has_setting("gaze/config/tracking_roi_lm_ratio_max"))
+	assert_almost_eq(float(ProjectSettings.get_setting("gaze/config/roll_hint_hysteresis_deg")), 1.0, 1e-4)
+	assert_almost_eq(float(ProjectSettings.get_setting("gaze/config/tracking_roi_lm_ratio_min")), 0.55, 1e-4)
+	assert_almost_eq(float(ProjectSettings.get_setting("gaze/config/tracking_roi_lm_ratio_max")), 1.15, 1e-4)
+
+	var orig_hyst: float = gs.get_roll_hint_hysteresis_deg()
+	var orig_min: float = gs.get_tracking_roi_lm_ratio_min()
+	var orig_max: float = gs.get_tracking_roi_lm_ratio_max()
+
+	assert_almost_eq(orig_hyst, 1.0, 1e-4)
+	assert_almost_eq(orig_min, 0.55, 1e-4)
+	assert_almost_eq(orig_max, 1.15, 1e-4)
+
+	gs.roll_hint_hysteresis_deg = 4.5
+	assert_almost_eq(gs.get_roll_hint_hysteresis_deg(), 4.5, 1e-4)
+	gs.set_roll_hint_hysteresis_deg(0.0)
+	assert_almost_eq(gs.roll_hint_hysteresis_deg, 0.0, 1e-4)
+
+	gs.tracking_roi_lm_ratio_max = 1.25
+	gs.tracking_roi_lm_ratio_min = 0.50
+	assert_almost_eq(gs.get_tracking_roi_lm_ratio_min(), 0.50, 1e-4)
+	assert_almost_eq(gs.get_tracking_roi_lm_ratio_max(), 1.25, 1e-4)
+
+	var cfg := GazePipelineConfig.new()
+	assert_almost_eq(cfg.roll_hint_hysteresis_deg, 1.0, 1e-4)
+	assert_almost_eq(cfg.tracking_roi_lm_ratio_min, 0.55, 1e-4)
+	assert_almost_eq(cfg.tracking_roi_lm_ratio_max, 1.15, 1e-4)
+	cfg.roll_hint_hysteresis_deg = 2.0
+	cfg.tracking_roi_lm_ratio_max = 1.30
+	cfg.tracking_roi_lm_ratio_min = 0.48
+	assert_almost_eq(cfg.get_roll_hint_hysteresis_deg(), 2.0, 1e-4)
+	assert_almost_eq(cfg.get_tracking_roi_lm_ratio_min(), 0.48, 1e-4)
+	assert_almost_eq(cfg.get_tracking_roi_lm_ratio_max(), 1.30, 1e-4)
+
+	gs.set_roll_hint_hysteresis_deg(orig_hyst)
+	gs.set_tracking_roi_lm_ratio_min(orig_min)
+	gs.set_tracking_roi_lm_ratio_max(orig_max)
+
+
+
 
 
 

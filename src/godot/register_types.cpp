@@ -200,11 +200,25 @@ static void register_gaze_project_settings() {
             ps->set_initial_value(name, val);
         };
 
+        auto reg_float = [ps](const String& name, float val) {
+            if (!ps->has_setting(name)) {
+                ps->set_setting(name, val);
+            }
+            Dictionary prop;
+            prop["name"] = name;
+            prop["type"] = Variant::FLOAT;
+            ps->add_property_info(prop);
+            ps->set_initial_value(name, val);
+        };
+
         reg_int("gaze/config/debug_image_throttle_interval", 1);
         reg_int("gaze/config/debug_preview_width", 320);
         reg_int("gaze/config/debug_preview_height", 240);
         reg_int("gaze/config/desired_camera_width", 640);
         reg_int("gaze/config/desired_camera_height", 480);
+        reg_float("gaze/config/roll_hint_hysteresis_deg", 1.0f);
+        reg_float("gaze/config/tracking_roi_lm_ratio_min", 0.55f);
+        reg_float("gaze/config/tracking_roi_lm_ratio_max", 1.15f);
 
         if (!ps->has_setting("gaze/calibration/device_profile_path")) {
             ps->set_setting("gaze/calibration/device_profile_path", "user://calibrations/device_profile.tres");

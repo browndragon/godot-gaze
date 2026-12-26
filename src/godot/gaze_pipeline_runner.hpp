@@ -56,6 +56,15 @@ public:
     Ref<GazePipelineConfig> get_pipeline_config() const;
     Gaze::PipelineConfig get_active_config() const;
 
+    void set_roll_hint_hysteresis_deg(float p_deg);
+    float get_roll_hint_hysteresis_deg() const;
+
+    void set_tracking_roi_lm_ratio_min(float p_min);
+    float get_tracking_roi_lm_ratio_min() const;
+
+    void set_tracking_roi_lm_ratio_max(float p_max);
+    float get_tracking_roi_lm_ratio_max() const;
+
     Gaze::GazeFrameData *pop_completed_result();
     void swap_active_read_data(Gaze::GazeFrameData *p_new_data);
 

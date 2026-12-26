@@ -31,6 +31,33 @@
 			<return type="int"></return>
 			<description></description>
 		</method>
+		<method name="set_roll_hint_hysteresis_deg">
+			<return type="void"></return>
+			<param index="0" name="val" type="float"></param>
+			<description>Hysteresis deadzone (degrees) for auto-roll hint updates; 0.0 disables hysteresis.</description>
+		</method>
+		<method name="get_roll_hint_hysteresis_deg">
+			<return type="float"></return>
+			<description></description>
+		</method>
+		<method name="set_tracking_roi_lm_ratio_min">
+			<return type="void"></return>
+			<param index="0" name="val" type="float"></param>
+			<description>Minimum acceptable landmark-span / face-bbox ratio during temporal TRACKING.</description>
+		</method>
+		<method name="get_tracking_roi_lm_ratio_min">
+			<return type="float"></return>
+			<description></description>
+		</method>
+		<method name="set_tracking_roi_lm_ratio_max">
+			<return type="void"></return>
+			<param index="0" name="val" type="float"></param>
+			<description>Maximum acceptable landmark-span / face-bbox ratio during temporal TRACKING.</description>
+		</method>
+		<method name="get_tracking_roi_lm_ratio_max">
+			<return type="float"></return>
+			<description></description>
+		</method>
 		<method name="get_config">
 			<return type="Gaze::PipelineConfig"></return>
 			<description></description>

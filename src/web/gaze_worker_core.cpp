@@ -253,6 +253,25 @@ GAZE_KEEPALIVE void gaze_core_configure_yunet(void *handle, int width, int heigh
     ctx->core.configure_yunet(width, height, is_nhwc != 0);
 }
 
+GAZE_KEEPALIVE void gaze_core_set_tracking_config(
+    void *handle,
+    float roll_hint_hysteresis_deg,
+    float roi_lm_ratio_min,
+    float roi_lm_ratio_max) {
+    auto *ctx = static_cast<WorkerContext *>(handle);
+    if (!ctx) return;
+    Gaze::PipelineConfig cfg = ctx->core.get_config();
+    if (std::isfinite(roll_hint_hysteresis_deg) && roll_hint_hysteresis_deg >= 0.0f) {
+        cfg.roll_hint_hysteresis_deg = roll_hint_hysteresis_deg;
+    }
+    if (std::isfinite(roi_lm_ratio_min) && std::isfinite(roi_lm_ratio_max) &&
+        roi_lm_ratio_min > 0.0f && roi_lm_ratio_min < roi_lm_ratio_max) {
+        cfg.tracking_roi_lm_ratio_min = roi_lm_ratio_min;
+        cfg.tracking_roi_lm_ratio_max = roi_lm_ratio_max;
+    }
+    ctx->core.set_config(cfg);
+}
+
 GAZE_KEEPALIVE uint8_t *gaze_core_alloc_raw_input(void *handle, int byte_count) {
     auto *ctx = static_cast<WorkerContext *>(handle);
     if (!ctx || byte_count <= 0) return nullptr;

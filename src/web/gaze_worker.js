@@ -375,6 +375,12 @@ async function handleFrame(msg) {
   const debugOutputs = msg.debugOutputsRequested ? 1 : 0;
   const previewReqW = (msg.debugPreviewWidth | 0) > 0 ? (msg.debugPreviewWidth | 0) : 320;
   const previewReqH = (msg.debugPreviewHeight | 0) > 0 ? (msg.debugPreviewHeight | 0) : 240;
+  if (coreModule._gaze_core_set_tracking_config) {
+    const hystDeg = Number.isFinite(msg.rollHintHysteresisDeg) ? msg.rollHintHysteresisDeg : 1.0;
+    const roiMin = Number.isFinite(msg.trackingRoiLmRatioMin) ? msg.trackingRoiLmRatioMin : 0.55;
+    const roiMax = Number.isFinite(msg.trackingRoiLmRatioMax) ? msg.trackingRoiLmRatioMax : 1.15;
+    coreModule._gaze_core_set_tracking_config(coreCtx, hystDeg, roiMin, roiMax);
+  }
   const beginStatus = coreModule._gaze_core_begin_frame(
     coreCtx,
     desc.width,

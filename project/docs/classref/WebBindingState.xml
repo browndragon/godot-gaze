@@ -31,6 +31,9 @@
 			<param index="5" name="debug_preview_width" type="int"></param>
 			<param index="6" name="debug_preview_height" type="int"></param>
 			<param index="7" name="debug_image_throttle_interval" type="int"></param>
+			<param index="8" name="roll_hint_hysteresis_deg" type="float"></param>
+			<param index="9" name="tracking_roi_lm_ratio_min" type="float"></param>
+			<param index="10" name="tracking_roi_lm_ratio_max" type="float"></param>
 			<description></description>
 		</method>
 		<method name="submit_raw_frame">

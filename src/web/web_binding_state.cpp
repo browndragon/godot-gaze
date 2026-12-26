@@ -114,7 +114,10 @@ void WebBindingState::set_flags(
     bool debug_outputs_requested,
     int debug_preview_width,
     int debug_preview_height,
-    int debug_image_throttle_interval
+    int debug_image_throttle_interval,
+    float roll_hint_hysteresis_deg,
+    float tracking_roi_lm_ratio_min,
+    float tracking_roi_lm_ratio_max
 ) {
     EM_ASM(
         {
@@ -130,6 +133,9 @@ void WebBindingState::set_flags(
                     debugPreviewWidth: ($5 | 0),
                     debugPreviewHeight: ($6 | 0),
                     debugImageThrottleInterval: ($7 | 0),
+                    rollHintHysteresisDeg: $8,
+                    trackingRoiLmRatioMin: $9,
+                    trackingRoiLmRatioMax: $10,
                 });
             }
         },
@@ -140,7 +146,10 @@ void WebBindingState::set_flags(
         debug_outputs_requested ? 1 : 0,
         debug_preview_width,
         debug_preview_height,
-        debug_image_throttle_interval
+        debug_image_throttle_interval,
+        static_cast<double>(roll_hint_hysteresis_deg),
+        static_cast<double>(tracking_roi_lm_ratio_min),
+        static_cast<double>(tracking_roi_lm_ratio_max)
     );
 }
 

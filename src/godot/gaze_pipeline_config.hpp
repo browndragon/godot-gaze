@@ -31,6 +31,18 @@ public:
     void set_debug_image_throttle_interval(int val);
     int get_debug_image_throttle_interval() const;
 
+    /** Hysteresis deadzone (degrees) for auto-roll hint updates; 0.0 disables hysteresis. */
+    void set_roll_hint_hysteresis_deg(float val);
+    float get_roll_hint_hysteresis_deg() const;
+
+    /** Minimum acceptable landmark-span / face-bbox ratio during temporal TRACKING. */
+    void set_tracking_roi_lm_ratio_min(float val);
+    float get_tracking_roi_lm_ratio_min() const;
+
+    /** Maximum acceptable landmark-span / face-bbox ratio during temporal TRACKING. */
+    void set_tracking_roi_lm_ratio_max(float val);
+    float get_tracking_roi_lm_ratio_max() const;
+
     Gaze::PipelineConfig get_config() const { return config; }
 };
 

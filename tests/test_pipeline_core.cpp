@@ -374,3 +374,198 @@ TEST_CASE("GazePipelineCore: Debug Preview Preserves Camera Aspect Ratio Within 
     CHECK(d4.debug_preview_width == 320);
     CHECK(d4.debug_preview_height == 240);
 }
+
+TEST_CASE("GazePipelineCore: Roll Hint Hysteresis Suppresses Small Jitter While Tracking Large Rolls") {
+    PipelineConfig default_cfg;
+    CHECK(default_cfg.roll_hint_hysteresis_deg == doctest::Approx(1.0f));
+    CHECK(default_cfg.tracking_roi_lm_ratio_min == doctest::Approx(0.55f));
+    CHECK(default_cfg.tracking_roi_lm_ratio_max == doctest::Approx(1.15f));
+
+    auto make_projected_landmarks = [](double fx, double cx, double cy, const GazeRect &adj_box, double yaw_rad, double roll_rad, double tz_mm) {
+        static const auto model_35 = FaceModelGeometry::get_canonical_35pt_model_points();
+        const double cyaw = std::cos(yaw_rad), syaw = std::sin(yaw_rad);
+        const double croll = std::cos(roll_rad), sroll = std::sin(roll_rad);
+        std::vector<float> lm_norm(70, 0.0f);
+        for (size_t i = 0; i < 35; ++i) {
+            const auto &p = model_35[i];
+            // Apply yaw about Y then roll about Z
+            const double xy = cyaw * p.x + syaw * p.z;
+            const double yy = p.y;
+            const double zy = -syaw * p.x + cyaw * p.z;
+            const double xr = croll * xy - sroll * yy;
+            const double yr = sroll * xy + croll * yy;
+            const double zr = zy + tz_mm;
+            const double u = fx * (xr / zr) + cx;
+            const double v = fx * (yr / zr) + cy;
+            lm_norm[i * 2 + 0] = static_cast<float>((u - adj_box.x) / adj_box.width);
+            lm_norm[i * 2 + 1] = static_cast<float>((v - adj_box.y) / adj_box.height);
+        }
+        return lm_norm;
+    };
+
+    auto run_step = [&](GazePipelineCore &core, std::vector<uint8_t> &bgr, double ts, double roll_rad) -> GazeFrameData {
+        GazeFrameData d;
+        d.set_cpu_frame(bgr.data(), 640, 480, PixelFormat::BGR8, ts);
+        d.camera_focal_length_px = get_focal_length_px(640.0, DEFAULT_CAMERA_FOV_DEGREES);
+        d.auto_roll_enabled = true;
+        bool needs_yunet = false;
+        REQUIRE(core.begin_frame(&d, needs_yunet) == true);
+        if (needs_yunet) {
+            YuNetResult yres;
+            yres.face_detected = true;
+            yres.score = 0.92f;
+            yres.roi_x = 220.0f;
+            yres.roi_y = 140.0f;
+            yres.roi_w = 200.0f;
+            yres.roi_h = 200.0f;
+            core.apply_yunet_result(&d, yres);
+        }
+        GazeRect adj_box;
+        REQUIRE(core.prepare_landmarks(&d, adj_box) == true);
+        auto lm_norm = make_projected_landmarks(d.camera_focal_length_px, 320.0, 240.0, adj_box, 0.0, roll_rad, 550.0);
+        OpenCVCameraVector3 rvec, tvec;
+        bool retry_seeking = false;
+        REQUIRE(core.finish_landmarks_and_solve_pose(&d, adj_box, lm_norm.data(), lm_norm.size(), rvec, tvec, retry_seeking) == true);
+        core.prepare_eyes_and_gaze(&d, rvec, tvec);
+        float gaze_out[3] = {0.0f, 0.0f, -1.0f};
+        core.finish_frame(&d, rvec, tvec, true, true, 0.9f, true, 0.9f, gaze_out, 3);
+        return d;
+    };
+
+    std::vector<uint8_t> bgr(640 * 480 * 3, 128);
+
+    // 1. Default 1.0 deg hysteresis suppresses small 0.5 deg roll jitter
+    {
+        GazePipelineCore core;
+        auto f0 = run_step(core, bgr, 0.033, 0.5 * DEG_TO_RAD);
+        CHECK(std::abs(f0.roll_hint_rad) < 1e-4f);
+        auto f1 = run_step(core, bgr, 0.066, 0.5 * DEG_TO_RAD);
+        CHECK_MESSAGE(std::abs(f1.roll_hint_rad) < 1e-4f, "Expected 0.5 deg jitter to be suppressed by 1.0 deg hysteresis");
+
+        // Large 20 deg roll passes hysteresis immediately
+        run_step(core, bgr, 0.099, 20.0 * DEG_TO_RAD);
+        auto f3 = run_step(core, bgr, 0.132, 20.0 * DEG_TO_RAD);
+        CHECK_MESSAGE(std::abs(f3.roll_hint_rad * RAD_TO_DEG) > 10.0, "Expected 20 deg roll to update roll_hint_rad past hysteresis");
+    }
+
+    // 2. Hysteresis 0.0 disables deadzone and tracks small 0.5 deg roll immediately
+    {
+        GazePipelineCore core;
+        PipelineConfig cfg;
+        cfg.roll_hint_hysteresis_deg = 0.0f;
+        core.set_config(cfg);
+        run_step(core, bgr, 0.033, 0.5 * DEG_TO_RAD);
+        auto f1 = run_step(core, bgr, 0.066, 0.5 * DEG_TO_RAD);
+        CHECK_MESSAGE(std::abs(f1.roll_hint_rad * RAD_TO_DEG) > 0.2, "Expected 0.0 deg hysteresis to apply small roll immediately");
+    }
+}
+
+TEST_CASE("GazePipelineCore: Geometric Safety Gates Reject Back-Facing Pose and Bad ROI Framing") {
+    GazePipelineCore core;
+    std::vector<uint8_t> bgr(640 * 480 * 3, 128);
+    static const auto model_35 = FaceModelGeometry::get_canonical_35pt_model_points();
+
+    auto project_lm = [&](double fx, const GazeRect &adj_box, double scale, double yaw_rad, double tz_mm) {
+        const double cyaw = std::cos(yaw_rad), syaw = std::sin(yaw_rad);
+        std::vector<float> lm_norm(70, 0.0f);
+        for (size_t i = 0; i < 35; ++i) {
+            const auto &p = model_35[i];
+            const double xr = (cyaw * p.x + syaw * p.z) * scale;
+            const double yr = p.y * scale;
+            const double zr = (-syaw * p.x + cyaw * p.z) + tz_mm;
+            const double u = fx * (xr / zr) + 320.0;
+            const double v = fx * (yr / zr) + 240.0;
+            lm_norm[i * 2 + 0] = static_cast<float>((u - adj_box.x) / adj_box.width);
+            lm_norm[i * 2 + 1] = static_cast<float>((v - adj_box.y) / adj_box.height);
+        }
+        return lm_norm;
+    };
+
+    auto prime_tracking = [&]() {
+        core.reset_tracker();
+        GazeFrameData d0;
+        d0.set_cpu_frame(bgr.data(), 640, 480, PixelFormat::BGR8, 0.033);
+        d0.camera_focal_length_px = get_focal_length_px(640.0, DEFAULT_CAMERA_FOV_DEGREES);
+        bool needs_yunet = false;
+        REQUIRE(core.begin_frame(&d0, needs_yunet) == true);
+        YuNetResult yres;
+        yres.face_detected = true;
+        yres.score = 0.92f;
+        yres.roi_x = 220.0f;
+        yres.roi_y = 140.0f;
+        yres.roi_w = 200.0f;
+        yres.roi_h = 200.0f;
+        core.apply_yunet_result(&d0, yres);
+        GazeRect adj0;
+        REQUIRE(core.prepare_landmarks(&d0, adj0) == true);
+        auto lm0 = project_lm(d0.camera_focal_length_px, adj0, 1.0, 0.0, 550.0);
+        OpenCVCameraVector3 rvec, tvec;
+        bool retry = false;
+        REQUIRE(core.finish_landmarks_and_solve_pose(&d0, adj0, lm0.data(), lm0.size(), rvec, tvec, retry) == true);
+        core.prepare_eyes_and_gaze(&d0, rvec, tvec);
+        float gaze_out[3] = {0.0f, 0.0f, -1.0f};
+        core.finish_frame(&d0, rvec, tvec, true, true, 0.9f, true, 0.9f, gaze_out, 3);
+        REQUIRE(core.get_tracking_mode() == PipelineTrackingMode::TRACKING);
+    };
+
+    // 1. Shrunk landmarks (lm_ratio ~ 0.40 < 0.55) trigger SEEKING fallback
+    {
+        prime_tracking();
+        GazeFrameData d1;
+        d1.set_cpu_frame(bgr.data(), 640, 480, PixelFormat::BGR8, 0.066);
+        d1.camera_focal_length_px = get_focal_length_px(640.0, DEFAULT_CAMERA_FOV_DEGREES);
+        bool needs_yunet = true;
+        REQUIRE(core.begin_frame(&d1, needs_yunet) == true);
+        CHECK(needs_yunet == false);
+        GazeRect adj1;
+        REQUIRE(core.prepare_landmarks(&d1, adj1) == true);
+        auto lm_small = project_lm(d1.camera_focal_length_px, adj1, 0.45, 0.0, 550.0);
+        OpenCVCameraVector3 rvec, tvec;
+        bool retry = false;
+        CHECK(core.finish_landmarks_and_solve_pose(&d1, adj1, lm_small.data(), lm_small.size(), rvec, tvec, retry) == false);
+        CHECK(retry == true);
+        CHECK(core.get_tracking_mode() == PipelineTrackingMode::SEEKING);
+    }
+
+    // 2. Oversized landmarks (lm_ratio ~ 1.35 > 1.15) trigger SEEKING fallback
+    {
+        prime_tracking();
+        GazeFrameData d1;
+        d1.set_cpu_frame(bgr.data(), 640, 480, PixelFormat::BGR8, 0.066);
+        d1.camera_focal_length_px = get_focal_length_px(640.0, DEFAULT_CAMERA_FOV_DEGREES);
+        bool needs_yunet = true;
+        REQUIRE(core.begin_frame(&d1, needs_yunet) == true);
+        GazeRect adj1;
+        REQUIRE(core.prepare_landmarks(&d1, adj1) == true);
+        auto lm_big = project_lm(d1.camera_focal_length_px, adj1, 2.5, 0.0, 550.0);
+        OpenCVCameraVector3 rvec, tvec;
+        bool retry = false;
+        CHECK(core.finish_landmarks_and_solve_pose(&d1, adj1, lm_big.data(), lm_big.size(), rvec, tvec, retry) == false);
+        CHECK(retry == true);
+        CHECK(core.get_tracking_mode() == PipelineTrackingMode::SEEKING);
+    }
+
+    // 3. Back-facing pose (head_fwd.z < 0.0) is rejected even in SEEKING mode
+    {
+        core.reset_tracker();
+        GazeFrameData d0;
+        d0.set_cpu_frame(bgr.data(), 640, 480, PixelFormat::BGR8, 0.033);
+        d0.camera_focal_length_px = get_focal_length_px(640.0, DEFAULT_CAMERA_FOV_DEGREES);
+        bool needs_yunet = false;
+        REQUIRE(core.begin_frame(&d0, needs_yunet) == true);
+        YuNetResult yres;
+        yres.face_detected = true;
+        yres.score = 0.92f;
+        yres.roi_x = 220.0f;
+        yres.roi_y = 140.0f;
+        yres.roi_w = 200.0f;
+        yres.roi_h = 200.0f;
+        core.apply_yunet_result(&d0, yres);
+        GazeRect adj0;
+        REQUIRE(core.prepare_landmarks(&d0, adj0) == true);
+        auto lm_back = project_lm(d0.camera_focal_length_px, adj0, 1.0, 150.0 * DEG_TO_RAD, 550.0);
+        OpenCVCameraVector3 rvec, tvec;
+        bool retry = false;
+        CHECK(core.finish_landmarks_and_solve_pose(&d0, adj0, lm_back.data(), lm_back.size(), rvec, tvec, retry) == false);
+    }
+}

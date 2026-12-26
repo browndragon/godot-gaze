@@ -33,6 +33,7 @@ private:
     OpenCVCameraVector3 last_rvec{0.0, 0.0, 0.0};
     OpenCVCameraVector3 last_tvec{0.0, 0.0, 0.0};
     float last_roll_hint_rad = 0.0f;
+    float applied_roll_hint_rad = 0.0f;
     int last_frame_w = 0;
     int last_frame_h = 0;
 

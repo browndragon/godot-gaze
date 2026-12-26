@@ -4,6 +4,7 @@
 #include "log.hpp"
 #include "vision_server.hpp"
 
+#include <cmath>
 #include <godot_cpp/classes/project_settings.hpp>
 
 namespace godot {
@@ -98,6 +99,26 @@ void GazePipelineRunner::init_from_settings() {
             if (ch > 0) {
                 active_config.desired_camera_height = ch;
             }
+        }
+        if (ps->has_setting("gaze/config/roll_hint_hysteresis_deg")) {
+            float hyst = ps->get_setting("gaze/config/roll_hint_hysteresis_deg");
+            if (std::isfinite(hyst) && hyst >= 0.0f) {
+                active_config.roll_hint_hysteresis_deg = hyst;
+            }
+        }
+        float cfg_min = active_config.tracking_roi_lm_ratio_min;
+        float cfg_max = active_config.tracking_roi_lm_ratio_max;
+        if (ps->has_setting("gaze/config/tracking_roi_lm_ratio_min")) {
+            cfg_min = ps->get_setting("gaze/config/tracking_roi_lm_ratio_min");
+        }
+        if (ps->has_setting("gaze/config/tracking_roi_lm_ratio_max")) {
+            cfg_max = ps->get_setting("gaze/config/tracking_roi_lm_ratio_max");
+        }
+        if (std::isfinite(cfg_min) && std::isfinite(cfg_max) && cfg_min > 0.0f && cfg_min < cfg_max) {
+            active_config.tracking_roi_lm_ratio_min = cfg_min;
+            active_config.tracking_roi_lm_ratio_max = cfg_max;
+        } else {
+            Gaze::log_error("GazeServer_InvalidTrackingRoiRatioSettings", "min", cfg_min, "max", cfg_max);
         }
     }
 
@@ -238,6 +259,45 @@ Ref<GazePipelineConfig> GazePipelineRunner::get_pipeline_config() const {
 Gaze::PipelineConfig GazePipelineRunner::get_active_config() const {
     std::lock_guard<std::mutex> lock(lifecycle_mutex);
     return active_config;
+}
+
+void GazePipelineRunner::set_roll_hint_hysteresis_deg(float p_deg) {
+    std::lock_guard<std::mutex> lock(lifecycle_mutex);
+    active_config.roll_hint_hysteresis_deg = p_deg;
+    if (impl) {
+        impl->on_config_updated(active_config);
+    }
+}
+
+float GazePipelineRunner::get_roll_hint_hysteresis_deg() const {
+    std::lock_guard<std::mutex> lock(lifecycle_mutex);
+    return active_config.roll_hint_hysteresis_deg;
+}
+
+void GazePipelineRunner::set_tracking_roi_lm_ratio_min(float p_min) {
+    std::lock_guard<std::mutex> lock(lifecycle_mutex);
+    active_config.tracking_roi_lm_ratio_min = p_min;
+    if (impl) {
+        impl->on_config_updated(active_config);
+    }
+}
+
+float GazePipelineRunner::get_tracking_roi_lm_ratio_min() const {
+    std::lock_guard<std::mutex> lock(lifecycle_mutex);
+    return active_config.tracking_roi_lm_ratio_min;
+}
+
+void GazePipelineRunner::set_tracking_roi_lm_ratio_max(float p_max) {
+    std::lock_guard<std::mutex> lock(lifecycle_mutex);
+    active_config.tracking_roi_lm_ratio_max = p_max;
+    if (impl) {
+        impl->on_config_updated(active_config);
+    }
+}
+
+float GazePipelineRunner::get_tracking_roi_lm_ratio_max() const {
+    std::lock_guard<std::mutex> lock(lifecycle_mutex);
+    return active_config.tracking_roi_lm_ratio_max;
 }
 
 Gaze::GazeFrameData *GazePipelineRunner::pop_completed_result() {

@@ -187,6 +187,18 @@ void GazeServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_auto_roll_enabled", "enabled"), &GazeServer::set_auto_roll_enabled);
     ClassDB::bind_method(D_METHOD("is_auto_roll_enabled"), &GazeServer::is_auto_roll_enabled);
 
+    ClassDB::bind_method(D_METHOD("set_roll_hint_hysteresis_deg", "deg"), &GazeServer::set_roll_hint_hysteresis_deg);
+    ClassDB::bind_method(D_METHOD("get_roll_hint_hysteresis_deg"), &GazeServer::get_roll_hint_hysteresis_deg);
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "roll_hint_hysteresis_deg"), "set_roll_hint_hysteresis_deg", "get_roll_hint_hysteresis_deg");
+
+    ClassDB::bind_method(D_METHOD("set_tracking_roi_lm_ratio_min", "ratio"), &GazeServer::set_tracking_roi_lm_ratio_min);
+    ClassDB::bind_method(D_METHOD("get_tracking_roi_lm_ratio_min"), &GazeServer::get_tracking_roi_lm_ratio_min);
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "tracking_roi_lm_ratio_min"), "set_tracking_roi_lm_ratio_min", "get_tracking_roi_lm_ratio_min");
+
+    ClassDB::bind_method(D_METHOD("set_tracking_roi_lm_ratio_max", "ratio"), &GazeServer::set_tracking_roi_lm_ratio_max);
+    ClassDB::bind_method(D_METHOD("get_tracking_roi_lm_ratio_max"), &GazeServer::get_tracking_roi_lm_ratio_max);
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "tracking_roi_lm_ratio_max"), "set_tracking_roi_lm_ratio_max", "get_tracking_roi_lm_ratio_max");
+
     // Eye & Gaze Tracking
     ClassDB::bind_method(D_METHOD("is_gaze_detected"), &GazeServer::is_gaze_detected);
     ClassDB::bind_method(D_METHOD("get_gaze_origin"), &GazeServer::get_gaze_origin);
@@ -410,6 +422,37 @@ void GazeServer::set_pipeline_config(const Ref<GazePipelineConfig> &p_config) {
 
 Ref<GazePipelineConfig> GazeServer::get_pipeline_config() const {
     return pipeline_runner->get_pipeline_config();
+}
+
+void GazeServer::set_roll_hint_hysteresis_deg(float p_deg) {
+    ERR_FAIL_COND_MSG(!std::isfinite(p_deg) || p_deg < 0.0f, "GazeServer: roll_hint_hysteresis_deg must be finite and >= 0.0.");
+    pipeline_runner->set_roll_hint_hysteresis_deg(p_deg);
+}
+
+float GazeServer::get_roll_hint_hysteresis_deg() const {
+    return pipeline_runner->get_roll_hint_hysteresis_deg();
+}
+
+void GazeServer::set_tracking_roi_lm_ratio_min(float p_min) {
+    const float cur_max = pipeline_runner->get_tracking_roi_lm_ratio_max();
+    ERR_FAIL_COND_MSG(!std::isfinite(p_min) || p_min <= 0.0f || p_min >= cur_max,
+                      "GazeServer: tracking_roi_lm_ratio_min must be finite, > 0.0, and < tracking_roi_lm_ratio_max.");
+    pipeline_runner->set_tracking_roi_lm_ratio_min(p_min);
+}
+
+float GazeServer::get_tracking_roi_lm_ratio_min() const {
+    return pipeline_runner->get_tracking_roi_lm_ratio_min();
+}
+
+void GazeServer::set_tracking_roi_lm_ratio_max(float p_max) {
+    const float cur_min = pipeline_runner->get_tracking_roi_lm_ratio_min();
+    ERR_FAIL_COND_MSG(!std::isfinite(p_max) || p_max <= cur_min,
+                      "GazeServer: tracking_roi_lm_ratio_max must be finite and > tracking_roi_lm_ratio_min.");
+    pipeline_runner->set_tracking_roi_lm_ratio_max(p_max);
+}
+
+float GazeServer::get_tracking_roi_lm_ratio_max() const {
+    return pipeline_runner->get_tracking_roi_lm_ratio_max();
 }
 
 // --- Face & Head Pose Tracking ---

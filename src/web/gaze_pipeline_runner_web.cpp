@@ -263,7 +263,10 @@ public:
             debug_req,
             config.debug_preview_width,
             config.debug_preview_height,
-            config.debug_image_throttle_interval
+            config.debug_image_throttle_interval,
+            config.roll_hint_hysteresis_deg,
+            config.tracking_roi_lm_ratio_min,
+            config.tracking_roi_lm_ratio_max
         );
 
         if (!has_frame || !web_binding->is_worker_ready() || web_binding->is_worker_busy()) {

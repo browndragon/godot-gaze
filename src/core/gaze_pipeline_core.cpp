@@ -49,6 +49,7 @@ void GazePipelineCore::reset_face_tracking()
 void GazePipelineCore::reset_tracker()
 {
     roll_filter.reset(0.0f);
+    applied_roll_hint_rad = 0.0f;
     reset_face_tracking();
 }
 
@@ -83,8 +84,17 @@ bool GazePipelineCore::begin_frame(GazeFrameData *data, bool &out_needs_yunet)
         if (std::abs(roll_filter.get_value()) < 1e-4f && std::abs(data->roll_hint_rad) > 1e-4f)
         {
             roll_filter.reset(data->roll_hint_rad);
+            applied_roll_hint_rad = data->roll_hint_rad;
         }
-        data->roll_hint_rad = roll_filter.get_value();
+        const float filtered_roll = roll_filter.get_value();
+        const float hyst_rad = std::max(0.0f, active_config.roll_hint_hysteresis_deg) * static_cast<float>(DEG_TO_RAD);
+        if (hyst_rad <= 0.0f ||
+            std::abs(filtered_roll - applied_roll_hint_rad) >= hyst_rad ||
+            (std::abs(filtered_roll) < 1e-4f && std::abs(applied_roll_hint_rad) > 1e-4f))
+        {
+            applied_roll_hint_rad = filtered_roll;
+        }
+        data->roll_hint_rad = applied_roll_hint_rad;
     }
 
     data->has_debug_preview = false;
@@ -277,6 +287,44 @@ bool GazePipelineCore::solve_head_pose(
     data->head_transform = CoordinateConversions::opencv_pose_to_godot_camera_transform(out_tvec, out_rvec);
     data->head_translation = data->head_transform.origin;
     data->head_rotation = data->head_transform.basis.get_euler_rad();
+
+    // Face-pointing-away gate: a detected face cannot face away from the camera (+Z forward in GodotCamera space).
+    const double head_fwd_z = (-data->head_transform.basis.z).z;
+    if (head_fwd_z < 0.0)
+    {
+        if (data->tracking_mode == PipelineTrackingMode::TRACKING)
+        {
+            reset_face_tracking();
+        }
+        return false;
+    }
+
+    // ROI framing consistency gate (TRACKING mode only): verify landmarks still reasonably fill the tracked ROI.
+    if (data->tracking_mode == PipelineTrackingMode::TRACKING)
+    {
+        double minx = data->internal_landmarks_working_px[0].x;
+        double maxx = minx;
+        double miny = data->internal_landmarks_working_px[0].y;
+        double maxy = miny;
+        for (size_t i = 1; i < 35; ++i)
+        {
+            const auto &pt = data->internal_landmarks_working_px[i];
+            minx = std::min(minx, pt.x);
+            maxx = std::max(maxx, pt.x);
+            miny = std::min(miny, pt.y);
+            maxy = std::max(maxy, pt.y);
+        }
+        const float lm_span = static_cast<float>(std::max(maxx - minx, maxy - miny));
+        const float box_dim = std::max(data->face_bbox.width, data->face_bbox.height);
+        const float lm_ratio = (box_dim > 1.0f) ? (lm_span / box_dim) : 0.0f;
+        if (lm_ratio < active_config.tracking_roi_lm_ratio_min ||
+            lm_ratio > active_config.tracking_roi_lm_ratio_max)
+        {
+            reset_face_tracking();
+            return false;
+        }
+    }
+
     return true;
 }
 

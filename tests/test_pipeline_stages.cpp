@@ -955,4 +955,74 @@ TEST_CASE("GazeTrackingPipeline clear_work_queue invalidates in-flight stale req
     pipeline.stop();
 }
 
+TEST_CASE("Pipeline Long-Horizon Stability on Extreme Yaw and Portrait Pitch Fixtures (60 Frames)") {
+    std::string yunet_path = get_model_path("project/addons/godot-gaze/models/face_detection_yunet_2023mar.ort");
+    std::string lm_path = get_model_path("project/addons/godot-gaze/models/facial-landmarks-35-adas-0002.ort");
+    std::string gaze_path = get_model_path("project/addons/godot-gaze/models/gaze-estimation-adas-0002.ort");
+    std::string eye_state_path = get_model_path("project/addons/godot-gaze/models/open_closed_eye.ort");
+
+    GazeTrackingPipeline pipeline;
+    REQUIRE(pipeline.initialize(yunet_path, gaze_path, eye_state_path, lm_path));
+
+    struct CaseSpec {
+        const char *path;
+        double camera_roll_deg;
+    };
+    const std::vector<CaseSpec> cases = {
+        {"tests/resources/self_right_right.jpg", 0.0},
+        {"tests/resources/landscape_nosetop_eyesdown.jpg", -90.0},
+    };
+
+    for (const auto &spec : cases) {
+        TestImage img = load_test_image(spec.path);
+        REQUIRE(img.valid());
+        pipeline.reset_tracker();
+
+        GazeFrameData d0;
+        d0.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0);
+        d0.camera_roll_deg = spec.camera_roll_deg;
+        d0.auto_roll_enabled = true;
+        pipeline.process_frame_synchronous(&d0);
+
+        REQUIRE(d0.face_detected == true);
+        REQUIRE(d0.has_landmarks_2d == true);
+        REQUIRE(d0.tracking_mode == PipelineTrackingMode::SEEKING);
+
+        const float base_h = d0.face_bbox.height;
+        const double base_z = d0.head_translation.z;
+        const GodotCameraVector3 base_fwd = (-d0.head_transform.basis.z).normalized();
+
+        double z_f10 = base_z;
+        for (int f = 1; f <= 60; ++f) {
+            GazeFrameData d_curr;
+            d_curr.set_cpu_frame(img.data.data(), img.width, img.height, PixelFormat::BGR8, 1.0 + f * 0.033);
+            d_curr.camera_roll_deg = spec.camera_roll_deg;
+            d_curr.auto_roll_enabled = true;
+            pipeline.process_frame_synchronous(&d_curr);
+
+            REQUIRE(d_curr.face_detected == true);
+            CHECK_MESSAGE(d_curr.tracking_mode == PipelineTrackingMode::TRACKING,
+                          spec.path, " frame ", f, " fell back to SEEKING");
+
+            const GodotCameraVector3 cur_fwd = (-d_curr.head_transform.basis.z).normalized();
+            const double dot_val = std::clamp(base_fwd.dot(cur_fwd), -1.0, 1.0);
+            const double ang_deg = std::acos(dot_val) * RAD_TO_DEG;
+            CHECK_MESSAGE(ang_deg <= 5.0, spec.path, " frame ", f, ": head forward drifted ", ang_deg, " deg");
+
+            const float h_ratio = std::abs(d_curr.face_bbox.height - base_h) / base_h;
+            const double z_ratio = std::abs(d_curr.head_translation.z - base_z) / std::abs(base_z);
+            CHECK_MESSAGE(h_ratio <= 0.08f, spec.path, " frame ", f, ": bbox height drifted ", h_ratio * 100.0f, "%");
+            CHECK_MESSAGE(z_ratio <= 0.08, spec.path, " frame ", f, ": head Z drifted ", z_ratio * 100.0, "%");
+
+            if (f == 10) {
+                z_f10 = d_curr.head_translation.z;
+            } else if (f == 60) {
+                const double z_steady_ratio = std::abs(d_curr.head_translation.z - z_f10) / std::abs(z_f10);
+                CHECK_MESSAGE(z_steady_ratio <= 0.02, spec.path, ": head Z failed steady-state convergence ", z_steady_ratio * 100.0, "%");
+            }
+        }
+    }
+}
+
+
 

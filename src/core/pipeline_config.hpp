@@ -20,6 +20,13 @@ struct PipelineConfig {
 
     // Throttling interval (emit debug outputs every Nth frame on both Native and Web)
     int debug_image_throttle_interval = 1;
+
+    // Hysteresis deadzone (degrees) for auto-roll hint updates; 0.0 disables hysteresis
+    float roll_hint_hysteresis_deg = 1.0f;
+
+    // Acceptable landmark-span / face-bbox ratio bounds during temporal TRACKING before SEEKING fallback
+    float tracking_roi_lm_ratio_min = 0.55f;
+    float tracking_roi_lm_ratio_max = 1.15f;
 };
 
 } // namespace Gaze

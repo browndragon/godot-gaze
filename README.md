@@ -131,8 +131,8 @@ var reticle_canvas_pos := Vector2(NAN, NAN)
 
 func _ready() -> void:
     dwell = FillAccumulator.new()
-    dwell.fill_sec = 0.8
-    dwell.drain_sec = 0.4
+    dwell.fill_rate = 1.25
+    dwell.drain_rate = 2.5
     dwell.error_doubling_distance = 100.0
     dwell.process_callback = FillAccumulator.PROCESS_IDLE
     dwell.filled.connect(_on_dwell_filled)

@@ -8,10 +8,21 @@
 
 using FillAccumulator = Gaze::FillAccumulator;
 
+TEST_CASE("FillAccumulator: Unified Default Parameters") {
+    FillAccumulator acc;
+    CHECK(acc.get_fill_rate() == doctest::Approx(1.6));
+    CHECK(acc.get_drain_rate() == doctest::Approx(2.0));
+    CHECK(acc.get_fill_acceleration() == doctest::Approx(32.0));
+    CHECK(acc.get_drain_acceleration() == doctest::Approx(32.0));
+    CHECK(acc.get_error_doubling_distance() == doctest::Approx(100.0));
+}
+
 TEST_CASE("FillAccumulator: Linear Fill Rate and Completion") {
     FillAccumulator acc;
-    acc.set_fill_sec(0.50);  // 0.5s to fill
-    acc.set_drain_sec(0.25); // 0.25s to drain
+    acc.set_fill_rate(2.0);  // 0.5s to fill
+    acc.set_drain_rate(4.0); // 0.25s to drain
+    acc.set_fill_acceleration(1000.0);
+    acc.set_drain_acceleration(1000.0);
 
     CHECK(acc.get_fill() == doctest::Approx(0.0));
     CHECK(acc.is_filled() == false);
@@ -42,8 +53,10 @@ TEST_CASE("FillAccumulator: Linear Fill Rate and Completion") {
 
 TEST_CASE("FillAccumulator: Draining and Distance Scaling") {
     FillAccumulator acc;
-    acc.set_fill_sec(0.50);
-    acc.set_drain_sec(0.20);
+    acc.set_fill_rate(2.0);  // 0.5s to fill
+    acc.set_drain_rate(5.0); // 0.2s to drain
+    acc.set_fill_acceleration(1000.0);
+    acc.set_drain_acceleration(1000.0);
     acc.set_error_doubling_distance(100.0);
 
     // Charge fully
@@ -71,8 +84,10 @@ TEST_CASE("FillAccumulator: Draining and Distance Scaling") {
 
 TEST_CASE("FillAccumulator: Signal Separation Invariant (Delta >= 0.50)") {
     FillAccumulator acc;
-    acc.set_fill_sec(0.40);
-    acc.set_drain_sec(0.20);
+    acc.set_fill_rate(2.5);  // 0.4s to fill
+    acc.set_drain_rate(5.0); // 0.2s to drain
+    acc.set_fill_acceleration(1000.0);
+    acc.set_drain_acceleration(1000.0);
 
     // Phase 1: On-target fixation for 0.35s
     for (int i = 0; i < 7; ++i) {

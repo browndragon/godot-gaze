@@ -13,7 +13,7 @@ namespace godot {
  * and drains toward `0.0` when outside the target, accelerating rate changes via `fill_acceleration` and
  * `drain_acceleration` and scaling drain acceleration with `(1 + error / error_doubling_distance)`.
  *
- * Configure `fill_sec` / `drain_sec` (or `fill_rate` / `drain_rate`) and choose automatic updates via
+ * Configure `fill_rate` / `drain_rate` and choose automatic updates via
  * `process_callback` (`PROCESS_MANUAL`, `PROCESS_IDLE`, or `PROCESS_PHYSICS`), or call `process_error_delta()` /
  * `process_dwell_delta()` manually.
  *
@@ -71,16 +71,6 @@ public:
     void set_drain_rate(double p_rate);
     /** @brief Returns base draining rate in normalized fill units per second. */
     double get_drain_rate() const;
-
-    /** @brief Sets time in seconds to fill from 0.0 to 1.0 at max rate (inverse of fill_rate). */
-    void set_fill_sec(double p_sec);
-    /** @brief Returns time in seconds to fill from 0.0 to 1.0 at max rate. */
-    double get_fill_sec() const;
-
-    /** @brief Sets time in seconds to drain from 1.0 to 0.0 at base drain rate (inverse of drain_rate). */
-    void set_drain_sec(double p_sec);
-    /** @brief Returns time in seconds to drain from 1.0 to 0.0 at base drain rate. */
-    double get_drain_sec() const;
 
     /** @brief Sets acceleration toward fill_rate in units/sec^2 (default 32.0). */
     void set_fill_acceleration(double p_accel);

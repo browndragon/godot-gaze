@@ -16,12 +16,6 @@ void FillAccumulator::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_drain_rate", "rate"), &FillAccumulator::set_drain_rate);
     ClassDB::bind_method(D_METHOD("get_drain_rate"), &FillAccumulator::get_drain_rate);
 
-    ClassDB::bind_method(D_METHOD("set_fill_sec", "sec"), &FillAccumulator::set_fill_sec);
-    ClassDB::bind_method(D_METHOD("get_fill_sec"), &FillAccumulator::get_fill_sec);
-
-    ClassDB::bind_method(D_METHOD("set_drain_sec", "sec"), &FillAccumulator::set_drain_sec);
-    ClassDB::bind_method(D_METHOD("get_drain_sec"), &FillAccumulator::get_drain_sec);
-
     ClassDB::bind_method(D_METHOD("set_fill_acceleration", "accel"), &FillAccumulator::set_fill_acceleration);
     ClassDB::bind_method(D_METHOD("get_fill_acceleration"), &FillAccumulator::get_fill_acceleration);
 
@@ -64,16 +58,13 @@ void FillAccumulator::_bind_methods() {
     BIND_ENUM_CONSTANT(PROCESS_PHYSICS);
 }
 
-FillAccumulator::FillAccumulator() {
-    impl.set_fill_rate(1.6);
-    impl.set_drain_rate(2.0);
-    impl.set_fill_acceleration(32.0);
-    impl.set_drain_acceleration(32.0);
-    impl.set_error_doubling_distance(100.0);
-}
+FillAccumulator::FillAccumulator() = default;
 
 void FillAccumulator::set_fill(double p_fill) {
     impl.set_fill(p_fill);
+    double new_fill = impl.get_fill();
+    last_is_filled = (new_fill >= 0.9999);
+    last_is_empty = (new_fill <= 0.0001);
 }
 
 double FillAccumulator::get_fill() const {
@@ -106,22 +97,6 @@ void FillAccumulator::set_drain_rate(double p_rate) {
 
 double FillAccumulator::get_drain_rate() const {
     return impl.get_drain_rate();
-}
-
-void FillAccumulator::set_fill_sec(double p_sec) {
-    impl.set_fill_sec(p_sec);
-}
-
-double FillAccumulator::get_fill_sec() const {
-    return impl.get_fill_sec();
-}
-
-void FillAccumulator::set_drain_sec(double p_sec) {
-    impl.set_drain_sec(p_sec);
-}
-
-double FillAccumulator::get_drain_sec() const {
-    return impl.get_drain_sec();
 }
 
 void FillAccumulator::set_fill_acceleration(double p_accel) {
@@ -241,10 +216,20 @@ void FillAccumulator::process_dwell_delta(bool p_is_active, double p_delta) {
 }
 
 void FillAccumulator::reset() {
+    double prev_fill = impl.get_fill();
+    bool was_empty = last_is_empty && (prev_fill <= 0.0001);
+
     impl.reset();
     last_was_charging = false;
     last_is_filled = false;
     last_is_empty = true;
+
+    if (prev_fill != 0.0) {
+        emit_signal("fill_changed", 0.0);
+    }
+    if (!was_empty) {
+        emit_signal("emptied");
+    }
 }
 
 void FillAccumulator::_notification(int p_what) {

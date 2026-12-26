@@ -3,7 +3,7 @@
 	<brief_description>Second-order inertial dwell / charge accumulator node for gaze UI interactions.</brief_description>
 	<description>Smoothly charges fill in [0.0, 1.0] toward 1.0 when target_error &lt;= 0 (or active_target is true) and drains toward 0.0 when outside the target, accelerating rate changes via fill_acceleration and drain_acceleration and scaling drain acceleration with (1 + error / error_doubling_distance).
 
-Configure fill_sec / drain_sec (or fill_rate / drain_rate) and choose automatic updates via process_callback (PROCESS_MANUAL, PROCESS_IDLE, or PROCESS_PHYSICS), or call process_error_delta() / process_dwell_delta() manually.
+Configure fill_rate / drain_rate and choose automatic updates via process_callback (PROCESS_MANUAL, PROCESS_IDLE, or PROCESS_PHYSICS), or call process_error_delta() / process_dwell_delta() manually.
 
 Signals emitted: fill_changed(fill: float), fill_started(), filled(), emptied().</description>
 	<tutorials></tutorials>
@@ -46,24 +46,6 @@ Signals emitted: fill_changed(fill: float), fill_started(), filled(), emptied().
 		<method name="get_drain_rate">
 			<return type="double"></return>
 			<description>Returns base draining rate in normalized fill units per second.</description>
-		</method>
-		<method name="set_fill_sec">
-			<return type="void"></return>
-			<param index="0" name="p_sec" type="double"></param>
-			<description>Sets time in seconds to fill from 0.0 to 1.0 at max rate (inverse of fill_rate).</description>
-		</method>
-		<method name="get_fill_sec">
-			<return type="double"></return>
-			<description>Returns time in seconds to fill from 0.0 to 1.0 at max rate.</description>
-		</method>
-		<method name="set_drain_sec">
-			<return type="void"></return>
-			<param index="0" name="p_sec" type="double"></param>
-			<description>Sets time in seconds to drain from 1.0 to 0.0 at base drain rate (inverse of drain_rate).</description>
-		</method>
-		<method name="get_drain_sec">
-			<return type="double"></return>
-			<description>Returns time in seconds to drain from 1.0 to 0.0 at base drain rate.</description>
 		</method>
 		<method name="set_fill_acceleration">
 			<return type="void"></return>

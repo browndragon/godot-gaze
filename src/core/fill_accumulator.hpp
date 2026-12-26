@@ -13,20 +13,14 @@ class FillAccumulator {
 private:
     double fill = 0.0;
     double velocity = 0.0;
-    double fill_rate = 2.0;                    // Units/second (default: 0.5s to fill)
-    double drain_rate = 4.0;                   // Units/second (default: 0.25s to drain)
-    double fill_acceleration = 1000.0;         // Units/second^2 (default: fast/linear ramp)
-    double drain_acceleration = 1000.0;        // Units/second^2
+    double fill_rate = 1.6;                    // Units/second (default: 0.625s to fill)
+    double drain_rate = 2.0;                   // Units/second (default: 0.50s to drain)
+    double fill_acceleration = 32.0;           // Units/second^2
+    double drain_acceleration = 32.0;          // Units/second^2
     double error_doubling_distance = 100.0;    // Distance in pixels where drain penalty doubles
 
 public:
     FillAccumulator() = default;
-
-    FillAccumulator(double p_fill_sec, double p_drain_sec, double p_error_dist = 100.0)
-        : error_doubling_distance(p_error_dist) {
-        set_fill_sec(p_fill_sec);
-        set_drain_sec(p_drain_sec);
-    }
 
     void reset() {
         fill = 0.0;
@@ -73,22 +67,6 @@ public:
 
     double get_drain_rate() const {
         return drain_rate;
-    }
-
-    void set_fill_sec(double p_sec) {
-        fill_rate = 1.0 / std::max(0.001, p_sec);
-    }
-
-    double get_fill_sec() const {
-        return 1.0 / fill_rate;
-    }
-
-    void set_drain_sec(double p_sec) {
-        drain_rate = 1.0 / std::max(0.001, p_sec);
-    }
-
-    double get_drain_sec() const {
-        return 1.0 / drain_rate;
     }
 
     void set_fill_acceleration(double p_accel) {

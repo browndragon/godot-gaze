@@ -61,7 +61,7 @@ This document tracks the prioritized outstanding tasks, design decisions, and fu
 ## X. Test Automation Backlog
 
 - **Android Emulator Permission Automation**: Script UI Automator or use ADB (`pm grant`) to pre-grant camera permissions automatically during instrumentation runs.
-- **C++ State Machine Unit Tests**: Unit test permission states and callback triggers using a mock `OS` and `JavaScriptBridge` interface wrapper layer in C++.
+- **C++ State Machine Unit Tests [DONE]**: Shared pure-C++ `Gaze::CameraPermissionStateMachine` (`src/core/camera_permission.hpp`) wired across Apple, Android, Windows, Linux, and Web backends, exposed via `GazeServer.get_camera_permission_status()` and `camera_permission_changed`, and covered by `doctest` (`tests/test_camera_permission.cpp`) and GUT tests.
 - **Reshoot `tests/resources/eyes_anatomical_right_wink.jpg` Fixture**: Replace the current anatomical right wink photo with one where the open anatomical left eye is clearly wide open (the existing photo's left eye is semi-squinted around ~0.64 openness, leaving narrow signal-separation margin).
 
 ## X. Full multiplat strategy

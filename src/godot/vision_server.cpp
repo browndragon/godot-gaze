@@ -38,6 +38,17 @@ void VisionServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("camera_is_debug_outputs_requested", "camera_rid"), &VisionServer::camera_is_debug_outputs_requested);
     ClassDB::bind_method(D_METHOD("get_raw_acceleration"), &VisionServer::get_raw_acceleration);
     ClassDB::bind_method(D_METHOD("get_gravity_vector"), &VisionServer::get_gravity_vector);
+    ClassDB::bind_method(D_METHOD("get_camera_permission_status"), &VisionServer::get_camera_permission_status);
+
+    ADD_SIGNAL(MethodInfo("camera_permission_changed", PropertyInfo(Variant::INT, "status")));
+}
+
+int VisionServer::get_camera_permission_status() const {
+    return static_cast<int>(permission_sm.get_status());
+}
+
+void VisionServer::apply_web_permission_result(bool p_granted, const char *p_error_name) {
+    permission_sm.on_web_permission_result(p_granted, p_error_name);
 }
 
 bool VisionServer::camera_is_active(RID p_camera) {
@@ -50,10 +61,19 @@ VisionServer::VisionServer() {
     if (singleton == nullptr) {
         singleton = this;
     }
+    permission_sm.set_on_change([this](Gaze::CameraPermissionStatus prev, Gaze::CameraPermissionStatus next) {
+        Gaze::log_info(
+            "VisionServer_CameraPermissionChanged",
+            "from", Gaze::CameraPermissionStateMachine::status_name(prev),
+            "to", Gaze::CameraPermissionStateMachine::status_name(next)
+        );
+        emit_signal("camera_permission_changed", static_cast<int>(next));
+    });
 }
 
 VisionServer::~VisionServer() {
     Gaze::log_info(2, "VisionServer_Destructor_Began");
+    permission_sm.set_on_change(nullptr);
     for (RID rid : allocated_cameras) {
         CameraData *data = camera_owner.get_or_null(rid);
         if (data) {
@@ -208,6 +228,23 @@ void VisionServer::update_preview_rgb(RID p_camera, const uint8_t *p_rgb, int p_
 void MockVisionServer::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_simulated_acceleration", "accel"), &MockVisionServer::set_simulated_acceleration);
     ClassDB::bind_method(D_METHOD("inject_texture", "camera_rid", "texture"), &MockVisionServer::inject_texture);
+    ClassDB::bind_method(D_METHOD("set_simulated_permission_status", "status"), &MockVisionServer::set_simulated_permission_status);
+    ClassDB::bind_method(D_METHOD("clear_simulated_permission_status"), &MockVisionServer::clear_simulated_permission_status);
+}
+
+void MockVisionServer::set_simulated_permission_status(int p_status) {
+    ERR_FAIL_COND_MSG(
+        p_status < static_cast<int>(Gaze::CameraPermissionStatus::UNKNOWN) ||
+        p_status > static_cast<int>(Gaze::CameraPermissionStatus::TIMED_OUT),
+        "MockVisionServer: invalid camera permission status."
+    );
+    has_simulated_permission_override = true;
+    permission_sm.set_status(static_cast<Gaze::CameraPermissionStatus>(p_status));
+}
+
+void MockVisionServer::clear_simulated_permission_status() {
+    has_simulated_permission_override = false;
+    permission_sm.reset();
 }
 
 RID MockVisionServer::camera_create() {
@@ -223,6 +260,16 @@ RID MockVisionServer::camera_create() {
 bool MockVisionServer::camera_start(RID p_camera) {
     CameraData *data = camera_owner.get_or_null(p_camera);
     if (!data) return false;
+    if (has_simulated_permission_override) {
+        const auto st = permission_sm.get_status();
+        if (st == Gaze::CameraPermissionStatus::DENIED ||
+            st == Gaze::CameraPermissionStatus::RESTRICTED ||
+            st == Gaze::CameraPermissionStatus::TIMED_OUT) {
+            return false;
+        }
+    } else {
+        permission_sm.on_granted();
+    }
     data->is_active = true;
     return true;
 }

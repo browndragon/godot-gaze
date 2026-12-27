@@ -10,6 +10,7 @@
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 
+#include "../core/camera_permission.hpp"
 #include "gaze_device_profile.hpp"
 #include "gaze_event_factory.hpp"
 #include "gaze_frame.hpp"
@@ -42,6 +43,15 @@ protected:
     static void _bind_methods();
 
 public:
+    enum CameraPermissionStatus {
+        CAMERA_PERMISSION_UNKNOWN = static_cast<int>(Gaze::CameraPermissionStatus::UNKNOWN),
+        CAMERA_PERMISSION_PROMPTING = static_cast<int>(Gaze::CameraPermissionStatus::PROMPTING),
+        CAMERA_PERMISSION_GRANTED = static_cast<int>(Gaze::CameraPermissionStatus::GRANTED),
+        CAMERA_PERMISSION_DENIED = static_cast<int>(Gaze::CameraPermissionStatus::DENIED),
+        CAMERA_PERMISSION_RESTRICTED = static_cast<int>(Gaze::CameraPermissionStatus::RESTRICTED),
+        CAMERA_PERMISSION_TIMED_OUT = static_cast<int>(Gaze::CameraPermissionStatus::TIMED_OUT),
+    };
+
     static GazeServer *get_singleton();
 
     GazeServer();
@@ -305,6 +315,10 @@ public:
     void set_verbosity(int level);
     int get_verbosity() const;
 
+    /** @brief Returns the active camera permission status. */
+    CameraPermissionStatus get_camera_permission_status() const;
+    void _on_vision_camera_permission_changed(int p_status);
+
     static constexpr int DEVICE_ID_GAZE_SYNTHETIC = -1;
     static bool is_synthetic_mouse_event(const Ref<InputEvent> &p_event);
 
@@ -312,3 +326,5 @@ public:
 };
 
 } // namespace godot
+
+VARIANT_ENUM_CAST(godot::GazeServer::CameraPermissionStatus);

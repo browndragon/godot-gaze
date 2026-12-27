@@ -83,6 +83,15 @@ The mock camera RID.
 
 The frame texture to inject.</description>
 		</method>
+		<method name="set_simulated_permission_status">
+			<return type="void"></return>
+			<param index="0" name="p_status" type="int"></param>
+			<description>Override camera permission status for testing (blocks camera_start on DENIED, RESTRICTED, or TIMED_OUT).</description>
+		</method>
+		<method name="clear_simulated_permission_status">
+			<return type="void"></return>
+			<description>Clear any simulated camera permission override and reset status to UNKNOWN.</description>
+		</method>
 	</methods>
 	<members></members>
 	<signals></signals>

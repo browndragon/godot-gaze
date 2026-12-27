@@ -151,6 +151,7 @@ bool V4L2Camera::initialize() {
 
     std::atomic<bool> init_done{false};
     bool init_success = false;
+    int init_errno = 0;
     std::mutex init_mutex;
     std::condition_variable init_cv;
 
@@ -160,6 +161,7 @@ bool V4L2Camera::initialize() {
         this,
         &init_done,
         &init_success,
+        &init_errno,
         &init_mutex,
         &init_cv
     );
@@ -167,6 +169,10 @@ bool V4L2Camera::initialize() {
     {
         std::unique_lock<std::mutex> lock(init_mutex);
         init_cv.wait(lock, [&]() { return init_done.load(); });
+    }
+
+    if (init_success || init_errno != 0) {
+        permission_sm.apply_linux_errno(init_errno);
     }
 
     if (!init_success) {
@@ -186,12 +192,14 @@ bool V4L2Camera::initialize() {
 void V4L2Camera::capture_loop(
     std::atomic<bool> *init_done,
     bool *init_success,
+    int *init_errno,
     std::mutex *init_mutex,
     std::condition_variable *init_cv
 ) {
-    auto signal_init = [&](bool ok) {
+    auto signal_init = [&](bool ok, int err_code = 0) {
         std::lock_guard<std::mutex> lock(*init_mutex);
         *init_success = ok;
+        *init_errno = err_code;
         init_done->store(true);
         init_cv->notify_one();
     };
@@ -205,8 +213,9 @@ void V4L2Camera::capture_loop(
 
     int fd = open(dev_path.c_str(), O_RDWR | O_NONBLOCK);
     if (fd < 0) {
-        log_error("V4L2Camera_OpenFailed", "path", dev_path, "errno", errno);
-        signal_init(false);
+        const int open_err = errno;
+        log_error("V4L2Camera_OpenFailed", "path", dev_path, "errno", open_err);
+        signal_init(false, open_err);
         return;
     }
 

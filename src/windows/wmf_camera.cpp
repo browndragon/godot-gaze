@@ -14,6 +14,8 @@
 
 namespace Gaze {
 
+static_assert(static_cast<int32_t>(E_ACCESSDENIED) == WINDOWS_E_ACCESSDENIED, "WINDOWS_E_ACCESSDENIED ABI mismatch");
+
 namespace {
 
 struct WmfLeaseHolder {
@@ -161,6 +163,7 @@ bool WMFCamera::initialize() {
 
     std::atomic<bool> init_done{false};
     bool init_success = false;
+    int32_t init_hr = 0;
     std::mutex init_mutex;
     std::condition_variable init_cv;
 
@@ -170,6 +173,7 @@ bool WMFCamera::initialize() {
         this,
         &init_done,
         &init_success,
+        &init_hr,
         &init_mutex,
         &init_cv
     );
@@ -177,6 +181,10 @@ bool WMFCamera::initialize() {
     {
         std::unique_lock<std::mutex> lock(init_mutex);
         init_cv.wait(lock, [&]() { return init_done.load(); });
+    }
+
+    if (init_success || init_hr != 0) {
+        permission_sm.apply_windows_hresult(init_hr);
     }
 
     if (!init_success) {
@@ -195,12 +203,14 @@ bool WMFCamera::initialize() {
 void WMFCamera::capture_loop(
     std::atomic<bool> *init_done,
     bool *init_success,
+    int32_t *init_hr,
     std::mutex *init_mutex,
     std::condition_variable *init_cv
 ) {
-    auto signal_init = [&](bool ok) {
+    auto signal_init = [&](bool ok, int32_t hr_code = 0) {
         std::lock_guard<std::mutex> lock(*init_mutex);
         *init_success = ok;
+        *init_hr = hr_code;
         init_done->store(true);
         init_cv->notify_one();
     };
@@ -267,7 +277,7 @@ void WMFCamera::capture_loop(
     if (FAILED(hr)) {
         log_error("WMFCamera_EnumDevicesFailed", "hr", hr);
         cleanup();
-        signal_init(false);
+        signal_init(false, static_cast<int32_t>(hr));
         return;
     }
 
@@ -292,7 +302,7 @@ void WMFCamera::capture_loop(
     if (FAILED(hr) || !pSource) {
         log_error("WMFCamera_ActivateObjectFailed", "hr", hr);
         cleanup();
-        signal_init(false);
+        signal_init(false, static_cast<int32_t>(hr));
         return;
     }
 
@@ -309,7 +319,7 @@ void WMFCamera::capture_loop(
     if (FAILED(hr) || !reader) {
         log_error("WMFCamera_CreateReaderFailed", "hr", hr);
         cleanup();
-        signal_init(false);
+        signal_init(false, static_cast<int32_t>(hr));
         return;
     }
 

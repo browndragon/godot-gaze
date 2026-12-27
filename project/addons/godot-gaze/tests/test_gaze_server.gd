@@ -941,6 +941,55 @@ func test_tracking_stability_settings_and_server_overrides() -> void:
 	gs.set_tracking_roi_lm_ratio_max(orig_max)
 
 
+func test_camera_permission_status_enum_and_signal_forwarding() -> void:
+	var gs = Engine.get_singleton("GazeServer")
+	var vs = Engine.get_singleton("VisionServer")
+	assert_not_null(gs)
+	assert_not_null(vs)
+	assert_eq(vs.get_class(), "MockVisionServer")
+
+	assert_eq(GazeServer.CAMERA_PERMISSION_UNKNOWN, 0)
+	assert_eq(GazeServer.CAMERA_PERMISSION_PROMPTING, 1)
+	assert_eq(GazeServer.CAMERA_PERMISSION_GRANTED, 2)
+	assert_eq(GazeServer.CAMERA_PERMISSION_DENIED, 3)
+	assert_eq(GazeServer.CAMERA_PERMISSION_RESTRICTED, 4)
+	assert_eq(GazeServer.CAMERA_PERMISSION_TIMED_OUT, 5)
+
+	var seen: Array[int] = []
+	var cb := func(status: int) -> void:
+		seen.append(status)
+	gs.camera_permission_changed.connect(cb)
+
+	vs.clear_simulated_permission_status()
+	seen.clear()
+	assert_eq(gs.get_camera_permission_status(), GazeServer.CAMERA_PERMISSION_UNKNOWN)
+
+	# PROMPTING -> DENIED with duplicate suppression
+	vs.set_simulated_permission_status(GazeServer.CAMERA_PERMISSION_PROMPTING)
+	vs.set_simulated_permission_status(GazeServer.CAMERA_PERMISSION_PROMPTING)
+	vs.set_simulated_permission_status(GazeServer.CAMERA_PERMISSION_DENIED)
+	vs.set_simulated_permission_status(GazeServer.CAMERA_PERMISSION_DENIED)
+	assert_eq(gs.get_camera_permission_status(), GazeServer.CAMERA_PERMISSION_DENIED)
+	assert_eq(seen, [GazeServer.CAMERA_PERMISSION_PROMPTING, GazeServer.CAMERA_PERMISSION_DENIED])
+
+	# start_processing fails while permission is DENIED / RESTRICTED / TIMED_OUT
+	assert_false(gs.start_processing(), "start_processing must fail when camera permission is DENIED")
+	vs.set_simulated_permission_status(GazeServer.CAMERA_PERMISSION_RESTRICTED)
+	assert_false(gs.start_processing(), "start_processing must fail when camera permission is RESTRICTED")
+	vs.set_simulated_permission_status(GazeServer.CAMERA_PERMISSION_TIMED_OUT)
+	assert_false(gs.start_processing(), "start_processing must fail when camera permission is TIMED_OUT")
+
+	# Transition to GRANTED emits signal and allows start_processing
+	vs.set_simulated_permission_status(GazeServer.CAMERA_PERMISSION_GRANTED)
+	assert_eq(gs.get_camera_permission_status(), GazeServer.CAMERA_PERMISSION_GRANTED)
+	assert_true(gs.start_processing(), "start_processing must succeed when camera permission is GRANTED")
+
+	gs.stop_processing()
+	vs.clear_simulated_permission_status()
+	assert_eq(gs.get_camera_permission_status(), GazeServer.CAMERA_PERMISSION_UNKNOWN)
+	gs.camera_permission_changed.disconnect(cb)
+
+
 
 
 

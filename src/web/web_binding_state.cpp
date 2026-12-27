@@ -2,6 +2,7 @@
 #include "web_bridge_helpers.hpp"
 #include "../core/gaze_frame_data.hpp"
 #include "../core/log.hpp"
+#include "../godot/vision_server.hpp"
 
 #include <cstring>
 #include <emscripten.h>
@@ -381,8 +382,13 @@ void WebBindingState::on_sidecar_ready(const Array & /*args*/) {
 }
 
 void WebBindingState::on_permission_result(const Array &args) {
-    bool granted = args.size() > 0 ? static_cast<bool>(args[0]) : false;
-    Gaze::log_info("WebBindingState_PermissionResult", "granted", granted);
+    const bool granted = args.size() > 0 ? static_cast<bool>(args[0]) : false;
+    const String err_name = args.size() > 1 ? String(args[1]) : String();
+    const CharString err_utf8 = err_name.utf8();
+    Gaze::log_info("WebBindingState_PermissionResult", "granted", granted, "error", err_utf8.get_data());
+    if (VisionServer *vs = VisionServer::get_singleton()) {
+        vs->apply_web_permission_result(granted, err_utf8.get_data());
+    }
 }
 
 void WebBindingState::on_worker_error(const Array &args) {

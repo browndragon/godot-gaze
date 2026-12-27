@@ -539,9 +539,26 @@ float Transition duration in seconds.</description>
 			<return type="int"></return>
 			<description></description>
 		</method>
+		<method name="get_camera_permission_status">
+			<return type="int" enum="GazeServer.CameraPermissionStatus"></return>
+			<description>Returns the active camera permission status.</description>
+		</method>
 	</methods>
 	<members>
 		<member name="DEVICE_ID_GAZE_SYNTHETIC" type="int" default="-1"></member>
 	</members>
-	<signals></signals>
+	<signals>
+		<signal name="camera_permission_changed">
+			<param index="0" name="status" type="int"></param>
+			<description>Emitted whenever the active camera permission status transitions to a new state.</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="CAMERA_PERMISSION_UNKNOWN" value="0" enum="CameraPermissionStatus">Camera permission has not been checked yet.</constant>
+		<constant name="CAMERA_PERMISSION_PROMPTING" value="1" enum="CameraPermissionStatus">An OS or browser camera permission prompt is currently in flight.</constant>
+		<constant name="CAMERA_PERMISSION_GRANTED" value="2" enum="CameraPermissionStatus">Camera access has been granted.</constant>
+		<constant name="CAMERA_PERMISSION_DENIED" value="3" enum="CameraPermissionStatus">Camera access was denied by the user or OS permissions.</constant>
+		<constant name="CAMERA_PERMISSION_RESTRICTED" value="4" enum="CameraPermissionStatus">Camera access is disabled or restricted by system policy.</constant>
+		<constant name="CAMERA_PERMISSION_TIMED_OUT" value="5" enum="CameraPermissionStatus">Waiting for the camera permission prompt response timed out.</constant>
+	</constants>
 </class>

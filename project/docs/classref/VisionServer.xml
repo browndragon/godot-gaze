@@ -139,7 +139,16 @@ True if a new frame was grabbed successfully, false otherwise.</description>
 			<return type="VisionServer *"></return>
 			<description>Get the VisionServer global singleton instance.</description>
 		</method>
+		<method name="get_camera_permission_status">
+			<return type="int"></return>
+			<description>Return the current camera permission status integer matching GazeServer.CameraPermissionStatus.</description>
+		</method>
 	</methods>
 	<members></members>
-	<signals></signals>
+	<signals>
+		<signal name="camera_permission_changed">
+			<param index="0" name="status" type="int"></param>
+			<description>Emitted whenever the camera permission state machine transitions to a new state.</description>
+		</signal>
+	</signals>
 </class>

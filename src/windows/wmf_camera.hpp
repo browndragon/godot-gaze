@@ -38,6 +38,7 @@ private:
     void capture_loop(
         std::atomic<bool> *init_done,
         bool *init_success,
+        int32_t *init_hr,
         std::mutex *init_mutex,
         std::condition_variable *init_cv
     );

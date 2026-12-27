@@ -254,13 +254,23 @@ void GazeServer::_bind_methods() {
 
     ClassDB::bind_method(D_METHOD("set_verbosity", "level"), &GazeServer::set_verbosity);
     ClassDB::bind_method(D_METHOD("get_verbosity"), &GazeServer::get_verbosity);
+    ClassDB::bind_method(D_METHOD("get_camera_permission_status"), &GazeServer::get_camera_permission_status);
+    ClassDB::bind_method(D_METHOD("_on_vision_camera_permission_changed", "status"), &GazeServer::_on_vision_camera_permission_changed);
 
     ClassDB::bind_static_method("GazeServer", D_METHOD("get_build_info"), &GazeServer::get_build_info);
     ClassDB::bind_static_method("GazeServer", D_METHOD("is_synthetic_mouse_event", "event"), &GazeServer::is_synthetic_mouse_event);
     BIND_CONSTANT(DEVICE_ID_GAZE_SYNTHETIC);
 
+    BIND_ENUM_CONSTANT(CAMERA_PERMISSION_UNKNOWN);
+    BIND_ENUM_CONSTANT(CAMERA_PERMISSION_PROMPTING);
+    BIND_ENUM_CONSTANT(CAMERA_PERMISSION_GRANTED);
+    BIND_ENUM_CONSTANT(CAMERA_PERMISSION_DENIED);
+    BIND_ENUM_CONSTANT(CAMERA_PERMISSION_RESTRICTED);
+    BIND_ENUM_CONSTANT(CAMERA_PERMISSION_TIMED_OUT);
+
     ADD_SIGNAL(MethodInfo("gaze_frame_began", PropertyInfo(Variant::OBJECT, "gaze_frame", PROPERTY_HINT_RESOURCE_TYPE, "GazeFrame")));
     ADD_SIGNAL(MethodInfo("gaze_frame_ready", PropertyInfo(Variant::OBJECT, "gaze_frame", PROPERTY_HINT_RESOURCE_TYPE, "GazeFrame")));
+    ADD_SIGNAL(MethodInfo("camera_permission_changed", PropertyInfo(Variant::INT, "status")));
 }
 
 GazeServer::GazeServer() {
@@ -273,6 +283,9 @@ GazeServer::GazeServer() {
 
     VisionServer *vs = VisionServer::get_singleton();
     if (vs) {
+        if (!vs->is_connected("camera_permission_changed", Callable(this, "_on_vision_camera_permission_changed"))) {
+            vs->connect("camera_permission_changed", Callable(this, "_on_vision_camera_permission_changed"));
+        }
         RID default_vision_cam = vs->camera_create();
         tracking_state->set_camera_vision_rid(default_vision_cam);
         Gaze::PipelineConfig cfg = pipeline_runner->get_active_config();
@@ -296,6 +309,11 @@ GazeServer::~GazeServer() {
         pipeline_runner->destroy_pool_wrappers();
     }
     Gaze::log_info(2, "GazeServer_Destructor_PipelineReset_Finished");
+
+    VisionServer *vs = VisionServer::get_singleton();
+    if (vs && vs->is_connected("camera_permission_changed", Callable(this, "_on_vision_camera_permission_changed"))) {
+        vs->disconnect("camera_permission_changed", Callable(this, "_on_vision_camera_permission_changed"));
+    }
 
     singleton = nullptr;
     Gaze::log_info(2, "GazeServer_Destructor_Finished");
@@ -900,6 +918,18 @@ void GazeServer::set_verbosity(int level) {
 
 int GazeServer::get_verbosity() const {
     return Gaze::get_log_verbosity();
+}
+
+GazeServer::CameraPermissionStatus GazeServer::get_camera_permission_status() const {
+    VisionServer *vs = VisionServer::get_singleton();
+    if (!vs) {
+        return CAMERA_PERMISSION_UNKNOWN;
+    }
+    return static_cast<CameraPermissionStatus>(vs->get_camera_permission_status());
+}
+
+void GazeServer::_on_vision_camera_permission_changed(int p_status) {
+    emit_signal("camera_permission_changed", p_status);
 }
 
 bool GazeServer::is_synthetic_mouse_event(const Ref<InputEvent> &p_event) {

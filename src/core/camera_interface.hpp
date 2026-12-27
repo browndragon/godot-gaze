@@ -6,14 +6,19 @@
  * from hardware camera devices, video files, or mock frame injectors.
  */
 #pragma once
+#include "camera_permission.hpp"
 #include "raw_frame.hpp"
 #include <memory>
+#include <utility>
 
 namespace Gaze
 {
 
     class CameraInterface
     {
+    protected:
+        CameraPermissionStateMachine permission_sm;
+
     public:
         virtual ~CameraInterface() = default;
 
@@ -28,6 +33,14 @@ namespace Gaze
 
         // Releases the capture source resources
         virtual void release() = 0;
+
+        virtual CameraPermissionStatus get_permission_status() const {
+            return permission_sm.get_status();
+        }
+
+        virtual void set_permission_callback(CameraPermissionStateMachine::Callback cb) {
+            permission_sm.set_on_change(std::move(cb));
+        }
     };
 
     /**

@@ -44,32 +44,48 @@ void release_cv_pixel_buffer_lease(void *handle) {
     }
 }
 
-bool ensure_camera_authorization() {
-    AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
-    if (status == AVAuthorizationStatusAuthorized) {
+AppleAuthStatus map_av_auth_status(AVAuthorizationStatus status) {
+    switch (status) {
+        case AVAuthorizationStatusAuthorized:
+            return AppleAuthStatus::AUTHORIZED;
+        case AVAuthorizationStatusDenied:
+            return AppleAuthStatus::DENIED;
+        case AVAuthorizationStatusRestricted:
+            return AppleAuthStatus::RESTRICTED;
+        case AVAuthorizationStatusNotDetermined:
+        default:
+            return AppleAuthStatus::NOT_DETERMINED;
+    }
+}
+
+bool ensure_camera_authorization(CameraPermissionStateMachine &sm) {
+    AVAuthorizationStatus raw_status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
+    const AppleAuthStatus os_status = map_av_auth_status(raw_status);
+    const CameraPermissionStatus result = sm.evaluate_apple_authorization(os_status, []() {
+        __block BOOL granted = NO;
+        dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+        [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL g) {
+            granted = g;
+            dispatch_semaphore_signal(sem);
+        }];
+        dispatch_time_t timeout = dispatch_time(DISPATCH_TIME_NOW, 10LL * NSEC_PER_SEC);
+        if (dispatch_semaphore_wait(sem, timeout) != 0) {
+            return ApplePromptOutcome::TIMED_OUT;
+        }
+        return granted ? ApplePromptOutcome::GRANTED : ApplePromptOutcome::REJECTED;
+    });
+
+    if (result == CameraPermissionStatus::GRANTED) {
         return true;
     }
-    if (status == AVAuthorizationStatusDenied || status == AVAuthorizationStatusRestricted) {
-        log_error("AVFCamera_PermissionDenied", "status", static_cast<int>(status));
-        return false;
-    }
-
-    __block BOOL granted = NO;
-    dispatch_semaphore_t sem = dispatch_semaphore_create(0);
-    [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL g) {
-        granted = g;
-        dispatch_semaphore_signal(sem);
-    }];
-    dispatch_time_t timeout = dispatch_time(DISPATCH_TIME_NOW, 10LL * NSEC_PER_SEC);
-    if (dispatch_semaphore_wait(sem, timeout) != 0) {
+    if (result == CameraPermissionStatus::TIMED_OUT) {
         log_error("AVFCamera_PermissionTimeout");
-        return false;
-    }
-    if (!granted) {
+    } else if (os_status == AppleAuthStatus::NOT_DETERMINED) {
         log_error("AVFCamera_PermissionRejected");
-        return false;
+    } else {
+        log_error("AVFCamera_PermissionDenied", "status", static_cast<int>(raw_status));
     }
-    return true;
+    return false;
 }
 
 AVCaptureSessionPreset pick_session_preset(AVCaptureSession *session, int target_w, int target_h) {
@@ -252,7 +268,7 @@ bool AVFCamera::initialize() {
             log_error("AVFCamera_InvalidDeviceId", "device_id", impl->device_id);
             return false;
         }
-        if (!ensure_camera_authorization()) {
+        if (!ensure_camera_authorization(permission_sm)) {
             return false;
         }
 

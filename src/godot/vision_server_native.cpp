@@ -26,6 +26,9 @@ bool VisionServer::camera_start(RID p_camera) {
         return false;
     }
     data->camera->set_resolution(data->width, data->height);
+    data->camera->set_permission_callback([this](Gaze::CameraPermissionStatus, Gaze::CameraPermissionStatus next) {
+        permission_sm.set_status(next);
+    });
 
     if (data->camera->initialize()) {
         data->is_active = true;
@@ -34,6 +37,7 @@ bool VisionServer::camera_start(RID p_camera) {
     }
 
     Gaze::log_error("VisionServer_CameraStartFailed", "device_id", data->device_id);
+    data->camera->set_permission_callback(nullptr);
     data->camera.reset();
     return false;
 }
@@ -51,6 +55,7 @@ void VisionServer::camera_stop(RID p_camera) {
     }
 
     if (data->camera) {
+        data->camera->set_permission_callback(nullptr);
         Gaze::log_info(2, "VisionServer_CameraStop_CameraRelease_Began");
         data->camera->release();
         Gaze::log_info(2, "VisionServer_CameraStop_CameraRelease_Finished");

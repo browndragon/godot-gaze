@@ -7,6 +7,7 @@
 #include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/templates/rid_owner.hpp>
 #include "camera_interface.hpp"
+#include "../core/camera_permission.hpp"
 #include "../core/math_defs.hpp"
 #include <memory>
 #include <unordered_map>
@@ -53,6 +54,7 @@ protected:
 
     RID_PtrOwner<CameraData, true> camera_owner;
     std::vector<RID> allocated_cameras;
+    Gaze::CameraPermissionStateMachine permission_sm;
 
     Vector3 raw_acceleration = Vector3(0.0, -9.81, 0.0);
     Vector3 gravity_vector = Vector3(0.0, -1.0, 0.0);
@@ -154,6 +156,16 @@ public:
      * @brief Update the main-thread debug preview image/texture from worker-sampled RGB8 bytes.
      */
     virtual void update_preview_rgb(RID p_camera, const uint8_t *p_rgb, int p_width, int p_height);
+
+    /**
+     * @brief Return the current camera permission status as a Gaze::CameraPermissionStatus integer.
+     */
+    virtual int get_camera_permission_status() const;
+
+    /**
+     * @brief Apply an asynchronous Web getUserMedia permission callback result.
+     */
+    virtual void apply_web_permission_result(bool p_granted, const char *p_error_name = nullptr);
 };
 
 /**
@@ -175,6 +187,7 @@ private:
     };
 
     std::unordered_map<uint64_t, MockCameraState> mock_states;
+    bool has_simulated_permission_override = false;
 
 protected:
     static void _bind_methods();
@@ -210,6 +223,16 @@ public:
      * @param p_texture The frame texture to inject.
      */
     void inject_texture(RID p_camera, const Ref<Texture2D> &p_texture);
+
+    /**
+     * @brief Override camera permission status for testing (blocks camera_start on DENIED/RESTRICTED/TIMED_OUT).
+     */
+    void set_simulated_permission_status(int p_status);
+
+    /**
+     * @brief Clear any simulated camera permission override and reset status to UNKNOWN.
+     */
+    void clear_simulated_permission_status();
 };
 
 } // namespace godot

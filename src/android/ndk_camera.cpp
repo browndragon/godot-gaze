@@ -17,6 +17,10 @@
 
 namespace Gaze {
 
+static_assert(ACAMERA_OK == ANDROID_ACAMERA_OK, "ANDROID_ACAMERA_OK ABI mismatch");
+static_assert(ACAMERA_ERROR_PERMISSION_DENIED == ANDROID_ACAMERA_ERROR_PERMISSION_DENIED, "ANDROID_ACAMERA_ERROR_PERMISSION_DENIED ABI mismatch");
+static_assert(ACAMERA_ERROR_CAMERA_DISABLED == ANDROID_ACAMERA_ERROR_CAMERA_DISABLED, "ANDROID_ACAMERA_ERROR_CAMERA_DISABLED ABI mismatch");
+
 struct AndroidReaderHolder {
     AImageReader *reader = nullptr;
     ~AndroidReaderHolder() {
@@ -264,6 +268,7 @@ bool NDKCamera::initialize() {
 
     ACameraDevice *dev = nullptr;
     camera_status_t c_st = ACameraManager_openCamera(mgr, camera_id.c_str(), &dev_cbs, &dev);
+    permission_sm.apply_android_open_status(static_cast<int32_t>(c_st));
     if (c_st != ACAMERA_OK || !dev) {
         log_error("NDKCamera_OpenCameraFailed", "camera_id", camera_id, "status", static_cast<int>(c_st));
         release();

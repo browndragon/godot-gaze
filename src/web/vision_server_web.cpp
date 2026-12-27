@@ -24,6 +24,10 @@ bool VisionServer::camera_start(RID p_camera) {
     const int w = data->width > 0 ? data->width : 640;
     const int h = data->height > 0 ? data->height : 480;
 
+    if (permission_sm.get_status() != Gaze::CameraPermissionStatus::GRANTED) {
+        permission_sm.begin_prompt();
+    }
+
     EM_ASM(
         {
             if (window.gazeBridge && window.gazeBridge.startCamera) {

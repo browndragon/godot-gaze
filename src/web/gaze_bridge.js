@@ -476,7 +476,7 @@
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         if (window.godotGaze && window.godotGaze.on_permission) {
-          window.godotGaze.on_permission(false);
+          window.godotGaze.on_permission(false, "NotAllowedError");
         }
         return;
       }
@@ -499,7 +499,7 @@
           }
           self.stream = stream;
           if (window.godotGaze && window.godotGaze.on_permission) {
-            window.godotGaze.on_permission(true);
+            window.godotGaze.on_permission(true, "");
           }
 
           const tracks = stream.getVideoTracks ? stream.getVideoTracks() : [];
@@ -574,7 +574,7 @@
         .catch(function (err) {
           self.cameraActive = false;
           if (window.godotGaze && window.godotGaze.on_permission) {
-            window.godotGaze.on_permission(false);
+            window.godotGaze.on_permission(false, err && err.name ? String(err.name) : "");
           }
           if (window.godotGaze && window.godotGaze.on_error) {
             window.godotGaze.on_error(err && err.message ? err.message : String(err));

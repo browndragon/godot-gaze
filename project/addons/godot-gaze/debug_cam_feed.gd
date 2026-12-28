@@ -13,6 +13,7 @@ const UPDATE_INTERVAL: float = 0.15
 
 var landmark_overlay: Control = null
 var active_canvas: CanvasItem = null
+var custom_telemetry_provider: Callable = Callable()
 var _active_debug_outputs_requested: bool = false
 
 func _ready():
@@ -181,6 +182,13 @@ func update_diagnostics_ui() -> void:
 		if build_info != "":
 			lines.append("Build: [color=aqua]%s[/color]" % build_info)
 		lines.append("Tracker State: [color=%s]%s[/color]" % ["green" if is_running else "gray", "Running" if is_running else "Idle"])
+		if gs.has_method("get_camera_permission_status"):
+			var perm_status: int = int(gs.get_camera_permission_status())
+			var perm_names := ["UNKNOWN", "PROMPTING", "GRANTED", "DENIED", "RESTRICTED", "TIMED_OUT"]
+			var perm_name: String = perm_names[perm_status] if (perm_status >= 0 and perm_status < perm_names.size()) else str(perm_status)
+			var perm_col := "green" if perm_status == 2 else ("red" if (perm_status == 3 or perm_status == 4 or perm_status == 5) else "yellow")
+			lines.append("Camera Permission: [color=%s]%s[/color]" % [perm_col, perm_name])
+		lines.append("Engine FPS: [color=yellow]%.0f[/color]" % Engine.get_frames_per_second())
 		var is_mouse_emulated = gs.is_mouse_emulated() if ClassDB.class_has_method("GazeServer", "is_mouse_emulated") else false
 		var face_tracked_text = ""
 		if is_face_detected:
@@ -214,6 +222,10 @@ func update_diagnostics_ui() -> void:
 			lines.append("Eye Origin (mm): [color=yellow](%.1f, %.1f, %.1f)[/color]" % [eye_orig.x, eye_orig.y, eye_orig.z])
 			lines.append("Gaze Direction: [color=yellow](%.3f, %.3f, %.3f)[/color]" % [gaze_dir.x, gaze_dir.y, gaze_dir.z])
 			lines.append("Eye Openness: [color=yellow]L: %.2f, R: %.2f[/color]" % [ev.left_eye_openness, ev.right_eye_openness])
+			var eye_sc = ev.get_eye_gaze()
+			var nose_sc = ev.get_nose_gaze()
+			if eye_sc.is_finite() and nose_sc.is_finite():
+				lines.append("Screen Gaze (px): [color=yellow]Eye: (%.0f, %.0f) | Nose: (%.0f, %.0f)[/color]" % [eye_sc.x, eye_sc.y, nose_sc.x, nose_sc.y])
 		else:
 			lines.append("Head Trans (mm): [color=gray]N/A[/color]")
 			lines.append("Head Rot (deg): [color=gray]N/A[/color]")
@@ -232,6 +244,13 @@ func update_diagnostics_ui() -> void:
 			if domain_lines.size() > 0:
 				lines.append("\n[b]Event Domain Telemetry:[/b]")
 				lines.append("  " + " | ".join(domain_lines))
+
+		if custom_telemetry_provider.is_valid():
+			var host_lines: Variant = custom_telemetry_provider.call(ev)
+			if (host_lines is Array or host_lines is PackedStringArray) and host_lines.size() > 0:
+				lines.append("\n[b]Host Telemetry:[/b]")
+				for hline in host_lines:
+					lines.append("  " + str(hline))
 
 		var profile = gs.get_device_profile()
 		lines.append("\n[b]Calibration & Geometry:[/b]")
